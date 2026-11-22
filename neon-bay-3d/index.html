@@ -328,7 +328,7 @@ cityMesh.castShadow = true; cityMesh.receiveShadow = true; scene.add(cityMesh);
   pole.castShadow = true; scene.add(pole, head);
 })();
 const blockAt = (i, j) => (i < 0 || j < 0 || i >= N || j >= N) ? null : blocks[j * N + i];
-const HOSPITAL = { x: ROAD + HOSP[0] * CELL + BLOCK / 2, z: ROAD + HOSP[1] * CELL + 2 };
+const HOSPITAL = { x: ROAD + HOSP[0] * CELL + 26, z: ROAD + HOSP[1] * CELL + 2 };
 
 // 충돌
 function forNear(x, z, fn) {
@@ -354,7 +354,7 @@ function collide(e, r) { // e:{x,z}
   if (e.z < r) { e.z = r; nz += 1; hit = true; } if (e.z > WORLD - r) { e.z = WORLD - r; nz -= 1; hit = true; }
   if (!hit) return null; const l = Math.hypot(nx, nz) || 1; return { nx: nx / l, nz: nz / l };
 }
-function solidAt(x, y, z) { return forNear(x, z, b => b.rects.some(R => x > R.x0 && x < R.x1 && z > R.z0 && z < R.z1 && y < R.h + .5)); }
+function solidAt(x, y, z, m = 0) { return forNear(x, z, b => b.rects.some(R => x > R.x0 - m && x < R.x1 + m && z > R.z0 - m && z < R.z1 + m && y < R.h + .5 + m)); }
 
 // ================= 사람 모델 =================
 const matCache = new Map();
@@ -602,12 +602,12 @@ const touch = { jx: 0, jy: 0, active: false };
 if (IS_TOUCH) {
   $('touch').style.display = 'block';
   const stick = $('stick'), knob = $('knob'); let sid = null, sx = 0, sy = 0;
-  stick.addEventListener('pointerdown', e => { sid = e.pointerId; sx = e.clientX; sy = e.clientY; const r = stick.getBoundingClientRect(); knob.style.display = 'block'; knob.style.left = (sx - r.left) + 'px'; knob.style.top = (sy - r.top) + 'px'; stick.setPointerCapture(sid); touch.active = true; });
+  stick.addEventListener('pointerdown', e => { sid = e.pointerId; sx = e.clientX; sy = e.clientY; const r = stick.getBoundingClientRect(); knob.style.display = 'block'; knob.style.left = (sx - r.left) + 'px'; knob.style.top = (sy - r.top) + 'px'; try { stick.setPointerCapture(sid); } catch (err) { } touch.active = true; });
   stick.addEventListener('pointermove', e => { if (e.pointerId !== sid) return; let dx = e.clientX - sx, dy = e.clientY - sy; const l = Math.hypot(dx, dy), m = 50; if (l > m) { dx = dx / l * m; dy = dy / l * m; } touch.jx = dx / m; touch.jy = dy / m; knob.firstChild.style.transform = `translate(${dx}px,${dy}px)`; });
   const end = e => { if (e.pointerId !== sid) return; sid = null; touch.jx = touch.jy = 0; touch.active = false; knob.style.display = 'none'; knob.firstChild.style.transform = ''; };
   stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
   const look = $('look'); let lid = null, lx = 0, ly = 0;
-  look.addEventListener('pointerdown', e => { lid = e.pointerId; lx = e.clientX; ly = e.clientY; look.setPointerCapture(lid); });
+  look.addEventListener('pointerdown', e => { lid = e.pointerId; lx = e.clientX; ly = e.clientY; try { look.setPointerCapture(lid); } catch (err) { } });
   look.addEventListener('pointermove', e => { if (e.pointerId !== lid) return; cam.yaw -= (e.clientX - lx) * .006; cam.pitch = clamp(cam.pitch + (e.clientY - ly) * .004, -.35, 1.15); lx = e.clientX; ly = e.clientY; cam.lastLook = clock; });
   const lend = e => { if (e.pointerId === lid) lid = null; }; look.addEventListener('pointerup', lend); look.addEventListener('pointercancel', lend);
   const btn = (id, fn) => { const el = $(id); el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); el.classList.add('on'); fn(true); }); const off = () => { el.classList.remove('on'); fn(false); }; el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off); };
@@ -874,6 +874,7 @@ function update(dt) {
   for (const p of peds) {
     if (p.state === 'walk') {
       if (!p.b) { p.state = 'return'; continue; }
+      { const [ax, az] = perim(p.b, p.t + p.dir * .9); if (cars.some(c => c.speed < 1 && Math.abs((ax - c.x) * Math.sin(c.a) + (az - c.z) * Math.cos(c.a)) < c.T.len / 2 + .3 && Math.abs((ax - c.x) * -Math.cos(c.a) + (az - c.z) * Math.sin(c.a)) < c.T.wid / 2 + .3)) p.dir = -p.dir; } // 주차된 차 앞에서 돌아서기
       p.t += p.dir * p.sp * dt; const [x, z] = perim(p.b, p.t); p.a = Math.atan2(x - p.x, z - p.z); p.x = x; p.z = z; p.ph += dt * 7.5 * p.sp / 1.4;
       pose(p.h, 'walk', p.ph, .9);
     } else if (p.state === 'flee') {
@@ -946,10 +947,13 @@ function updateCamera(dt) {
   const h = inCar ? 1.6 : (P.down > 0 ? .6 : 1.55 + P.y * .6);
   tgtV.set(P.x, h, P.z);
   const cp = Math.cos(cam.pitch), fx = Math.sin(cam.yaw) * cp, fy = -Math.sin(cam.pitch), fz = Math.cos(cam.yaw) * cp;
-  const rx = -Math.cos(cam.yaw), rz = Math.sin(cam.yaw), sh = inCar ? 0 : .45;
+  const rx = -Math.cos(cam.yaw), rz = Math.sin(cam.yaw);
+  let sh = inCar ? 0 : .45;
+  if (sh && solidAt(tgtV.x + rx * sh, tgtV.y, tgtV.z + rz * sh, .3)) sh = 0; // 벽에 붙으면 어깨 오프셋 제거
   // 벽 충돌 시 카메라 당기기
   let dist = cam.dist;
-  for (let s = .5; s <= cam.dist; s += .35) { const x = tgtV.x - fx * s + rx * sh, y = tgtV.y - fy * s, z = tgtV.z - fz * s + rz * sh; if (solidAt(x, y, z)) { dist = Math.max(.6, s - .4); break; } }
+  for (let s = .15; s <= cam.dist + .3; s += .15) { const x = tgtV.x - fx * s + rx * sh, y = tgtV.y - fy * s, z = tgtV.z - fz * s + rz * sh; if (solidAt(x, y, z, .3)) { dist = Math.max(.15, s - .3); break; } }
+  cam.cur = dist = Math.min(dist, (cam.cur || dist) + dt * 6); // 벽에서 벗어날 때 부드럽게
   tmpV.set(tgtV.x - fx * dist + rx * sh, Math.max(.35, tgtV.y - fy * dist), tgtV.z - fz * dist + rz * sh);
   if (shake > 0) { tmpV.x += (Math.random() - .5) * shake * .4; tmpV.y += (Math.random() - .5) * shake * .4; shake = Math.max(0, shake - dt * 3); }
   camera.position.copy(tmpV);
@@ -987,7 +991,7 @@ function init() {
   camera.position.set(player.x, 2, player.z - 5); camera.lookAt(player.x, 1.5, player.z);
   camera.updateMatrixWorld(); projM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(projM);
   // 시작 차량: 플레이어 옆 도로에 스포츠카
-  const sc = makeCar('sport', HOSPITAL.x + 5, ic(HOSP[1]) + LANE + 1.1, Math.PI / 2, '#ff2f8f');
+  const sc = makeCar('sport', HOSPITAL.x + 4.5, HOSPITAL.z, Math.PI / 2, '#ff2f8f'); // 인도에 주차
   for (let k = 0; k < 18; k++) laneSpawn(25, 190);
   for (let k = 0; k < 18; k++) spawnPed(8, 80);
   for (let k = 0; k < 14; k++) { const p = randomRoadNear(player.x, player.z, 15, 200); dropCash(p.x, p.z, irand(2, 15) * 10); }
@@ -1014,7 +1018,7 @@ $('start').addEventListener('click', () => {
   toast(IS_TOUCH ? '핑크 스포츠카에 다가가 [탑승]을 누르세요' : '핑크 스포츠카에 다가가 F를 누르세요', '#ff8ac6');
 });
 requestAnimationFrame(loop);
-window.__g = { player, get cars() { return cars; }, get peds() { return peds; }, get mission() { return mission; }, get offers() { return offers; }, K, starter, enterOrExit, cam, renderer };
+window.__g = { player, get cars() { return cars; }, get peds() { return peds; }, get pickups() { return pickups; }, get mission() { return mission; }, get offers() { return offers; }, K, touch, starter, enterOrExit, cam, renderer, scene, camera, blocks, update, updateCamera, updateHUD, solidAt, knock, press: k => { if (k === 'f') fPressed = true; if (k === 'punch') punchPressed = true; if (k === 'jump') jumpPressed = true; } };
 </script>
 </body>
 </html>
