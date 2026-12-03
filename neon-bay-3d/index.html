@@ -156,7 +156,8 @@
     <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · 운전 &nbsp; <kbd>Shift</kbd> 달리기 &nbsp; <kbd>Space</kbd> 점프 · 핸드브레이크<br>
     마우스 시점 회전 &nbsp; 클릭 / <kbd>E</kbd> 펀치 · 사격 &nbsp; <kbd>F</kbd> 차 타기 · 내리기<br>
     <kbd>1</kbd>~<kbd>5</kbd> · <kbd>Q</kbd> · 휠 무기 바꾸기 &nbsp; 총포상 · 자동차 매장은 시작 지점 길 건너편<br>
-    범죄를 저지르면 경찰 수배 ★ · 경찰 시야에서 벗어나 숨으면 수배 해제<br>
+    범죄를 저지르면 경찰 수배 ★ · 경찰 눈을 피해 숨으면 해제<br>
+    ★5면 군대 출동 · 동쪽 끝 군사 기지에서 전차 · 전투기 탈취<br>
     <kbd>C</kbd> 카메라 거리 &nbsp; <kbd>M</kbd> 소리 &nbsp; <kbd>Esc</kbd> 마우스 풀기<br>
     노란 빛기둥 = 배달 미션 · 하늘색 빛기둥 = 레이스
   </div>
@@ -255,6 +256,11 @@ const groundTex = canvasTex(GT, GT, (g, W) => {
   g.fillRect(W - 4.7 * PX, .8 * PX, .4 * PX, ROAD / 2 * PX - .8 * PX);
 }, true, false);
 (function ground() {
+  const pl = (w, d, x, y, z, col) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ color: col })); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); };
+  pl(300, 340, WORLD + 150, -.015, 310, 0x23251f); // 기지 부지
+  pl(30, 300, WORLD + 215, .006, 310, 0x0e0f11); // 활주로
+  pl(60, 14, WORLD + 30, .006, 307, 0x16171a); // 진입로
+  pl(90, 40, WORLD + 180, .004, 210, 0x1a1b18); // 계류장
   const S = WORLD, gg = new THREE.BufferGeometry();
   gg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, S, 0, 0, 0, 0, S, S, 0, S], 3));
   gg.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
@@ -389,6 +395,30 @@ for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   }
   blocks.push(b);
 }
+// 군사 기지: 도시 동쪽 끝(x > WORLD) 매립지
+const BASE = { x0: WORLD, x1: WORLD + 300, z0: 140, z1: 480, gz0: 299, gz1: 315 };
+const BASEB = { i: -1, j: -1, x0: BASE.x0, z0: BASE.z0, x1: BASE.x1, z1: BASE.z1, type: 'base', rects: [], circles: [] };
+(function base() {
+  const W0 = WORLD, add = (x0, z0, x1, z1, h, wall, roof, win = false, solid = true) => { const w = new THREE.Color(wall), r = new THREE.Color(roof || wall); gb.box(x0, 0, z0, x1, h, z1, w, r, win); if (solid) BASEB.rects.push({ x0, z0, x1, z1, h }); };
+  const fence = '#7d827c', fh = 2.6;
+  add(W0 + 3, BASE.z0 + 6, W0 + 3.4, BASE.gz0, fh, fence); add(W0 + 3, BASE.gz1, W0 + 3.4, BASE.z1 - 6, fh, fence);
+  add(W0 + 3, BASE.z0 + 6, BASE.x1 - 6, BASE.z0 + 6.4, fh, fence); add(W0 + 3, BASE.z1 - 6.4, BASE.x1 - 6, BASE.z1 - 6, fh, fence); add(BASE.x1 - 6.4, BASE.z0 + 6, BASE.x1 - 6, BASE.z1 - 6, fh, fence);
+  for (const gz of [BASE.gz0, BASE.gz1]) add(W0 + 2.6, gz - .5, W0 + 3.8, gz + .5, 4.5, '#3c4136');
+  // 격납고, 관제탑, 막사
+  add(W0 + 120, 165, W0 + 170, 205, 14, '#6f7765', '#5d6556'); add(W0 + 120, 220, W0 + 170, 260, 14, '#6f7765', '#5d6556');
+  for (const hz of [185, 240]) add(W0 + 170, hz - 14, W0 + 170.3, hz + 14, 11, '#2b2f28', '#2b2f28', false, false);
+  add(W0 + 100, 395, W0 + 112, 407, 24, '#c9c6ba', '#a9a69a', true); add(W0 + 98.5, 393.5, W0 + 113.5, 408.5, 30, '#2e4a5c', '#3a3d38', true);
+  add(W0 + 40, 430, W0 + 100, 455, 8, '#a6a487', '#7f7d68', true); add(W0 + 40, 380, W0 + 80, 400, 7, '#a6a487', '#7f7d68', true);
+  // 모래주머니 / 상자
+  for (const [x, z] of [[W0 + 30, 296], [W0 + 30, 318], [W0 + 90, 280], [W0 + 95, 372]]) add(x - 2, z - .7, x + 2, z + .7, 1.1, '#b9a674');
+  for (const [x, z] of [[W0 + 200, 300], [W0 + 203, 303], [W0 + 110, 300]]) add(x - 1.2, z - 1.2, x + 1.2, z + 1.2, 2.2, '#5d6a3d');
+  // 활주로 표시
+  const wl = new THREE.Color('#f0f0ea');
+  for (let z = 175; z < 455; z += 18) gb.box(W0 + 214.7, .02, z, W0 + 215.3, .03, z + 9, wl, wl, false);
+  for (const x of [W0 + 201, W0 + 228.6]) gb.box(x, .02, 162, x + .4, .03, 458, wl, wl, false);
+  for (let k = 0; k < 6; k++) { gb.box(W0 + 203 + k * 4, .02, 164, W0 + 205 + k * 4, .03, 172, wl, wl, false); gb.box(W0 + 203 + k * 4, .02, 448, W0 + 205 + k * 4, .03, 456, wl, wl, false); }
+  blocks.push(BASEB);
+})();
 for (const b of blocks) b.maxH = b.rects.reduce((m, r) => Math.max(m, r.h), 0);
 const cityMesh = new THREE.Mesh(gb.build(), new THREE.MeshLambertMaterial({ map: winTex, vertexColors: true }));
 cityMesh.castShadow = true; cityMesh.receiveShadow = true; scene.add(cityMesh);
@@ -418,6 +448,7 @@ const HOSPITAL = { x: ROAD + HOSP[0] * CELL + 26, z: ROAD + HOSP[1] * CELL + 2 }
 
 // 충돌
 function forNear(x, z, fn) {
+  if (x > WORLD - 30 && z > BASE.z0 - 30 && z < BASE.z1 + 30 && fn(BASEB)) return true;
   const i = Math.floor((x - ROAD) / CELL), j = Math.floor((z - ROAD) / CELL);
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const b = blockAt(i + di, j + dj); if (b && fn(b)) return true; }
   return false;
@@ -436,7 +467,8 @@ function collide(e, r) { // e:{x,z}
     }
     for (const C of b.circles) { const dx = e.x - C.x, dz = e.z - C.z, d = Math.hypot(dx, dz), rr = r + C.r; if (d < rr && d > 1e-4) { e.x += dx / d * (rr - d); e.z += dz / d * (rr - d); nx += dx / d; nz += dz / d; hit = true; } }
   });
-  if (e.x < r) { e.x = r; nx += 1; hit = true; } if (e.x > WORLD - r) { e.x = WORLD - r; nx -= 1; hit = true; }
+  const maxX = e.z > BASE.z0 + 6 && e.z < BASE.z1 - 6 ? BASE.x1 : WORLD;
+  if (e.x < r) { e.x = r; nx += 1; hit = true; } if (e.x > maxX - r) { e.x = maxX - r; nx -= 1; hit = true; }
   if (e.z < r) { e.z = r; nz += 1; hit = true; } if (e.z > WORLD - r) { e.z = WORLD - r; nz -= 1; hit = true; }
   if (!hit) return null; const l = Math.hypot(nx, nz) || 1; return { nx: nx / l, nz: nz / l };
 }
@@ -521,6 +553,8 @@ const CT = {
   sport: { name: '스포츠카', max: 58, acc: 15, brake: 30, turn: 2.15, len: 4.3, wid: 1.95, h: .5, cab: [1.6, .44, 1.7, -.35], mass: .9, hp: 90, price: 2000, desc: '가볍고 경쾌한 입문용 스포츠카' },
   muscle: { name: '머슬카', max: 47, acc: 12.5, brake: 24, turn: 1.85, len: 4.7, wid: 1.95, h: .62, cab: [1.6, .5, 1.8, -.4], mass: 1.2, hp: 130, price: 2500, desc: '튼튼하고 묵직한 힘' },
   police: { name: '경찰차', max: 52, acc: 15, brake: 30, turn: 2.15, len: 4.6, wid: 1.9, h: .62, cab: [1.6, .56, 2.1, -.2], mass: 1.35, hp: 170 },
+  tank: { name: '전차', max: 17, acc: 7, brake: 16, turn: 1.0, len: 7.2, wid: 3.5, h: 1, mass: 9, hp: 2400, tank: true, mil: true },
+  jet: { name: '전투기', max: 95, acc: 14, brake: 25, turn: .95, len: 14, wid: 3, h: 1, mass: 6, hp: 500, air: true, mil: true, lift: 36, stall: 33, land: 72, span: 11 },
   van: { name: '밴', max: 29, acc: 6.5, brake: 18, turn: 1.6, len: 5, wid: 2.05, h: .7, cab: [1.95, 1.25, 3.2, -.55], mass: 1.8, hp: 170 },
   kestrel: { name: '케스트렐 GT', max: 62, acc: 16, brake: 32, turn: 2.2, len: 4.5, wid: 1.98, h: .5, mass: .95, hp: 100, price: 4500, design: 'gt', desc: '긴 보닛의 그랜드 투어러' },
   spyder: { name: '노바 스파이더', max: 60, acc: 17.5, brake: 32, turn: 2.4, len: 4.1, wid: 1.9, h: .48, mass: .85, hp: 85, price: 5500, design: 'roadster', desc: '지붕 없는 오픈카 · 최고의 코너링' },
@@ -542,6 +576,8 @@ const wheelG = new THREE.CylinderGeometry(.36, .36, .26, 16); wheelG.rotateZ(Mat
 const rimG = new THREE.CylinderGeometry(.2, .2, .27, 10); rimG.rotateZ(Math.PI / 2);
 function makeCarMesh(type, color) {
   if (CT[type].design) return makeSportMesh(type, color);
+  if (type === 'tank') return makeTankMesh(color);
+  if (type === 'jet') return makeJetMesh(color);
   const T = CT[type], g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const add = (geo, m, x, y, z, parent = body, shadow = true) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = shadow; parent.add(o); return o; };
   const L = T.len, W = T.wid, H = T.h, base = .3;
@@ -625,6 +661,56 @@ function makeSportMesh(type, color) {
   return { g, body, wheels, fronts };
 }
 
+// 전차
+const tankG = { wheel: (() => { const g = new THREE.CylinderGeometry(.42, .42, .5, 12); g.rotateZ(Math.PI / 2); return g; })(), barrel: (() => { const g = new THREE.CylinderGeometry(.13, .16, 4.6, 10); g.rotateX(Math.PI / 2); g.translate(0, 0, 2.3); return g; })() };
+function makeTankMesh(color) {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const pm = paint(color), dk = CARMAT.dark;
+  const add = (geo, m, x, y, z, parent = body, shadow = true) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = shadow; parent.add(o); return o; };
+  add(box(2.5, .9, 6.6), pm, 0, 1.05, 0);
+  const glacis = add(box(2.5, .6, 1.4), pm, 0, 1.18, 3.3); glacis.rotation.x = .55;
+  for (const s of [-1, 1]) { add(box(.78, .9, 7.2), dk, s * 1.36, .62, 0); add(box(.9, .1, 7.3), pm, s * 1.36, 1.12, 0); }
+  const wheels = [];
+  for (const s of [-1, 1]) for (let k = 0; k < 6; k++) { const w = new THREE.Group(); w.position.set(s * 1.4, .5, -2.7 + k * 1.08); body.add(w); add(tankG.wheel, CARMAT.rim, 0, 0, 0, w, false); wheels.push(w); }
+  const turret = new THREE.Group(); turret.position.set(0, 1.5, -.3); body.add(turret);
+  add(box(2.2, .8, 3), pm, 0, .4, 0, turret); add(box(1.7, .5, 1), pm, 0, .45, -1.9, turret); add(box(.7, .3, .7), dk, .55, .95, -.4, turret);
+  const barrel = new THREE.Group(); barrel.position.set(0, .42, 1.4); turret.add(barrel); add(tankG.barrel, dk, 0, 0, 0, barrel);
+  const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, 4.7); barrel.add(muzzle);
+  return { g, body, wheels, fronts: [], turret, barrel, muzzle };
+}
+// 전투기 (앞 = +z)
+const jetGeo = {};
+function wingGeo(pts, th) { const sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) sh.lineTo(q[0], q[1]); const g = new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: false }); g.rotateX(Math.PI / 2); return g; }
+function makeJetMesh(color) {
+  if (!jetGeo.body) {
+    jetGeo.body = new THREE.CylinderGeometry(.75, .95, 10.5, 14); jetGeo.body.rotateX(Math.PI / 2);
+    jetGeo.nose = new THREE.ConeGeometry(.75, 3.6, 14); jetGeo.nose.rotateX(Math.PI / 2);
+    jetGeo.canopy = new THREE.SphereGeometry(.62, 14, 10);
+    jetGeo.wingR = wingGeo([[.7, 2.2], [5.6, -2.6], [5.6, -3.6], [.7, -4.3]], .16); jetGeo.wingL = wingGeo([[-.7, 2.2], [-.7, -4.3], [-5.6, -3.6], [-5.6, -2.6]], .16);
+    jetGeo.tailR = wingGeo([[.6, -4.4], [2.7, -5.9], [2.7, -6.5], [.6, -6.5]], .12); jetGeo.tailL = wingGeo([[-.6, -4.4], [-.6, -6.5], [-2.7, -6.5], [-2.7, -5.9]], .12);
+    jetGeo.fin = profileGeo([[-6.6, 0], [-3.9, 0], [-5.4, 2.6], [-6.4, 2.6]], .14, .02);
+    jetGeo.nozzle = new THREE.CylinderGeometry(.7, .6, 1.1, 14); jetGeo.nozzle.rotateX(Math.PI / 2);
+    jetGeo.glow = new THREE.CircleGeometry(.55, 16);
+    jetGeo.gear = new THREE.CylinderGeometry(.06, .06, 1.2, 6);
+    jetGeo.gw = new THREE.CylinderGeometry(.3, .3, .22, 10); jetGeo.gw.rotateZ(Math.PI / 2);
+  }
+  const G = jetGeo, g = new THREE.Group(), body = new THREE.Group(); g.add(body); g.rotation.order = 'YXZ';
+  const pm = paint(color), dk = CARMAT.dark;
+  const add = (geo, m, x, y, z, parent = body, shadow = true) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = shadow; parent.add(o); return o; };
+  const Y = 1.7;
+  add(G.body, pm, 0, Y, -.6); add(G.nose, pm, 0, Y, 6.45);
+  const cn = add(G.canopy, CARMAT.glass, 0, Y + .62, 2.9); cn.scale.set(1, .8, 2.6);
+  add(G.wingR, pm, 0, Y - .05, 0); add(G.wingL, pm, 0, Y - .05, 0); add(G.tailR, pm, 0, Y, 0); add(G.tailL, pm, 0, Y, 0);
+  for (const s of [-1, 1]) { const f = add(G.fin, pm, s * .55, Y + .5, 0); f.rotation.z = -s * .25; }
+  for (const s of [-1, 1]) add(box(.55, .8, 3.2), dk, s * .95, Y - .1, 2.2);
+  add(G.nozzle, dk, 0, Y, -6.3);
+  const glow = add(G.glow, new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), 0, Y, -6.9, body, false);
+  const gear = new THREE.Group(); body.add(gear);
+  for (const [x, z] of [[0, 4.4], [1.5, -1.6], [-1.5, -1.6]]) { add(G.gear, dk, x, .9, z, gear, false); add(G.gw, CARMAT.tire, x, .32, z, gear, false); }
+  const muzzle = new THREE.Object3D(); muzzle.position.set(.9, Y, 7); body.add(muzzle);
+  return { g, body, wheels: [], fronts: [], gear, glow, muzzle };
+}
+
 // ================= 엔티티 =================
 let cars = [], peds = [], pickups = [], parts = [];
 const frustum = new THREE.Frustum(), projM = new THREE.Matrix4();
@@ -632,12 +718,14 @@ function visible(x, y, z) { return frustum.containsPoint(new V3(x, y, z)); }
 function makeCar(type, x, z, a, color) {
   if (!color) color = type === 'taxi' ? '#f6c21c' : pick(['#c0392b', '#2e86de', '#f5f6fa', '#222f3e', '#10ac84', '#8e44ad', '#e67e22', '#7f8c8d', '#b33939', '#1e3799', '#d1ccc0', '#f8c291']);
   const m = makeCarMesh(type, color); scene.add(m.g);
-  const c = { type, T: CT[type], m, x, z, a, vx: 0, vz: 0, fwd: 0, lat: 0, steer: 0, driver: null, ai: null, speed: 0, color, roll: 0, pitch: 0, hp: CT[type].hp, dead: false, burn: 0 };
+  const c = { type, T: CT[type], m, x, z, a, vx: 0, vz: 0, fwd: 0, lat: 0, steer: 0, driver: null, ai: null, speed: 0, color, roll: 0, pitch: 0, hp: CT[type].hp, dead: false, burn: 0, y: 0, jp: 0, jr: 0, air: false, thrt: 0, cool: 0, tur: 0, elev: 0 };
   syncCar(c); cars.push(c); return c;
 }
 function removeCar(c) { scene.remove(c.m.g); cars.splice(cars.indexOf(c), 1); }
 function syncCar(c) {
-  c.m.g.position.set(c.x, 0, c.z); c.m.g.rotation.y = c.a;
+  c.m.g.position.set(c.x, c.y, c.z);
+  if (c.T.air) { c.m.g.rotation.set(-c.jp, c.a, c.jr); return; }
+  c.m.g.rotation.y = c.a;
   c.m.body.rotation.z = c.roll; c.m.body.rotation.x = c.pitch;
 }
 function newAI(c, d, nx, nz) { c.ai = { dir: d, nx, nz, base: rand(9, 12.5), blockedT: 0, ignoreT: 0, stuckT: 0, revT: 0, panic: 0 }; }
@@ -778,7 +866,10 @@ function tryLock() { if (IS_TOUCH || locked) return; try { const r = cv.requestP
 cv.addEventListener('mousedown', e => { if (!started || shopOpen) return; if (locked) { if (e.button === 0) { punchPressed = true; fireHeld = true; } } else { dragging = true; tryLock(); } });
 addEventListener('mouseup', () => { dragging = false; fireHeld = false; });
 cv.addEventListener('wheel', e => { if (!started || shopOpen || player.car) return; e.preventDefault(); cycleWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: false });
-addEventListener('mousemove', e => { if (!started || shopOpen) return; if (locked || dragging) { cam.yaw -= e.movementX * .0026; cam.pitch = clamp(cam.pitch + e.movementY * .0022, -.35, 1.15); cam.lastLook = clock; } });
+function pitchMin() { return player.car && player.car.T.air ? -1.35 : -.35; }
+function pitchMax() { return player.car && player.car.T.air ? 1.35 : 1.15; }
+function clampPitch() { cam.pitch = clamp(cam.pitch, pitchMin(), pitchMax()); }
+addEventListener('mousemove', e => { if (!started || shopOpen) return; if (locked || dragging) { cam.yaw -= e.movementX * .0026; cam.pitch = clamp(cam.pitch + e.movementY * .0022, pitchMin(), pitchMax()); cam.lastLook = clock; } });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 // 터치
 const touch = { jx: 0, jy: 0, active: false };
@@ -791,7 +882,7 @@ if (IS_TOUCH) {
   stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
   const look = $('look'); let lid = null, lx = 0, ly = 0;
   look.addEventListener('pointerdown', e => { lid = e.pointerId; lx = e.clientX; ly = e.clientY; try { look.setPointerCapture(lid); } catch (err) { } });
-  look.addEventListener('pointermove', e => { if (e.pointerId !== lid) return; cam.yaw -= (e.clientX - lx) * .006; cam.pitch = clamp(cam.pitch + (e.clientY - ly) * .004, -.35, 1.15); lx = e.clientX; ly = e.clientY; cam.lastLook = clock; });
+  look.addEventListener('pointermove', e => { if (e.pointerId !== lid) return; cam.yaw -= (e.clientX - lx) * .006; cam.pitch = clamp(cam.pitch + (e.clientY - ly) * .004, pitchMin(), pitchMax()); lx = e.clientX; ly = e.clientY; cam.lastLook = clock; });
   const lend = e => { if (e.pointerId === lid) lid = null; }; look.addEventListener('pointerup', lend); look.addEventListener('pointercancel', lend);
   const btn = (id, fn) => { const el = $(id); el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); el.classList.add('on'); fn(true); }); const off = () => { el.classList.remove('on'); fn(false); }; el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off); };
   btn('tF', v => { if (v) fPressed = true; }); btn('tJ', v => { if (v) jumpPressed = true; K.space = v; }); btn('tP', v => { if (v) punchPressed = true; fireHeld = v; }); btn('tW', v => { if (v) cycleWeapon(1); });
@@ -821,7 +912,7 @@ function slab(ox, oy, oz, dx, dy, dz, x0, y0, z0, x1, y1, z1) { // 광선-상자
   }
   return tn > 0 ? tn : (tf > 0 ? 0 : Infinity);
 }
-function castRay(o, d, tmin, tmax) { // 가장 가까운 맞은 대상
+function castRay(o, d, tmin, tmax, skip = player.car) { // 가장 가까운 맞은 대상
   let best = { t: tmax, kind: 'none' };
   if (d.y < -1e-4) { const t = -o.y / d.y; if (t > tmin && t < best.t) best = { t, kind: 'ground' }; }
   for (const b of blocks) {
@@ -829,11 +920,12 @@ function castRay(o, d, tmin, tmax) { // 가장 가까운 맞은 대상
     for (const Rr of b.rects) { const t = slab(o.x, o.y, o.z, d.x, d.y, d.z, Rr.x0, 0, Rr.z0, Rr.x1, Rr.h, Rr.z1); if (t > tmin && t < best.t) best = { t, kind: 'wall' }; }
   }
   for (const c of cars) {
-    if (c === player.car) continue;
+    if (c === skip) continue;
     const ca = Math.cos(c.a), sa = Math.sin(c.a), rx = o.x - c.x, rz = o.z - c.z;
     // 차 로컬: 앞 = (sin a, cos a), 오른쪽 = (-cos a, sin a)
     const lx = rx * -ca + rz * sa, lz = rx * sa + rz * ca, ldx = d.x * -ca + d.z * sa, ldz = d.x * sa + d.z * ca;
-    const t = slab(lx, o.y, lz, ldx, d.y, ldz, -c.T.wid / 2, 0, -c.T.len / 2, c.T.wid / 2, 1.35, c.T.len / 2);
+    const hw = c.T.air ? c.T.span / 2 : c.T.wid / 2, top = c.T.air ? 3.2 : c.T.tank ? 2.7 : 1.35;
+    const t = slab(lx, o.y - c.y, lz, ldx, d.y, ldz, -hw, 0, -c.T.len / 2, hw, top, c.T.len / 2);
     if (t > tmin && t < best.t) best = { t, kind: 'car', car: c };
   }
   for (const p of peds) {
@@ -902,17 +994,106 @@ function explode(c) {
   c.siren = false; if (c.m.lights) for (const l of c.m.lights) l.material = LIGHT.off;
   c.dead = true; c.hp = 0; c.burn = 8; bailOut(c); c.driver = c.driver === 'player' ? 'player' : null; c.ai = null;
   c.m.g.traverse(o => { if (o.isMesh) { if (o.material === CARMAT.tire) return; if (o.material.blending === THREE.AdditiveBlending) { o.visible = false; return; } o.material = o.material === CARMAT.glass ? charGlass : charM; } });
-  sfx.boom(); const dd = d2(c.x, c.z, P.x, P.z); shake = Math.max(shake, clamp(1.4 - dd / 40, 0, 1));
-  puff(c.x, 1, c.z, 18, 0xff8a1e, 5, 1.1); puff(c.x, 1.4, c.z, 10, 0xffd35a, 3.5, .7); puff(c.x, 2, c.z, 10, 0x2b2b2b, 3, 1.6);
-  c.vx += rand(-2, 2); c.vz += rand(-2, 2);
+  c.base = false; c.vx += rand(-2, 2); c.vz += rand(-2, 2);
   if (P.car === c) { // 타고 있던 차가 폭발
-    c.driver = null; P.car = null; pModel.root.visible = true; const rx = -Math.cos(c.a), rz = Math.sin(c.a);
-    P.x = c.x - rx * (c.T.wid / 2 + .8); P.z = c.z - rz * (c.T.wid / 2 + .8); collide(P, .33); P.down = 2.2; P.vx = -rx * 4; P.vz = -rz * 4; hurt(38); cam.dist = 4.3;
-    toast('차가 폭발했어요!', '#ff8a3d');
-  } else if (!P.car && dd < 8) { P.down = 2; const l = dd || 1; P.vx = (P.x - c.x) / l * 6; P.vz = (P.z - c.z) / l * 6; hurt(55 * (1 - dd / 8)); }
-  for (const p of peds) { const d = d2(p.x, p.z, c.x, c.z); if (d < 8) { const l = d || 1; knock(p, (p.x - c.x) / l * 8, (p.z - c.z) / l * 8); p.timer = 7; } else if (d < 40 && p.state === 'walk') { p.state = 'flee'; p.timer = rand(4, 7); } }
-  for (const o of cars) { if (o === c || o.dead) continue; const d = d2(o.x, o.z, c.x, c.z); if (d < 8) { const l = d || 1; o.vx += (o.x - c.x) / l * 6 / o.T.mass; o.vz += (o.z - c.z) / l * 6 / o.T.mass; damageCar(o, 55 * (1 - d / 8), c.hitByP); } }
+    c.driver = null; P.car = null; pModel.root.visible = true; const rx = -Math.cos(c.a), rz = Math.sin(c.a), off = (c.T.span || c.T.wid) / 2 + .8;
+    P.x = c.x - rx * off; P.z = c.z - rz * off; collide(P, .33); P.down = 2.2; P.vx = -rx * 4; P.vz = -rz * 4; hurt(c.T.air && c.y > 3 ? 70 : 38); cam.dist = 4.3; clampPitch();
+    toast(c.T.air ? '전투기가 추락했어요!' : '차가 폭발했어요!', '#ff8a3d');
+  }
+  blast(c.x, c.y + 1, c.z, c.T.tank || c.T.air ? 11 : 8, c.T.tank || c.T.air ? 80 : 55, c.hitByP, c);
 }
+function blast(x, y, z, R, power, byPlayer, src) { // 폭발 범위 피해
+  const P = player, dd = Math.hypot(x - P.x, z - P.z, y - (P.car ? P.car.y : P.y) - 1);
+  sfx.boom(); shake = Math.max(shake, clamp(1.4 - dd / 40, 0, 1));
+  const k = R / 8; puff(x, y, z, Math.round(18 * k), 0xff8a1e, 5 * k, 1.1); puff(x, y + .4, z, Math.round(10 * k), 0xffd35a, 3.5 * k, .7); puff(x, y + 1, z, 10, 0x2b2b2b, 3 * k, 1.6);
+  if (!P.car && dd < R) { P.down = 2; const l = Math.hypot(P.x - x, P.z - z) || 1; P.vx = (P.x - x) / l * 6; P.vz = (P.z - z) / l * 6; hurt(power * (1 - dd / R)); }
+  let hitPed = false;
+  for (const p of peds) { const d = Math.hypot(p.x - x, p.z - z, y > 4 ? y - 1 : 0); if (d < R) { const l = Math.hypot(p.x - x, p.z - z) || 1; knock(p, (p.x - x) / l * 8, (p.z - z) / l * 8); p.timer = 7; hitPed = true; } else if (d < 40 && p.state === 'walk') { p.state = 'flee'; p.timer = rand(4, 7); } }
+  if (hitPed && byPlayer) crime(2, .4);
+  for (const o of cars) { if (o === src || o.dead) continue; const d = Math.hypot(o.x - x, o.z - z, o.y - y + 1); if (d < R) { const l = Math.hypot(o.x - x, o.z - z) || 1; if (!o.air) { o.vx += (o.x - x) / l * 6 / o.T.mass; o.vz += (o.z - z) / l * 6 / o.T.mass; } damageCar(o, power * (1 - d / R), byPlayer); if (o === P.car) hurt(power * .04 * (1 - d / R)); } }
+}
+// ================= 포탄 / 미사일 =================
+let shells = [];
+const shellG = new THREE.SphereGeometry(.2, 8, 6), shellM = new THREE.MeshBasicMaterial({ color: 0xffc46b });
+const missG = (() => { const g = new THREE.CylinderGeometry(.14, .14, 1.6, 8); g.rotateX(Math.PI / 2); return g; })(), missM = new THREE.MeshLambertMaterial({ color: 0xe8e8e8 });
+function launch(from, dir, speed, o) {
+  const m = new THREE.Mesh(o.missile ? missG : shellG, o.missile ? missM : shellM); m.position.copy(from); m.lookAt(from.clone().add(dir)); scene.add(m);
+  shells.push({ m, p: from.clone(), d: dir.clone().normalize(), speed, life: o.life || 4, R: o.R, power: o.power, byPlayer: o.byPlayer, src: o.src, missile: o.missile });
+}
+function updateShells(dt) {
+  for (const s of [...shells]) {
+    const step = s.speed * dt, h = castRay(s.p, s.d, 0, step, s.src);
+    let done = h.kind !== 'none';
+    if (!done && !s.byPlayer && !player.car) { // 걸어다니는 플레이어 근접 판정
+      const P = player, q = s.p.clone().addScaledVector(s.d, step / 2); if (Math.hypot(q.x - P.x, q.z - P.z) < 1.2 + step / 2 && q.y < 2.2) { done = true; h.t = step / 2; }
+    }
+    if (done) { const hp = s.p.clone().addScaledVector(s.d, h.t); blast(hp.x, Math.max(.3, hp.y), hp.z, s.R, s.power, s.byPlayer, s.src); scene.remove(s.m); shells.splice(shells.indexOf(s), 1); continue; }
+    s.p.addScaledVector(s.d, step); s.m.position.copy(s.p); s.life -= dt;
+    if (s.missile && Math.random() < .8) puff(s.p.x, s.p.y, s.p.z, 1, 0xdddddd, .3, .6);
+    if (s.life <= 0) { scene.remove(s.m); shells.splice(shells.indexOf(s), 1); }
+  }
+}
+// ================= 전투기 비행 =================
+const onLand = (x, z) => (x > -40 && x < WORLD + 40 && z > -40 && z < WORLD + 40) || (x > BASE.x0 && x < BASE.x1 && z > BASE.z0 && z < BASE.z1);
+function crashJet(c) { c.hitByP = c.hitByP || false; damageCar(c, 1e6, false); }
+function updateJet(c, dt, ctl) {
+  const T = c.T;
+  if (c.dead) {
+    if (c.y > 0) { c.y = Math.max(0, c.y - 30 * dt); c.x += Math.sin(c.a) * c.fwd * .6 * dt; c.z += Math.cos(c.a) * c.fwd * .6 * dt; c.jp = lerp(c.jp, -.5, dt); c.jr += dt * 2; if (Math.random() < dt * 20) puff(c.x, c.y + 1, c.z, 1, 0x333333, 1, 1.4); if (c.y === 0) { c.fwd = 0; c.jp = 0; puff(c.x, 1, c.z, 12, 0xff8a1e, 4, 1); } }
+    syncCar(c); return;
+  }
+  if (ctl.thrAbs !== undefined) c.thrt = lerp(c.thrt, ctl.thrAbs, Math.min(1, dt * 2)); else c.thrt = clamp(c.thrt + ctl.thr * dt * .7, 0, 1);
+  let v = c.fwd;
+  if (!c.air) {
+    const tgt = ctl.brake ? 0 : c.thrt * T.max;
+    if (tgt > v) v = Math.min(tgt, v + T.acc * dt); else v = Math.max(tgt, v - (ctl.brake ? 22 : 5) * dt);
+    const yd = angDiff(ctl.desYaw, c.a); c.a += clamp(yd * 2, -1, 1) * Math.min(1, v / 6) * .75 * dt;
+    c.jp = lerp(c.jp, 0, dt * 4); c.jr = lerp(c.jr, 0, dt * 4);
+    c.x += Math.sin(c.a) * v * dt; c.z += Math.cos(c.a) * v * dt; c.y = 0;
+    if (v > T.lift && (ctl.desP > .04 || v > T.lift + 8)) { c.air = true; c.jp = .12; c.y = .3; }
+    const n = collide(c, 1.6); if (n) { if (v > 30) { crashJet(c); return; } v *= .4; }
+  } else {
+    const tgt = 30 + c.thrt * (T.max - 30);
+    v += (tgt - v) * .45 * dt - 9.8 * Math.sin(c.jp) * .55 * dt;
+    const yd = angDiff(ctl.desYaw, c.a), yr = clamp(yd * 1.7, -1, 1) * T.turn;
+    c.a += yr * dt;
+    const pd = clamp(ctl.desP, -1.25, 1.25) - c.jp; c.jp += clamp(pd * 2.2, -1, 1) * 1.15 * dt;
+    c.jr = lerp(c.jr, clamp(-yr * 1.0, -1.1, 1.1), Math.min(1, dt * 3));
+    if (v < T.stall) c.jp -= (T.stall - v) * .04 * dt;
+    v = clamp(v, 12, T.max * 1.2);
+    const cp = Math.cos(c.jp);
+    c.x += Math.sin(c.a) * cp * v * dt; c.z += Math.cos(c.a) * cp * v * dt; c.y += Math.sin(c.jp) * v * dt;
+    if (v < T.stall) c.y -= (T.stall - v) * .5 * dt;
+    if (c.y > 380) { c.y = 380; c.jp = Math.min(c.jp, 0); }
+    const nx = c.x + Math.sin(c.a) * 6, nz = c.z + Math.cos(c.a) * 6;
+    if (solidAt(c.x, c.y + 1, c.z) || solidAt(nx, c.y + 1 + Math.sin(c.jp) * 6, nz)) { crashJet(c); return; }
+    if (c.y <= .25) {
+      if (onLand(c.x, c.z) && c.jp > -.22 && v < T.land && Math.abs(c.jr) < .5) { c.air = false; c.y = 0; c.jp = 0; }
+      else { c.y = 0; crashJet(c); return; }
+    }
+  }
+  c.fwd = v; c.speed = v; c.vx = Math.sin(c.a) * v * Math.cos(c.jp); c.vz = Math.cos(c.a) * v * Math.cos(c.jp);
+  c.m.gear.visible = c.y < 25; c.m.glow.visible = c.thrt > .15; c.m.glow.scale.setScalar(.5 + c.thrt * .45);
+  syncCar(c);
+}
+function jetCannon(c, aimDir, byPlayer, target) {
+  c.cool = .07; c.m.g.updateMatrixWorld(true); const muz = c.m.muzzle.getWorldPosition(new V3());
+  noise(.05, byPlayer ? .25 : clamp(.25 - d2(c.x, c.z, player.x, player.z) / 1500, .03, .2), 2600);
+  if (byPlayer) {
+    const o = camera.position.clone(), tmin = camera.position.distanceTo(muz) + 2, d = aimDir.clone(); d.x += rand(-.008, .008); d.y += rand(-.008, .008); d.normalize();
+    const h = castRay(o, d, tmin, 320), hp = o.clone().addScaledVector(d, h.t); if (Math.random() < .5) tracer(muz, hp);
+    if (h.kind === 'ped') { if (h.ped.state !== 'down') crime(h.ped.cop ? 3 : 2, .3); knock(h.ped, d.x * 6, d.z * 6); h.ped.timer = 8; crossHit = .15; }
+    else if (h.kind === 'car') { if (h.car.police) crime(3, .05); damageCar(h.car, 22, true); puff(hp.x, hp.y, hp.z, 1, 0xffd36b, 2, .2); crossHit = .15; }
+    else if (h.kind !== 'none') puff(hp.x, hp.y, hp.z, 1, 0x9a9a9a, 1.5, .4);
+    if (peds.some(q => d2(q.x, q.z, hp.x, hp.z) < 40)) crime(1, .01);
+  } else if (target) { // AI 기총소사
+    const P = player, sp = P.car ? P.car.speed : Math.hypot(P.vx, P.vz), hit = Math.random() < clamp(.2 - sp * .006, .05, .2);
+    const tx = target.x + (hit ? 0 : rand(-6, 6)), tz = target.z + (hit ? 0 : rand(-6, 6)); const end = new V3(tx, hit ? (target.y || 0) + 1 : 0, tz);
+    tracer(muz, end); if (!hit) puff(tx, .2, tz, 1, 0xaaaaaa, 1.2, .4);
+    if (hit) { if (P.car) damageCar(P.car, 14); else { hurt(rand(4, 7)); P.hurtT = .3; } }
+  }
+}
+
 // ================= 경찰 수배 =================
 function crime(min, add) {
   const P = player, before = P.stars;
@@ -960,7 +1141,7 @@ function policeDrive(c, dt) {
   const slowTarget = !P.car || P.car.speed < 4;
   if (ai.los && d < 55) {
     const lead = P.car ? .6 : 0; tx = px + (P.car ? P.car.vx * lead : 0); tz = pz + (P.car ? P.car.vz * lead : 0);
-    tgtSp = slowTarget && d < 22 ? Math.max(0, (d - 8) * 1.2) : 30 + P.stars * 2;
+    const stopD = c.T.tank ? 30 : 8; tgtSp = slowTarget && d < stopD + 14 ? Math.max(0, (d - stopD) * 1.2) : 30 + P.stars * 2;
   } else {
     tx = ic(ai.nx) + RX(ai.dir) * 1.7; tz = ic(ai.nz) + RZ(ai.dir) * 1.7;
     const passed = (tx - c.x) * DX[ai.dir] + (tz - c.z) * DZ[ai.dir] < 0;
@@ -979,7 +1160,7 @@ function policeDrive(c, dt) {
   if (ai.revT > 0) { ai.revT -= dt; thr = -1; steer = -steer; }
   else if (thr > 0 && Math.abs(c.fwd) < 1.2) { ai.stuckT += dt; if (ai.stuckT > 1.2) { ai.revT = 1.1; ai.stuckT = 0; } } else ai.stuckT = 0;
   updateCar(c, dt, thr, steer, false);
-  if (d < 20 && slowTarget && c.speed < 4 && ai.redeploy <= 0) deployCops(c);
+  if (!c.T.tank && d < 20 && slowTarget && c.speed < 4 && ai.redeploy <= 0) deployCops(c);
 }
 function copUpdate(p, dt, gone) {
   const P = player, tgt = P.car || P, d = d2(p.x, p.z, tgt.x, tgt.z);
@@ -998,6 +1179,7 @@ function copUpdate(p, dt, gone) {
   const stopAt = shooting ? 9 : (P.car ? C_REACH(P.car) : 1.1);
   if (d > stopAt) { const sp = 5.4; p.x += Math.sin(p.a) * sp * dt; p.z += Math.cos(p.a) * sp * dt; collide(p, .3); p.ph += dt * 11; }
   for (const c of cars) { // 차 겹침 방지
+    if (c.y > 2) continue;
     for (const kk of [c.T.len * .28, -c.T.len * .28]) { const cx = c.x + Math.sin(c.a) * kk, cz = c.z + Math.cos(c.a) * kk, dx = p.x - cx, dz = p.z - cz, dd = Math.hypot(dx, dz), rr = c.T.wid * .55 + .3; if (dd < rr && dd > 1e-3) { p.x += dx / dd * (rr - dd); p.z += dz / dd * (rr - dd); } }
   }
   if (shooting) {
@@ -1034,8 +1216,81 @@ function standDown() { // 수배 해제: 경찰은 일반 교통/행인으로 �
     }
   }
 }
-function clearWanted() { const P = player; const had = P.stars > 0; P.heat = 0; P.stars = 0; P.arrestT = 0; if (had) standDown(); }
-function removePolice() { for (const p of [...peds]) if (p.cop) removePed(p); for (const c of [...cars]) if (c.police && c !== player.car) removeCar(c); }
+// ================= 군대 =================
+let armyT = 3, baseT = 0, baseWarned = false;
+const SLOTS = [];
+function spawnArmyTank() {
+  const P = player, pix = Math.round((P.x - ROAD / 2) / CELL), piz = Math.round((P.z - ROAD / 2) / CELL);
+  for (let t = 0; t < 30; t++) {
+    const ix = clamp(pix + irand(-3, 3), 0, N), iz = clamp(piz + irand(-3, 3), 0, N), dirs = [0, 1, 2, 3].filter(d => inB(ix + DX[d], iz + DZ[d])), d = pick(dirs), s = rand(12, CELL - 12);
+    const x = ic(ix) + DX[d] * s, z = ic(iz) + DZ[d] * s, dd = d2(x, z, P.x, P.z);
+    if (dd < 70 || dd > 170 || (dd < 120 && visible(x, 1, z)) || cars.some(c => d2(c.x, c.z, x, z) < 10)) continue;
+    const c = makeCar('tank', x, z, Math.atan2(DX[d], DZ[d]), '#55603a'); c.army = true; c.driver = 'army'; c.crew = 0; c.cool = 3; c.siren = false;
+    c.pai = { dir: d, nx: ix + DX[d], nz: iz + DZ[d], stuckT: 0, revT: 0, losT: 0, los: false, redeploy: 99 }; return c;
+  }
+}
+function spawnArmyJet() {
+  const P = player, ang = rand(0, Math.PI * 2), x = P.x + Math.cos(ang) * 480, z = P.z + Math.sin(ang) * 480;
+  const c = makeCar('jet', x, z, Math.atan2(P.x - x, P.z - z), '#59626c'); c.y = 170; c.air = true; c.fwd = 80; c.thrt = .8; c.army = true; c.driver = 'army'; c.jai = { mode: 'orbit', t: rand(3, 6), seed: rand(0, 6) };
+  syncCar(c); toast('전투기가 출격했어요!', '#ff8a3d'); return c;
+}
+function tankAI(c, dt) {
+  const P = player, tgt = P.car || P, dx = tgt.x - c.x, dz = tgt.z - c.z, d = Math.hypot(dx, dz);
+  const rel = angDiff(Math.atan2(dx, dz), c.a); c.tur = angDiff(c.tur + clamp(angDiff(rel, c.tur), -1.2 * dt, 1.2 * dt), 0); c.m.turret.rotation.y = c.tur;
+  c.cool -= dt;
+  if (c.cool <= 0 && c.pai.los && d < 120 && Math.abs(angDiff(rel, c.tur)) < .1 && P.down <= 0) {
+    c.cool = rand(3.5, 5); c.m.g.updateMatrixWorld(true); const muz = c.m.muzzle.getWorldPosition(new V3());
+    const err = 1.5 + d * .05, t = new V3(tgt.x + rand(-err, err), (tgt.y || 0) + .8, tgt.z + rand(-err, err));
+    launch(muz, t.sub(muz), 110, { R: 7, power: 70, byPlayer: false, src: c, life: 2.5 });
+    const fl = new THREE.Mesh(flashG, flashM); fl.position.copy(muz); fl.scale.setScalar(5); scene.add(fl); fx.push({ o: fl, life: .08 });
+    puff(muz.x, muz.y, muz.z, 5, 0xcfcfcf, 2, .8); noise(.5, clamp(.5 - d / 300, .08, .5), 500);
+  }
+}
+function jetAI(c, dt) {
+  const P = player, tgt = P.car || P, ty = (tgt.y || 0) + 1, J = c.jai;
+  const dx = tgt.x - c.x, dz = tgt.z - c.z, hd = Math.hypot(dx, dz), dy = ty - c.y;
+  let desYaw = c.a, desP = 0, thr = .8;
+  J.t -= dt;
+  if (c.leave) { desYaw = Math.atan2(-dx, -dz); desP = .25; thr = 1; }
+  else if (J.mode === 'orbit') {
+    const ang = clock * .22 + J.seed, ox = tgt.x + Math.cos(ang) * 260, oz = tgt.z + Math.sin(ang) * 260;
+    desYaw = Math.atan2(ox - c.x, oz - c.z); desP = clamp((ty + 160 - c.y) / 120, -.35, .45);
+    if (J.t <= 0 && P.down <= 0) { J.mode = 'attack'; J.t = 12; }
+  } else if (J.mode === 'attack') {
+    desYaw = Math.atan2(dx, dz); desP = clamp(Math.atan2(dy, hd), -.75, .3); thr = .65;
+    const err = Math.abs(angDiff(desYaw, c.a)) + Math.abs(desP - c.jp);
+    if (err < .16 && Math.hypot(hd, dy) < 300 && c.cool <= 0) jetCannon(c, null, false, tgt);
+    if (c.y < 55 || Math.hypot(hd, dy) < 75 || J.t <= 0) { J.mode = 'pull'; J.t = 3.5; }
+  } else { desP = .6; thr = 1; if (J.t <= 0) { J.mode = 'orbit'; J.t = rand(6, 9); } }
+  if (c.y < 45) desP = Math.max(desP, .55);
+  c.cool -= dt;
+  updateJet(c, dt, { thrAbs: thr, desYaw, desP });
+}
+function makeMil(S) {
+  const c = makeCar(S.type, S.x, S.z, S.a, S.type === 'tank' ? '#55603a' : '#7d8792'); c.base = true; c.slot = S; S.c = c; return c;
+}
+function updateBase(dt) {
+  const P = player;
+  const inBase = P.x > WORLD + 4 && P.z > BASE.z0 && P.z < BASE.z1;
+  if (inBase && !baseWarned) { baseWarned = true; toast('군사 기지 · 전차와 전투기를 훔칠 수 있어요 (수배 ★4)', '#9fd36b'); } else if (!inBase && P.x < WORLD - 20) baseWarned = false;
+  baseT -= dt; if (baseT > 0) return; baseT = 4;
+  for (const S of SLOTS) {
+    const c = S.c; if (c && cars.includes(c) && !c.dead && !c.stolen) continue;
+    if (d2(S.x, S.z, P.x, P.z) < 120 || visible(S.x, 1, S.z)) continue;
+    if (c && cars.includes(c) && c !== P.car && d2(c.x, c.z, S.x, S.z) < 15) removeCar(c);
+    if (cars.some(o => d2(o.x, o.z, S.x, S.z) < 8)) continue;
+    makeMil(S);
+  }
+}
+function buildBase() {
+  for (const S of [{ type: 'tank', x: WORLD + 60, z: 330, a: -Math.PI / 2 }, { type: 'tank', x: WORLD + 60, z: 348, a: -Math.PI / 2 }, { type: 'jet', x: WORLD + 215, z: 180, a: 0 }, { type: 'jet', x: WORLD + 190, z: 205, a: 0 }]) { SLOTS.push(S); makeMil(S); }
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(14, 1.75), new THREE.MeshBasicMaterial({ map: signTex('군사 기지 · 출입 통제', '#2b3322', '#d7e6a8') }));
+  sg.position.set(WORLD + 2.4, 5.6, 307); sg.rotation.y = -Math.PI / 2; scene.add(sg);
+  const bar = new THREE.Mesh(box(.3, .3, 17), CARMAT.dark); bar.position.set(WORLD + 3.2, 4.5, 307); scene.add(bar);
+}
+function clearWanted() { const P = player; const had = P.stars > 0; P.heat = 0; P.stars = 0; P.arrestT = 0; if (had) standDown(); armyLeave(); }
+function armyLeave() { for (const c of cars) if (c.army && c !== player.car) { if (c.T.air) c.leave = true; else if (!c.dead) { c.driver = null; c.army = false; } } }
+function removePolice() { for (const p of [...peds]) if (p.cop) removePed(p); for (const c of [...cars]) if ((c.police || c.army) && c !== player.car) removeCar(c); for (const s of shells) scene.remove(s.m); shells = []; }
 function busted() {
   const P = player, fine = Math.min(P.money, 150 + P.stars * 150);
   P.money -= fine; if (P.car) { P.car.driver = null; P.car = null; }
@@ -1050,12 +1305,14 @@ function updateWanted(dt) {
   policeT -= dt;
   const units = cars.filter(c => c.police && !c.dead && (c.driver === 'police' || c.deployed) && d2(c.x, c.z, P.x, P.z) < 260).length;
   if (policeT <= 0) { policeT = 2.2; if (units < P.stars + (P.stars >= 4 ? 1 : 0)) spawnPolice(); }
+  if (P.stars >= 5) { armyT -= dt; if (armyT <= 0) { armyT = 5; if (cars.filter(c => c.army && c.T.tank && !c.dead && c.driver === 'army').length < 2) { if (spawnArmyTank() && !cars.some(c => c.army && c.T.tank && c !== cars[cars.length - 1])) toast('군대가 출동했어요! 전차 접근 중', '#9fd36b'); } if (cars.filter(c => c.army && c.T.air && !c.dead && !c.leave).length < 1) spawnArmyJet(); } }
   // 목격 여부
   losT -= dt;
   if (losT <= 0) {
     losT = .3; const tgt = P.car || P;
     const seen = cars.some(c => c.police && !c.dead && (c.driver === 'police' || c.deployed) && d2(c.x, c.z, tgt.x, tgt.z) < 75 && (d2(c.x, c.z, tgt.x, tgt.z) < 14 || clearLine(c.x, c.z, tgt.x, tgt.z)))
-      || peds.some(q => q.cop && q.state === 'chase' && (q.los || d2(q.x, q.z, tgt.x, tgt.z) < 10));
+      || peds.some(q => q.cop && q.state === 'chase' && (q.los || d2(q.x, q.z, tgt.x, tgt.z) < 10))
+      || cars.some(c => c.army && !c.dead && c.driver === 'army' && (c.T.air ? !c.leave && Math.hypot(c.x - tgt.x, c.z - tgt.z) < 350 : c.pai.los));
     if (seen) P.lastSeen = clock;
   }
   if (clock - P.lastSeen > 9 + P.stars * 3.5) { clearWanted(); toast('수배가 해제됐어요', '#7dff9a'); sfx.win(); return; }
@@ -1160,8 +1417,8 @@ function buildShops() {
   });
 }
 // 미니맵
-const MS = .62, mmBase = document.createElement('canvas'); mmBase.width = mmBase.height = Math.ceil(WORLD * MS);
-(function () { const g = mmBase.getContext('2d'); g.fillStyle = '#5b5f6b'; g.fillRect(0, 0, mmBase.width, mmBase.height); for (const b of blocks) { g.fillStyle = b.type === 'park' ? '#3f7d3a' : '#2a2e3a'; g.fillRect(b.x0 * MS, b.z0 * MS, BLOCK * MS, BLOCK * MS); for (const R of b.rects) { g.fillStyle = R.hosp ? '#d33' : '#3a3f4e'; g.fillRect(R.x0 * MS, R.z0 * MS, (R.x1 - R.x0) * MS, (R.z1 - R.z0) * MS); } } })();
+const MS = .62, mmBase = document.createElement('canvas'); mmBase.width = Math.ceil(BASE.x1 * MS); mmBase.height = Math.ceil(WORLD * MS);
+(function () { const g = mmBase.getContext('2d'); g.fillStyle = '#2a7fb0'; g.fillRect(0, 0, mmBase.width, mmBase.height); g.fillStyle = '#5b5f6b'; g.fillRect(0, 0, WORLD * MS, WORLD * MS); g.fillStyle = '#7a7d74'; g.fillRect(BASE.x0 * MS, BASE.z0 * MS, (BASE.x1 - BASE.x0) * MS, (BASE.z1 - BASE.z0) * MS); g.fillStyle = '#34363a'; g.fillRect((WORLD + 200) * MS, 160 * MS, 30 * MS, 300 * MS); for (const R of BASEB.rects) { g.fillStyle = R.h > 2.5 ? '#4a5240' : '#6a6e63'; g.fillRect(R.x0 * MS, R.z0 * MS, Math.max(1, (R.x1 - R.x0) * MS), Math.max(1, (R.z1 - R.z0) * MS)); } for (const b of blocks) { if (b === BASEB) continue; g.fillStyle = b.type === 'park' ? '#3f7d3a' : '#2a2e3a'; g.fillRect(b.x0 * MS, b.z0 * MS, BLOCK * MS, BLOCK * MS); for (const R of b.rects) { g.fillStyle = R.hosp ? '#d33' : '#3a3f4e'; g.fillRect(R.x0 * MS, R.z0 * MS, (R.x1 - R.x0) * MS, (R.z1 - R.z0) * MS); } } })();
 const mm = $('mini'), mg = mm.getContext('2d');
 function drawMini() {
   const W = mm.width, C = W / 2, sc = 1.15;
@@ -1173,6 +1430,8 @@ function drawMini() {
   dot(HOSPITAL.x, HOSPITAL.z + 10, '#ff3344', 7, true);
   for (const S of SHOPS) dot(S.x, S.z - 8, S.col, 9, true);
   const fl = Math.floor(clock * 6) % 2;
+  dot(WORLD + 150, 310, '#6b8f3a', 9, true);
+  for (const c of cars) if (c.T.mil && !c.dead && c !== player.car) dot(c.x, c.z, c.army ? '#ff6b3d' : '#b8d47a', c.T.air ? 6 : 5, !!c.army);
   for (const c of cars) if (c.police && !c.dead && c.siren) dot(c.x, c.z, fl ? '#ff2238' : '#2a6bff', 7, player.stars > 0);
   for (const q of peds) if (q.cop && q.state === 'chase') dot(q.x, q.z, '#5aa9ff', 4, false);
   if (player.stars > 0) { mg.save(); mg.lineWidth = 10; mg.strokeStyle = fl ? 'rgba(255,40,60,.8)' : 'rgba(50,110,255,.8)'; mg.beginPath(); mg.arc(C, C, C - 5, 0, 7); mg.stroke(); mg.restore(); }
@@ -1239,7 +1498,8 @@ function updateCar(c, dt, thr, steer, hb) {
   const T = c.T;
   let fx = Math.sin(c.a), fz = Math.cos(c.a);
   let fwd = c.vx * fx + c.vz * fz;
-  c.a -= steer * T.turn * dt * clamp(fwd / 7, -1, 1) * (hb ? 1.4 : 1);
+  const tf = T.tank ? (fwd < -.5 ? -1 : 1) : clamp(fwd / 7, -1, 1);
+  c.a -= steer * T.turn * dt * tf * (hb ? 1.4 : 1);
   fx = Math.sin(c.a); fz = Math.cos(c.a);
   fwd = c.vx * fx + c.vz * fz; let lat = c.vx * -fz + c.vz * fx; // 오른쪽 = (-fz, fx)
   if (thr > 0) fwd += T.acc * thr * dt * (fwd < 0 ? 2.5 : 1);
@@ -1254,12 +1514,12 @@ function updateCar(c, dt, thr, steer, hb) {
   const accLong = (fwd - c.fwd) / Math.max(dt, 1e-3);
   c.fwd = fwd; c.lat = lat; c.speed = Math.hypot(c.vx, c.vz);
   // 차체 기울기
-  const yawRate = steer * clamp(fwd / 7, -1, 1);
+  const yawRate = steer * tf;
   c.roll = lerp(c.roll, clamp(-yawRate * fwd * .0045 - prevLat * .004, -.08, .08), dt * 6);
   c.pitch = lerp(c.pitch, clamp(-accLong * .002, -.05, .05), dt * 6);
   c.steer = lerp(c.steer, steer, dt * 10);
   for (const f of c.m.fronts) f.rotation.y = -c.steer * .45;
-  for (const w of c.m.wheels) w.rotation.x += fwd * dt / .36;
+  for (const w of c.m.wheels) w.rotation.x += (fwd + (T.tank ? Math.abs(steer) * 3 : 0)) * dt / .36;
   // 충돌(앞/뒤 원)
   for (const k of [T.len * .3, -T.len * .3]) {
     const p = { x: c.x + fx * k, z: c.z + fz * k }, ox = p.x, oz = p.z;
@@ -1277,7 +1537,7 @@ function updateCar(c, dt, thr, steer, hb) {
 function aheadBlocked(c, range) {
   const fx = Math.sin(c.a), fz = Math.cos(c.a);
   const chk = (x, z, w) => { const rx = x - c.x, rz = z - c.z, al = rx * fx + rz * fz; return al > 0 && al < range && Math.abs(rx * -fz + rz * fx) < w; };
-  for (const o of cars) if (o !== c && chk(o.x, o.z, 1.9)) return true;
+  for (const o of cars) if (o !== c && o.y < 2 && chk(o.x, o.z, o.T.tank ? 2.6 : 1.9)) return true;
   if (!player.car && chk(player.x, player.z, 1.4)) return true;
   for (const p of peds) if (p.state !== 'walk' && chk(p.x, p.z, 1.4)) return true;
   return false;
@@ -1310,22 +1570,29 @@ function aiDrive(c, dt) {
 function enterOrExit() {
   if (player.car) {
     const c = player.car;
+    if (c.T.air && (c.air || c.speed > 8)) { toast('착륙하고 멈춰야 내릴 수 있어요', '#aab'); return; }
     if (c.speed > 12) { toast('너무 빨라서 내릴 수 없어요', '#aab'); return; }
-    const rx = -Math.cos(c.a), rz = Math.sin(c.a); // 차의 왼쪽(운전석) = -오른쪽
-    let px = c.x - rx * (c.T.wid / 2 + .6), pz = c.z - rz * (c.T.wid / 2 + .6);
-    if (solidAt(px, 1, pz)) { px = c.x + rx * (c.T.wid / 2 + .6); pz = c.z + rz * (c.T.wid / 2 + .6); }
+    const rx = -Math.cos(c.a), rz = Math.sin(c.a), off = (c.T.span || c.T.wid) / 2 + .6; // 차의 왼쪽(운전석) = -오른쪽
+    let px = c.x - rx * off, pz = c.z - rz * off;
+    if (solidAt(px, 1, pz)) { px = c.x + rx * off; pz = c.z + rz * off; }
     player.x = px; player.z = pz; player.a = c.a; c.driver = null; player.car = null; pModel.root.visible = true; sfx.door();
-    cam.dist = 4.3; return;
+    if (c.T.air) { c.thrt = 0; c.fwd = 0; }
+    cam.dist = 4.3; clampPitch(); return;
   }
-  let best = null, bd = 4;
-  for (const c of cars) { if (c.dead) continue; const d = d2(c.x, c.z, player.x, player.z); if (d < bd) { bd = d; best = c; } }
+  let best = null, bd = 99;
+  for (const c of cars) { if (c.dead || c.y > 2) continue; const d = d2(c.x, c.z, player.x, player.z), reach = c.T.air ? 5.5 : c.T.tank ? 4.8 : 4; if (d < reach && d < bd) { bd = d; best = c; } }
   if (!best) {
     if (DISPLAY.some(d => d2(d.x, d.z, player.x, player.z) < 4.5)) toast('전시차예요 · 매장 입구에서 구매하세요', '#d9a8ff');
     else if (cars.some(c => c.dead && d2(c.x, c.z, player.x, player.z) < 4)) toast('완전히 타버린 차예요', '#aab');
     else toast('근처에 탈 수 있는 차가 없어요', '#aab');
     return;
   }
-  if (best.driver === 'police') {
+  if (best.T.mil) {
+    if (!best.stolen) { best.stolen = true; crime(best.driver === 'army' ? 5 : 4, 0); toast('군 장비 탈취! 수배 ★' + player.stars, '#9fd36b'); }
+    best.base = false; best.owned = true; best.army = false;
+    toast(best.T.air ? (IS_TOUCH ? '조이스틱 위·아래 출력 · 화면 끌어서 조종 · [기관포] [미사일]' : 'W/S 출력 · 마우스로 조종 · 클릭 기관포 · Space 미사일') : (IS_TOUCH ? '조이스틱 이동 · 화면 끌어서 포탑 · [포 발사]' : 'WASD 이동 · 마우스로 포탑 조준 · 클릭 포 발사'), '#c9d3ff');
+    if (best.T.air) toast('활주로에서 출력을 올리고 위를 보면 이륙', '#c9d3ff');
+  } else if (best.driver === 'police') {
     deployCops(best); best.siren = true; crime(2, .5); toast('경찰차를 훔쳤어요!', '#5aa9ff');
   } else if (best.police) { crime(2, .3); toast('경찰차를 훔쳤어요!', '#5aa9ff'); }
   else if (best.driver === 'npc') {
@@ -1335,9 +1602,20 @@ function enterOrExit() {
     for (const o of cars) if (o.ai && d2(o.x, o.z, best.x, best.z) < 30) o.ai.panic = 4;
     toast('차량을 빼앗았어요!', '#ff8ac6');
   } else toast(best.T.name + ' 탑승');
-  best.driver = 'player'; best.ai = null; player.car = best; pModel.root.visible = false; sfx.door();
+  best.driver = 'player'; best.ai = null; best.pai = best.pai || null; player.car = best; pModel.root.visible = false; sfx.door();
+  if (best.T.air || best.T.tank) { cam.yaw = best.a; cam.pitch = best.T.air ? .12 : .22; cam.lastLook = clock; }
 }
-function thrDead(c, dt) { updateCar(c, dt, 0, 0, true); }
+function thrDead(c, dt) { if (c.T.air) updateJet(c, dt, {}); else updateCar(c, dt, 0, 0, true); }
+function tankFire(c) { // 플레이어 전차: 조준점(카메라 중앙)으로 포탄
+  c.cool = 1.6; c.m.g.updateMatrixWorld(true); const muz = c.m.muzzle.getWorldPosition(new V3());
+  camera.updateMatrixWorld(); const d = camera.getWorldDirection(new V3()), h = castRay(camera.position, d, camera.position.distanceTo(muz) + 1, 400);
+  const tgt = camera.position.clone().addScaledVector(d, h.t), dir = tgt.sub(muz).normalize();
+  launch(muz, dir, 170, { R: 8, power: 130, byPlayer: true, src: c, life: 3 });
+  const fl = new THREE.Mesh(flashG, flashM); fl.position.copy(muz); fl.scale.setScalar(5); scene.add(fl); fx.push({ o: fl, life: .08 });
+  puff(muz.x, muz.y, muz.z, 6, 0xcfcfcf, 2, .8); noise(.6, .6, 500); beep(55, .25, 'sawtooth', .08); shake = Math.max(shake, .5);
+  c.vx -= Math.sin(c.a + c.tur) * .8; c.vz -= Math.cos(c.a + c.tur) * .8;
+  if (peds.some(q => d2(q.x, q.z, player.x, player.z) < 60)) crime(1, .02);
+}
 function updatePlayer(dt) {
   if (fPressed) { fPressed = false; if (player.down <= 0) enterOrExit(); }
   const P = player;
@@ -1346,7 +1624,24 @@ function updatePlayer(dt) {
     if (c.dead) { thrDead(c, dt); jumpPressed = punchPressed = false; P.x = c.x; P.z = c.z; return; }
     let thr = (K.up ? 1 : 0) - (K.down ? 1 : 0), steer = (K.right ? 1 : 0) - (K.left ? 1 : 0);
     if (touch.active) { if (Math.abs(touch.jy) > .2) thr = -touch.jy; if (Math.abs(touch.jx) > .15) steer = touch.jx; }
-    updateCar(c, dt, clamp(thr, -1, 1), clamp(steer, -1, 1), K.space);
+    c.cool -= dt;
+    if (c.T.air) {
+      cam.yaw -= steer * 1.1 * dt; if (steer) cam.lastLook = clock;
+      updateJet(c, dt, { thr, desYaw: cam.yaw, desP: -(cam.pitch - .12) * 1.15, brake: !c.air && thr < 0 && c.thrt <= 0 });
+      if (c.dead || P.car !== c) { jumpPressed = punchPressed = false; return; }
+      camera.updateMatrixWorld(); const aim = camera.getWorldDirection(new V3());
+      if ((fireHeld || punchPressed) && c.cool <= 0) jetCannon(c, aim, true);
+      if (jumpPressed && (c.mcool || 0) <= 0) { c.mcool = 1.4; c.m.g.updateMatrixWorld(true); const from = c.m.muzzle.getWorldPosition(new V3()); from.x -= Math.cos(c.a) * .9 * (Math.random() < .5 ? 1 : -1); launch(from, aim, c.speed + 140, { R: 9, power: 140, byPlayer: true, src: c, missile: true, life: 3.5 }); noise(.4, .3, 700); if (peds.some(q => d2(q.x, q.z, P.x, P.z) < 80)) crime(1, .02); }
+      c.mcool = (c.mcool || 0) - dt;
+      if (Math.hypot(c.x - WORLD / 2, c.z - WORLD / 2) > 1250) { cam.yaw += angDiff(Math.atan2(WORLD / 2 - c.x, WORLD / 2 - c.z), cam.yaw) * Math.min(1, dt * 1.5); if (!c.warnT || clock - c.warnT > 5) { toast('작전 구역을 벗어나고 있어요', '#ffd23f'); c.warnT = clock; } }
+      P.x = c.x; P.z = c.z; P.a = c.a; P.y = 0; jumpPressed = punchPressed = false; return;
+    }
+    updateCar(c, dt, clamp(thr, -1, 1), clamp(steer, -1, 1), K.space && !c.T.tank);
+    if (c.T.tank) {
+      const rel = angDiff(cam.yaw, c.a); c.tur = angDiff(c.tur + clamp(angDiff(rel, c.tur), -1.5 * dt, 1.5 * dt), 0); c.m.turret.rotation.y = c.tur;
+      c.elev = lerp(c.elev, clamp(-(cam.pitch - .22) * .9, -.08, .4), Math.min(1, dt * 5)); c.m.barrel.rotation.x = -c.elev;
+      if (punchPressed && c.cool <= 0) tankFire(c);
+    }
     P.x = c.x; P.z = c.z; P.a = c.a; P.y = 0;
     jumpPressed = punchPressed = false; return;
   }
@@ -1368,6 +1663,7 @@ function updatePlayer(dt) {
   P.x += P.vx * dt; P.z += P.vz * dt;
   collide(P, .33);
   for (const c of cars) { // 차와 겹침 방지 (원 2개)
+    if (c.y > 2) continue;
     for (const kk of [c.T.len * .28, -c.T.len * .28]) { const cx = c.x + Math.sin(c.a) * kk, cz = c.z + Math.cos(c.a) * kk, dx = P.x - cx, dz = P.z - cz, d = Math.hypot(dx, dz), rr = c.T.wid * .55 + .3; if (d < rr && d > 1e-3) { P.x += dx / d * (rr - d); P.z += dz / d * (rr - d); } }
   }
   const hs = Math.hypot(P.vx, P.vz);
@@ -1408,22 +1704,28 @@ function update(dt) {
     if (npc < (IS_TOUCH ? 14 : 22)) laneSpawn(55, 190);
     if (peds.length < (IS_TOUCH ? 14 : 24)) spawnPed(25, 85);
     if (pickups.length < 18) { const p = randomRoadNear(P.x, P.z, 30, 220); dropCash(p.x, p.z, irand(2, 15) * 10, Math.random() < .15 ? 'health' : 'cash'); }
-    for (const c of [...cars]) if (c !== P.car && !(c.owned && !c.dead) && d2(c.x, c.z, P.x, P.z) > 240 && !visible(c.x, 1, c.z)) removeCar(c);
+    for (const c of [...cars]) if (c !== P.car && !(c.owned && !c.dead) && !c.base && !(c.T.air && c.army && !c.leave) && d2(c.x, c.z, P.x, P.z) > (c.leave ? 500 : 240) && !visible(c.x, c.y + 1, c.z)) removeCar(c);
     for (const p of [...peds]) if (d2(p.x, p.z, P.x, P.z) > (p.cop && p.state === 'chase' ? 160 : 110) && !visible(p.x, 1, p.z)) removePed(p);
     for (const p of [...pickups]) if (d2(p.x, p.z, P.x, P.z) > 300) { scene.remove(p.m); pickups.splice(pickups.indexOf(p), 1); }
   }
-  for (const c of cars) { if (c === P.car) continue; if (c.driver === 'npc' && c.ai) aiDrive(c, dt); else if (c.driver === 'police' && !c.dead) policeDrive(c, dt); else updateCar(c, dt, 0, 0, true); }
+  for (const c of cars) {
+    if (c === P.car) continue;
+    if (c.T.air) { if (c.driver === 'army' && !c.dead) jetAI(c, dt); else updateJet(c, dt, { thrAbs: c.air ? .6 : 0, desYaw: c.a, desP: c.air ? .1 : 0, brake: !c.air }); continue; }
+    if (c.driver === 'npc' && c.ai) aiDrive(c, dt); else if ((c.driver === 'police' || c.driver === 'army') && !c.dead) { policeDrive(c, dt); if (c.army) tankAI(c, dt); } else updateCar(c, dt, 0, 0, true);
+  }
+  updateShells(dt);
+  updateBase(dt);
   // 손상된 차: 연기 → 불 → 폭발
   for (const c of [...cars]) {
-    if (c.dead) { c.burn -= dt; if (c.burn > 0 && Math.random() < dt * 14) puff(c.x + rand(-.6, .6), 1.2, c.z + rand(-.6, .6), 1, Math.random() < .5 ? 0xff7a1e : 0x333333, .9, 1); continue; }
+    if (c.dead) { c.burn -= dt; if (c.burn > 0 && Math.random() < dt * 14) puff(c.x + rand(-.6, .6), c.y + 1.2, c.z + rand(-.6, .6), 1, Math.random() < .5 ? 0xff7a1e : 0x333333, .9, 1); continue; }
     const r = c.hp / c.T.hp; if (r >= .35 || d2(c.x, c.z, P.x, P.z) > 120) continue;
     const hx = c.x + Math.sin(c.a) * c.T.len * .32, hz = c.z + Math.cos(c.a) * c.T.len * .32;
-    if (Math.random() < dt * (r < .15 ? 16 : 7)) puff(hx, 1.1, hz, 1, r < .15 ? (Math.random() < .5 ? 0xff8a1e : 0x2e2e2e) : 0x8a8a8a, .7, 1.1);
+    if (Math.random() < dt * (r < .15 ? 16 : 7)) puff(hx, c.y + 1.1, hz, 1, r < .15 ? (Math.random() < .5 ? 0xff8a1e : 0x2e2e2e) : 0x8a8a8a, .7, 1.1);
     if (r < .15) damageCar(c, dt * 2.2);
   }
   // 차-차 충돌
   for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {
-    const a = cars[i], b = cars[j]; if (Math.abs(a.x - b.x) > 7 || Math.abs(a.z - b.z) > 7) continue;
+    const a = cars[i], b = cars[j]; if (Math.abs(a.x - b.x) > 12 || Math.abs(a.z - b.z) > 12 || a.y > 2 || b.y > 2) continue;
     for (const ka of [a.T.len * .28, -a.T.len * .28]) for (const kb of [b.T.len * .28, -b.T.len * .28]) {
       const ax = a.x + Math.sin(a.a) * ka, az = a.z + Math.cos(a.a) * ka, bx = b.x + Math.sin(b.a) * kb, bz = b.z + Math.cos(b.a) * kb;
       const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz), rr = a.T.wid * .5 + b.T.wid * .5;
@@ -1433,6 +1735,7 @@ function update(dt) {
       if (vr < 0) {
         const ma = a.T.mass, mb = b.T.mass, jm = -1.4 * vr / (1 / ma + 1 / mb);
         a.vx -= jm * nx / ma; a.vz -= jm * nz / ma; b.vx += jm * nx / mb; b.vz += jm * nz / mb;
+        if ((a.T.tank || b.T.tank) && -vr > 2.5) { const t = a.T.tank ? a : b, o = t === a ? b : a; if (!o.T.tank) damageCar(o, -vr * 7, t === P.car); }
         if (-vr > 9 && (a === P.car || b === P.car)) { damageCar(a, (-vr - 7) * 2.2 * mb / (ma + mb) * 2 / ma, b === P.car); damageCar(b, (-vr - 7) * 2.2 * ma / (ma + mb) * 2 / mb, a === P.car); }
         if (-vr > 4 && (a === P.car || b === P.car)) { sfx.crash(); shake = Math.min(1, -vr / 20); puff((ax + bx) / 2, .9, (az + bz) / 2, 6, 0xcccccc, 2.5); const o = a === P.car ? b : a; if (o.ai) o.ai.panic = 4; }
       }
@@ -1464,6 +1767,7 @@ function update(dt) {
     }
     // 차에 치임
     if (p.state !== 'down') for (const c of cars) {
+      if (c.y > 2) continue;
       const fx = Math.sin(c.a), fz = Math.cos(c.a), rx = p.x - c.x, rz = p.z - c.z, al = rx * fx + rz * fz, la = rx * -fz + rz * fx;
       if (Math.abs(al) > c.T.len / 2 + .3 || Math.abs(la) > c.T.wid / 2 + .3) continue;
       if (p.cop && c.police) break;
@@ -1477,6 +1781,7 @@ function update(dt) {
   updateWanted(dt);
   // 도보 플레이어 vs 차
   if (!P.car && P.down <= 0) for (const c of cars) {
+    if (c.y > 2) continue;
     const fx = Math.sin(c.a), fz = Math.cos(c.a), rx = P.x - c.x, rz = P.z - c.z;
     if (Math.abs(rx * fx + rz * fz) > c.T.len / 2 + .35 || Math.abs(rx * -fz + rz * fx) > c.T.wid / 2 + .35) continue;
     if (c.speed > 5) { P.down = 2.2; P.vx = c.vx * .8; P.vz = c.vz * .8; hurt(c.speed * 1.6); sfx.hit(); shake = .8; }
@@ -1530,13 +1835,14 @@ function updateCamera(dt) {
   const P = player, inCar = !!P.car;
   const portrait = camera.aspect < 1 ? 1.4 : 1;
   const aiming = !inCar && P.cur !== 'fist' && P.down <= 0;
-  const wantDist = (inCar ? (cam.far ? 12 : 8) : (cam.far ? 7 : aiming ? 3.4 : 4.3)) * portrait;
+  const VT = inCar ? P.car.T : null;
+  const wantDist = (inCar ? (VT.air ? (cam.far ? 32 : 19) : VT.tank ? (cam.far ? 16 : 11) : (cam.far ? 12 : 8)) : (cam.far ? 7 : aiming ? 3.4 : 4.3)) * portrait;
   cam.dist = lerp(cam.dist, wantDist, dt * 3);
   if (inCar) {
     const c = P.car;
-    if (clock - cam.lastLook > 1.2 && c.speed > 2) { const ha = c.fwd < -1 ? c.a + Math.PI : c.a; cam.yaw += angDiff(ha, cam.yaw) * Math.min(1, dt * 2.5); cam.pitch = lerp(cam.pitch, .2, dt * 2); }
+    if (clock - cam.lastLook > 1.2 && c.speed > 2 && !c.T.tank && !c.T.air) { const ha = c.fwd < -1 ? c.a + Math.PI : c.a; cam.yaw += angDiff(ha, cam.yaw) * Math.min(1, dt * 2.5); cam.pitch = lerp(cam.pitch, .2, dt * 2); }
   }
-  const h = inCar ? 1.6 : (P.down > 0 ? .6 : 1.55 + P.y * .6);
+  const h = inCar ? (VT.air ? P.car.y + 2.8 : VT.tank ? 3.3 : 1.6) : (P.down > 0 ? .6 : 1.55 + P.y * .6);
   tgtV.set(P.x, h, P.z);
   const cp = Math.cos(cam.pitch), fx = Math.sin(cam.yaw) * cp, fy = -Math.sin(cam.pitch), fz = Math.cos(cam.yaw) * cp;
   const rx = -Math.cos(cam.yaw), rz = Math.sin(cam.yaw);
@@ -1566,16 +1872,22 @@ function updateHUD() {
   $('busted').style.boxShadow = P.hurtT > 0 ? 'inset 0 0 90px 10px rgba(255,40,60,.45)' : P.arrestT > 0 ? `inset 0 0 ${60 + P.arrestT * 80}px ${P.arrestT * 14}px rgba(60,120,255,.5)` : 'none';
   $('arbar').style.display = P.armor > 0 ? 'block' : 'none'; $('ar').style.width = clamp(P.armor, 0, 100) + '%';
   const armed = !P.car && P.cur !== 'fist';
-  $('cross').style.display = armed && P.down <= 0 ? 'block' : 'none'; $('cross').classList.toggle('hit', crossHit > 0);
+  const VT = P.car ? P.car.T : null, milV = VT && (VT.tank || VT.air);
+  $('cross').style.display = (armed && P.down <= 0) || milV ? 'block' : 'none'; $('cross').classList.toggle('hit', crossHit > 0);
   const wp = $('weap'), showW = !P.car && P.weapons.length > 1;
-  wp.style.display = showW ? 'block' : 'none';
+  wp.style.display = showW || milV ? 'block' : 'none';
+  if (milV) {
+    const c = P.car; $('wname').textContent = VT.air ? '기관포 · 미사일' : '전차 주포';
+    $('wammo').textContent = VT.air ? ((c.mcool || 0) > 0 ? '미사일 장전 중' : '미사일 준비') : (c.cool > 0 ? '장전 중' : '발사 준비');
+    const key = 'mil' + VT.air; if (wp.dataset.k !== key) { wp.dataset.k = key; $('wslots').innerHTML = VT.air ? (IS_TOUCH ? '<i>[기관포]</i><i>[미사일]</i>' : '<i>클릭 기관포</i><i>Space 미사일</i><i>W/S 출력</i>') : (IS_TOUCH ? '<i>[포 발사]</i>' : '<i>클릭 발사</i><i>마우스 포탑</i>'); }
+  }
   if (showW) {
     $('wname').textContent = WEAPONS[P.cur].name; $('wammo').textContent = P.cur === 'fist' ? '—' : (P.ammo[P.cur] || 0);
     const key = P.weapons.join(',') + '|' + P.cur; if (wp.dataset.k !== key) { wp.dataset.k = key; $('wslots').innerHTML = WORDER.filter(w => P.weapons.includes(w)).map(w => `<i class="${w === P.cur ? 'on' : ''}">${IS_TOUCH ? '' : WEAPONS[w].slot + ' '}${WEAPONS[w].name}</i>`).join(''); }
   }
-  if (IS_TOUCH) $('tP').textContent = armed ? '발사' : '펀치';
+  if (IS_TOUCH) { $('tP').textContent = VT ? (VT.air ? '기관포' : VT.tank ? '포 발사' : '펀치') : armed ? '발사' : '펀치'; $('tJ').textContent = VT && VT.air ? '미사일' : '점프'; }
   const sp = $('speed');
-  if (P.car) { sp.style.display = 'block'; $('kmh').textContent = Math.round(P.car.speed * 3.6); $('carname').textContent = P.car.T.name; const r = clamp(P.car.hp / P.car.T.hp, 0, 1); $('chp').style.width = r * 100 + '%'; $('chp').style.background = r < .35 ? '#ff4f5e' : r < .6 ? '#ffb33f' : '#5ee08a'; } else sp.style.display = 'none';
+  if (P.car) { sp.style.display = 'block'; $('kmh').textContent = Math.round(P.car.speed * 3.6); $('carname').textContent = VT.air ? `${VT.name} · 고도 ${Math.round(P.car.y)}m · 출력 ${Math.round(P.car.thrt * 100)}%` : VT.name; const r = clamp(P.car.hp / P.car.T.hp, 0, 1); $('chp').style.width = r * 100 + '%'; $('chp').style.background = r < .35 ? '#ff4f5e' : r < .6 ? '#ffb33f' : '#5ee08a'; } else sp.style.display = 'none';
   const ms = $('mission'), cp = $('compass'), ob = objective();
   if (mission) {
     const tm = Math.max(0, Math.ceil(mission.time));
@@ -1587,7 +1899,7 @@ function updateHUD() {
   const hint = $('hint');
   let ht = '';
   if (P.arrestT > 0) ht = '체포 중! 빨리 도망치세요';
-  if (!ht && !P.car && P.down <= 0) { const near = cars.find(c => d2(c.x, c.z, P.x, P.z) < 4); if (near && !near.dead) ht = (IS_TOUCH ? '[탑승] ' : '[F] ') + near.T.name + (near.driver === 'npc' ? ' 빼앗기' : ' 타기'); }
+  if (!ht && !P.car && P.down <= 0) { const near = cars.find(c => d2(c.x, c.z, P.x, P.z) < (c.T.air ? 5.5 : c.T.tank ? 4.8 : 4)); if (near && !near.dead && near.y < 2) ht = (IS_TOUCH ? '[탑승] ' : '[F] ') + near.T.name + (near.T.mil && !near.stolen ? ' 탈취 (수배 ★4)' : near.driver === 'npc' ? ' 빼앗기' : ' 타기'); }
   if (!ht) for (const S of SHOPS) if (d2(S.x, S.z, P.x, P.z) < 5) ht = P.car ? '차에서 내려 ' + S.name + ' 입구 원으로 걸어가세요' : S.name + ' 입구 · 원 안으로 들어가세요';
   hint.style.display = ht ? 'block' : 'none'; hint.textContent = ht;
   drawMini();
@@ -1603,6 +1915,7 @@ function init() {
   for (let k = 0; k < 18; k++) spawnPed(8, 80);
   for (let k = 0; k < 14; k++) { const p = randomRoadNear(player.x, player.z, 15, 200); dropCash(p.x, p.z, irand(2, 15) * 10); }
   buildShops();
+  buildBase();
   makeOffers();
   return sc;
 }
@@ -1627,7 +1940,7 @@ $('start').addEventListener('click', () => {
   toast('길 건너편에 총포상과 자동차 매장이 있어요', '#ffd23f');
 });
 requestAnimationFrame(loop);
-window.__g = { player, get cars() { return cars; }, get peds() { return peds; }, get pickups() { return pickups; }, get mission() { return mission; }, get offers() { return offers; }, K, touch, starter, enterOrExit, cam, renderer, scene, camera, blocks, update, updateCamera, updateHUD, solidAt, knock, makePed, SHOPS, DISPLAY, DEALER, CT, WEAPONS, openShop, closeShop, buy, selectWeapon, cycleWeapon, fire, castRay, damageCar, explode, get shopOpen() { return shopOpen; }, crime, clearWanted, spawnPolice, busted, makeCop, clearLine, setFire: v => { fireHeld = v; }, get started() { return started; }, press: k => { if (k === 'f') fPressed = true; if (k === 'punch') punchPressed = true; if (k === 'jump') jumpPressed = true; } };
+window.__g = { player, get cars() { return cars; }, get peds() { return peds; }, get pickups() { return pickups; }, get mission() { return mission; }, get offers() { return offers; }, K, touch, starter, enterOrExit, cam, renderer, scene, camera, blocks, update, updateCamera, updateHUD, solidAt, knock, makePed, SHOPS, DISPLAY, DEALER, CT, WEAPONS, openShop, closeShop, buy, selectWeapon, cycleWeapon, fire, castRay, damageCar, explode, get shopOpen() { return shopOpen; }, crime, clearWanted, spawnPolice, busted, makeCop, clearLine, BASE, BASEB, SLOTS, spawnArmyTank, spawnArmyJet, launch, blast, updateJet, get shells() { return shells; }, makeCar, setFire: v => { fireHeld = v; }, get started() { return started; }, press: k => { if (k === 'f') fPressed = true; if (k === 'punch') punchPressed = true; if (k === 'jump') jumpPressed = true; } };
 </script>
 </body>
 </html>
