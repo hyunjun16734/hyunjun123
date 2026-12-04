@@ -99,7 +99,21 @@
   #shop button.sw{width:22px;height:22px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.25)}
   #shop button.sw.on{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
   .sect{font-size:12px;letter-spacing:.12em;color:var(--muted);padding:10px 10px 2px}
+  #clock{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:calc(194px + env(safe-area-inset-top,0px));width:170px;text-align:center;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #000,0 0 6px rgba(0,0,0,.6)}
+  #clock small{display:block;font-size:12px;color:#d9a8ff;font-weight:800}
+  #mini{pointer-events:auto;cursor:pointer}
+  #radio{position:absolute;left:50%;bottom:calc(74px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--panel);padding:6px 16px;border-radius:999px;font-weight:800;display:none;white-space:nowrap}
+  #radio small{color:var(--muted);font-weight:700;margin-left:6px}
+  #map{position:fixed;inset:0;z-index:6;background:rgba(6,9,20,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;box-sizing:border-box}
+  #map[hidden]{display:none}
+  #map header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;font-weight:700}
+  #map header span{color:var(--muted);font-size:13px}
+  #map button{font:inherit;font-weight:800;padding:7px 16px;border:0;border-radius:999px;cursor:pointer;color:#fff;background:#2a3358}
+  #map button.pri{background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  #mapc{touch-action:none;cursor:crosshair;border-radius:10px;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+  #wipe{margin-top:12px;font:inherit;font-size:13px;color:var(--muted);background:none;border:1px solid #4a5590;border-radius:999px;padding:5px 14px;cursor:pointer}
   @media (max-width:640px){
+    #clock{right:calc(134px + env(safe-area-inset-right,0px));top:calc(16px + env(safe-area-inset-top,0px));width:auto;text-align:right;font-size:13px}
     #mini{width:112px;height:112px}
     #mission{top:calc(136px + env(safe-area-inset-top,0px));max-width:calc(100vw - 32px);font-size:13px;white-space:normal}
     #mission small{font-size:15px}
@@ -126,6 +140,8 @@
   <div id="mission" hidden></div>
   <div id="compass"><svg viewBox="0 0 44 44"><path d="M22 3 L38 36 L22 28 L6 36 Z" fill="#ffd23f" stroke="#000" stroke-width="2"/></svg></div>
   <canvas id="mini" width="340" height="340"></canvas>
+  <div id="clock"></div>
+  <div id="radio"></div>
   <div id="hint"></div>
   <div id="speed"><div id="carname"></div><b id="kmh">0</b><span>km/h</span><div id="carhp"><i id="chp"></i></div></div>
   <div id="big"><b id="bigT"></b><span id="bigS"></span></div>
@@ -139,6 +155,7 @@
   <div class="tb" id="tF" style="right:calc(96px + env(safe-area-inset-right,0px));bottom:calc(112px + env(safe-area-inset-bottom,0px))">탑승</div>
   <div class="tb" id="tJ" style="right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(150px + env(safe-area-inset-bottom,0px))">점프</div>
   <div class="tb" id="tP" style="right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(66px + env(safe-area-inset-bottom,0px))">펀치</div>
+  <div class="tb" id="tR" style="right:calc(174px + env(safe-area-inset-right,0px));bottom:calc(112px + env(safe-area-inset-bottom,0px));display:none">라디오</div>
   <div class="tb" id="tW" style="right:calc(96px + env(safe-area-inset-right,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px))">무기</div>
 </div>
 <div id="shop" hidden>
@@ -147,18 +164,23 @@
     <div id="shopList"></div>
   </div>
 </div>
+<div id="map" hidden>
+  <header><b>지도</b><span>원하는 곳을 누르면 목적지 + GPS 경로가 표시돼요</span><button id="mapClear" type="button">목적지 지우기</button><button id="mapClose" class="pri" type="button">닫기</button></header>
+  <canvas id="mapc"></canvas>
+</div>
 <div id="title">
   <h1>NEON BAY 3D</h1>
   <div class="sub">THIRD PERSON · OPEN CITY</div>
   <button id="start" disabled>불러오는 중…</button>
   <div id="err"></div>
+  <button id="wipe" type="button" hidden>저장 지우고 처음부터</button>
   <div class="keys">
     <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · 운전 &nbsp; <kbd>Shift</kbd> 달리기 &nbsp; <kbd>Space</kbd> 점프 · 핸드브레이크<br>
     마우스 시점 회전 &nbsp; 클릭 / <kbd>E</kbd> 펀치 · 사격 &nbsp; <kbd>F</kbd> 차 타기 · 내리기<br>
     <kbd>1</kbd>~<kbd>5</kbd> · <kbd>Q</kbd> · 휠 무기 바꾸기 &nbsp; 총포상 · 자동차 매장은 시작 지점 길 건너편<br>
     범죄를 저지르면 경찰 수배 ★ · 경찰 눈을 피해 숨으면 해제<br>
     ★5면 군대 출동 · 동쪽 끝 군사 기지에서 전차 · 전투기 탈취<br>
-    <kbd>C</kbd> 카메라 거리 &nbsp; <kbd>M</kbd> 소리 &nbsp; <kbd>Esc</kbd> 마우스 풀기<br>
+    <kbd>M</kbd> 지도 · GPS &nbsp; <kbd>R</kbd> 라디오 &nbsp; <kbd>C</kbd> 카메라 &nbsp; <kbd>N</kbd> 소리 &nbsp; <kbd>Esc</kbd> 마우스<br>
     노란 빛기둥 = 배달 미션 · 하늘색 빛기둥 = 레이스
   </div>
 </div>
@@ -211,7 +233,16 @@ const SUN_OFF = new V3(-55, 95, -35);
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
   m.renderOrder = -1; scene.add(m); window.__sky = m;
   const sd = new THREE.Mesh(new THREE.CircleGeometry(40, 32), new THREE.MeshBasicMaterial({ color: 0xfff3d0, fog: false, transparent: true, opacity: .9 }));
-  sd.position.copy(SUN_OFF).normalize().multiplyScalar(-1).multiplyScalar(-900); sd.lookAt(0, 0, 0); m.add(sd);
+  sd.position.copy(SUN_OFF).normalize().multiplyScalar(-1).multiplyScalar(-900); sd.lookAt(0, 0, 0); m.add(sd); window.__sunDisc = sd;
+})();
+const moonDisc = new THREE.Mesh(new THREE.CircleGeometry(24, 32), new THREE.MeshBasicMaterial({ color: 0xe4ebff, fog: false, transparent: true, opacity: 0 }));
+window.__sky.add(moonDisc);
+const starPts = (() => {
+  const p = [];
+  for (let i = 0; i < 900; i++) { const y = .06 + Math.random() * .94, r = Math.sqrt(1 - y * y), t = Math.random() * 6.283; p.push(Math.cos(t) * r * 930, y * 930, Math.sin(t) * r * 930); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  const m = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.7, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+  window.__sky.add(m); return m;
 })();
 
 // ================= 도시 =================
@@ -273,20 +304,36 @@ const groundTex = canvasTex(GT, GT, (g, W) => {
   sea.rotation.x = -Math.PI / 2; sea.position.set(WORLD / 2, -.35, WORLD / 2); scene.add(sea);
 })();
 
-// 창문 텍스처 (가로 4m × 세로 4m)
-const winTex = canvasTex(256, 256, (g) => {
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 256);
-  g.fillStyle = '#dcdcdc'; g.fillRect(0, 244, 256, 12);
-  for (const x0 of [0, 128]) {
-    const gr = g.createLinearGradient(0, 40, 0, 205); gr.addColorStop(0, '#6f8aa8'); gr.addColorStop(.5, '#2b3d55'); gr.addColorStop(1, '#1b2636');
-    g.fillStyle = '#8a8a8a'; g.fillRect(x0 + 18, 36, 92, 172);
-    g.fillStyle = gr; g.fillRect(x0 + 22, 40, 84, 164);
-    g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(x0 + 22, 40); g.lineTo(x0 + 60, 40); g.lineTo(x0 + 22, 110); g.fill();
-    g.fillStyle = '#8a8a8a'; g.fillRect(x0 + 62, 40, 4, 164);
-    g.fillStyle = '#efefef'; g.fillRect(x0 + 14, 208, 100, 8);
+// 창문 텍스처 (4m 칸 4×4 = 16m) + 밤에 켜지는 창문 불빛
+const WIN_RECTS = [];
+const winTex = canvasTex(1024, 1024, (g) => {
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1024, 1024);
+  for (let ty = 0; ty < 4; ty++) for (let tx = 0; tx < 4; tx++) {
+    const X = tx * 256, Y = ty * 256;
+    g.fillStyle = '#dcdcdc'; g.fillRect(X, Y + 244, 256, 12);
+    for (const x0 of [X, X + 128]) {
+      const gr = g.createLinearGradient(0, Y + 40, 0, Y + 205); gr.addColorStop(0, '#6f8aa8'); gr.addColorStop(.5, '#2b3d55'); gr.addColorStop(1, '#1b2636');
+      g.fillStyle = '#8a8a8a'; g.fillRect(x0 + 18, Y + 36, 92, 172);
+      g.fillStyle = gr; g.fillRect(x0 + 22, Y + 40, 84, 164);
+      g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(x0 + 22, Y + 40); g.lineTo(x0 + 60, Y + 40); g.lineTo(x0 + 22, Y + 110); g.fill();
+      g.fillStyle = '#8a8a8a'; g.fillRect(x0 + 62, Y + 40, 4, 164);
+      g.fillStyle = '#efefef'; g.fillRect(x0 + 14, Y + 208, 100, 8);
+      WIN_RECTS.push([x0 + 22, Y + 40]);
+    }
   }
 }, true);
 winTex.generateMipmaps = true;
+const winEm = canvasTex(1024, 1024, (g) => {
+  g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024);
+  for (const [x, y] of WIN_RECTS) {
+    const r = Math.random(); if (r > .45) continue;
+    g.fillStyle = r < .26 ? '#ffc46b' : r < .36 ? '#ffe4b0' : '#a8d4ff'; g.fillRect(x, y, 84, 164);
+    g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x + 40, y, 4, 164);
+    if (Math.random() < .5) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x, y, 84, rand(30, 100)); }
+  }
+}, true);
+// 빛 번짐 (가로등 바닥 · 전조등)
+const GLOWTEX = canvasTex(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.45, 'rgba(255,255,255,.42)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
 
 class GeoBuilder {
   constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.idx = []; }
@@ -298,7 +345,7 @@ class GeoBuilder {
     this.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
   box(x0, y0, z0, x1, y1, z1, wall, roof, windows = true) {
-    const dx = x1 - x0, dz = z1 - z0, W = 4;
+    const dx = x1 - x0, dz = z1 - z0, W = 16;
     const U = (a, b, ya, yb) => windows ? [0, ya / W, a / W, ya / W, a / W, yb / W, 0, yb / W] : [.02, .02, .02, .02, .02, .02, .02, .02];
     this.quad([x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [0, 1, 0], [.02, .02, .02, .02, .02, .02, .02, .02], roof);
     this.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], U(dx, 0, y0, y1), wall);
@@ -420,9 +467,10 @@ const BASEB = { i: -1, j: -1, x0: BASE.x0, z0: BASE.z0, x1: BASE.x1, z1: BASE.z1
   blocks.push(BASEB);
 })();
 for (const b of blocks) b.maxH = b.rects.reduce((m, r) => Math.max(m, r.h), 0);
-const cityMesh = new THREE.Mesh(gb.build(), new THREE.MeshLambertMaterial({ map: winTex, vertexColors: true }));
+const cityMesh = new THREE.Mesh(gb.build(), new THREE.MeshLambertMaterial({ map: winTex, vertexColors: true, emissive: 0xffffff, emissiveMap: winEm, emissiveIntensity: 0 }));
 cityMesh.castShadow = true; cityMesh.receiveShadow = true; scene.add(cityMesh);
 // 나무 / 가로등 (인스턴스)
+let LAMPMAT = null, POOL = null;
 (function props() {
   const dummy = new THREE.Object3D();
   const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.14, .2, 2.6, 6), new THREE.MeshLambertMaterial({ color: 0x6b4a32 }), trees.length);
@@ -441,7 +489,11 @@ cityMesh.castShadow = true; cityMesh.receiveShadow = true; scene.add(cityMesh);
     dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.position.set(l.x, 3, l.z); dummy.updateMatrix(); pole.setMatrixAt(k, dummy.matrix);
     dummy.position.set(l.x, 6, l.z); dummy.rotation.y = Math.PI / 4; dummy.updateMatrix(); head.setMatrixAt(k, dummy.matrix);
   });
-  pole.castShadow = true; scene.add(pole, head);
+  pole.castShadow = true; scene.add(pole, head); LAMPMAT = head.material;
+  const pg = new THREE.PlaneGeometry(15, 15); pg.rotateX(-Math.PI / 2);
+  POOL = new THREE.InstancedMesh(pg, new THREE.MeshBasicMaterial({ map: GLOWTEX, color: 0xffa85a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), lamps.length);
+  lamps.forEach((l, k) => { dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.position.set(l.x, .05, l.z); dummy.updateMatrix(); POOL.setMatrixAt(k, dummy.matrix); });
+  POOL.visible = false; scene.add(POOL);
 })();
 const blockAt = (i, j) => (i < 0 || j < 0 || i >= N || j >= N) ? null : blocks[j * N + i];
 const HOSPITAL = { x: ROAD + HOSP[0] * CELL + 26, z: ROAD + HOSP[1] * CELL + 2 };
@@ -567,6 +619,8 @@ const CARMAT = {
   dark: new THREE.MeshLambertMaterial({ color: 0x2a2b2f }), head: new THREE.MeshBasicMaterial({ color: 0xfff4d0 }), tail: new THREE.MeshBasicMaterial({ color: 0xd0101c }),
   sign: new THREE.MeshBasicMaterial({ color: 0xfff2a8 }),
 };
+const BEAMG = new THREE.PlaneGeometry(5.5, 14); BEAMG.rotateX(-Math.PI / 2);
+const BEAMMAT = new THREE.MeshBasicMaterial({ map: GLOWTEX, color: 0xfff0c8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
 const LIGHT = { r: new THREE.MeshBasicMaterial({ color: 0xff2238 }), b: new THREE.MeshBasicMaterial({ color: 0x2a6bff }), off: new THREE.MeshLambertMaterial({ color: 0x3a3d44 }) };
 const paintCache = new Map();
 const paint = c => { if (!paintCache.has(c)) paintCache.set(c, new THREE.MeshPhongMaterial({ color: c, shininess: 70, specular: 0x666666 })); return paintCache.get(c); };
@@ -718,6 +772,7 @@ function visible(x, y, z) { return frustum.containsPoint(new V3(x, y, z)); }
 function makeCar(type, x, z, a, color) {
   if (!color) color = type === 'taxi' ? '#f6c21c' : pick(['#c0392b', '#2e86de', '#f5f6fa', '#222f3e', '#10ac84', '#8e44ad', '#e67e22', '#7f8c8d', '#b33939', '#1e3799', '#d1ccc0', '#f8c291']);
   const m = makeCarMesh(type, color); scene.add(m.g);
+  if (!CT[type].air && !CT[type].tank) { const b = new THREE.Mesh(BEAMG, BEAMMAT); b.position.set(0, .07, CT[type].len / 2 + 6.5); b.visible = false; m.g.add(b); m.beam = b; }
   const c = { type, T: CT[type], m, x, z, a, vx: 0, vz: 0, fwd: 0, lat: 0, steer: 0, driver: null, ai: null, speed: 0, color, roll: 0, pitch: 0, hp: CT[type].hp, dead: false, burn: 0, y: 0, jp: 0, jr: 0, air: false, thrt: 0, cool: 0, tur: 0, elev: 0 };
   syncCar(c); cars.push(c); return c;
 }
@@ -823,12 +878,16 @@ function randomRoadNear(px, pz, minD, maxD) {
 }
 
 // ================= 사운드 =================
-let AC = null, master = null, eng = null, engG = null, engF = null, muted = false;
+let AC = null, master = null, eng = null, engG = null, engF = null, muted = false, radioG = null, rainG = null, NOISEBUF = null;
 function initAudio() {
   if (AC) return; try {
     AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = .7; master.connect(AC.destination);
     eng = AC.createOscillator(); eng.type = 'sawtooth'; engF = AC.createBiquadFilter(); engF.type = 'lowpass'; engF.frequency.value = 300; engG = AC.createGain(); engG.gain.value = 0;
     eng.connect(engF); engF.connect(engG); engG.connect(master); eng.start();
+    radioG = AC.createGain(); radioG.gain.value = 0; radioG.connect(master);
+    NOISEBUF = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const nd = NOISEBUF.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const rs = AC.createBufferSource(); rs.buffer = NOISEBUF; rs.loop = true; const rf = AC.createBiquadFilter(); rf.type = 'highpass'; rf.frequency.value = 1100;
+    rainG = AC.createGain(); rainG.gain.value = 0; rs.connect(rf); rf.connect(rainG); rainG.connect(master); rs.start();
   } catch (e) { AC = null; }
 }
 function beep(f, dur, type = 'square', vol = .05) { if (!AC || muted) return; const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, AC.currentTime); g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + dur); o.connect(g); g.connect(master); o.start(); o.stop(AC.currentTime + dur); }
@@ -849,6 +908,7 @@ const KM = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: '
 let fPressed = false, punchPressed = false, jumpPressed = false, started = false, fireHeld = false, shopOpen = null;
 const cam = { yaw: Math.PI, pitch: .22, dist: 4.3, far: false, lastLook: -9, x: 0, y: 0, z: 0 };
 addEventListener('keydown', e => {
+  if (mapOpen) { if (e.code === 'Escape' || (e.code === 'KeyM' && !e.repeat)) closeMap(); return; }
   if (KM[e.code]) { if (e.code === 'Space' && !e.repeat) jumpPressed = true; K[KM[e.code]] = true; e.preventDefault(); }
   if (e.code === 'KeyF' && !e.repeat) fPressed = true;
   if (shopOpen) { if (e.code === 'Escape') closeShop(); return; }
@@ -856,14 +916,16 @@ addEventListener('keydown', e => {
   if (/^Digit[1-5]$/.test(e.code)) selectWeapon(WORDER[+e.code[5] - 1], true);
   if (e.code === 'KeyQ' && !e.repeat) cycleWeapon(1);
   if (e.code === 'KeyC' && !e.repeat) cam.far = !cam.far;
-  if (e.code === 'KeyM') { muted = !muted; if (master) master.gain.value = muted ? 0 : .7; toast(muted ? '소리 끔' : '소리 켬'); }
+  if (e.code === 'KeyM' && !e.repeat) openMap();
+  if (e.code === 'KeyR' && !e.repeat) radioNext();
+  if (e.code === 'KeyN' && !e.repeat) { muted = !muted; if (master) master.gain.value = muted ? 0 : .7; toast(muted ? '소리 끔' : '소리 켬'); }
 });
 addEventListener('keyup', e => { if (KM[e.code]) K[KM[e.code]] = false; if (e.code === 'KeyE') fireHeld = false; });
 const cv = $('c');
 let locked = false, dragging = false;
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; $('lockhint').style.display = (!locked && started && !IS_TOUCH) ? 'block' : 'none'; });
 function tryLock() { if (IS_TOUCH || locked) return; try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (e) { } }
-cv.addEventListener('mousedown', e => { if (!started || shopOpen) return; if (locked) { if (e.button === 0) { punchPressed = true; fireHeld = true; } } else { dragging = true; tryLock(); } });
+cv.addEventListener('mousedown', e => { if (!started || shopOpen || mapOpen) return; if (locked) { if (e.button === 0) { punchPressed = true; fireHeld = true; } } else { dragging = true; tryLock(); } });
 addEventListener('mouseup', () => { dragging = false; fireHeld = false; });
 cv.addEventListener('wheel', e => { if (!started || shopOpen || player.car) return; e.preventDefault(); cycleWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: false });
 function pitchMin() { return player.car && player.car.T.air ? -1.35 : -.35; }
@@ -885,7 +947,7 @@ if (IS_TOUCH) {
   look.addEventListener('pointermove', e => { if (e.pointerId !== lid) return; cam.yaw -= (e.clientX - lx) * .006; cam.pitch = clamp(cam.pitch + (e.clientY - ly) * .004, pitchMin(), pitchMax()); lx = e.clientX; ly = e.clientY; cam.lastLook = clock; });
   const lend = e => { if (e.pointerId === lid) lid = null; }; look.addEventListener('pointerup', lend); look.addEventListener('pointercancel', lend);
   const btn = (id, fn) => { const el = $(id); el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); el.classList.add('on'); fn(true); }); const off = () => { el.classList.remove('on'); fn(false); }; el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off); };
-  btn('tF', v => { if (v) fPressed = true; }); btn('tJ', v => { if (v) jumpPressed = true; K.space = v; }); btn('tP', v => { if (v) punchPressed = true; fireHeld = v; }); btn('tW', v => { if (v) cycleWeapon(1); });
+  btn('tF', v => { if (v) fPressed = true; }); btn('tJ', v => { if (v) jumpPressed = true; K.space = v; }); btn('tP', v => { if (v) punchPressed = true; fireHeld = v; }); btn('tW', v => { if (v) cycleWeapon(1); }); btn('tR', v => { if (v) radioNext(); });
 }
 
 // ================= HUD =================
@@ -1424,7 +1486,9 @@ function drawMini() {
   const W = mm.width, C = W / 2, sc = 1.15;
   const phi = Math.atan2(Math.cos(cam.yaw), Math.sin(cam.yaw)), th = -Math.PI / 2 - phi;
   mg.save(); mg.clearRect(0, 0, W, W); mg.beginPath(); mg.arc(C, C, C, 0, 7); mg.clip(); mg.fillStyle = '#2a7fb0'; mg.fillRect(0, 0, W, W);
-  mg.translate(C, C); mg.rotate(th); mg.scale(sc, sc); mg.drawImage(mmBase, -player.x * MS, -player.z * MS); mg.restore();
+  mg.translate(C, C); mg.rotate(th); mg.scale(sc, sc); mg.drawImage(mmBase, -player.x * MS, -player.z * MS);
+  if (gps) { mg.lineJoin = mg.lineCap = 'round'; mg.beginPath(); gps.pts.forEach(([x, z], i) => { const X = (x - player.x) * MS, Z = (z - player.z) * MS; i ? mg.lineTo(X, Z) : mg.moveTo(X, Z); }); mg.strokeStyle = 'rgba(0,0,0,.55)'; mg.lineWidth = 9 / sc; mg.stroke(); mg.strokeStyle = gps.col; mg.lineWidth = 5.5 / sc; mg.stroke(); }
+  mg.restore();
   const dot = (x, z, col, r, clampEdge) => { let dx = (x - player.x) * MS * sc, dz = (z - player.z) * MS * sc; let rx = dx * Math.cos(th) - dz * Math.sin(th), ry = dx * Math.sin(th) + dz * Math.cos(th); const l = Math.hypot(rx, ry); if (l > C - 12) { if (!clampEdge) return; rx = rx / l * (C - 12); ry = ry / l * (C - 12); } mg.fillStyle = col; mg.strokeStyle = '#000'; mg.lineWidth = 3; mg.beginPath(); mg.arc(C + rx, C + ry, r, 0, 7); mg.fill(); mg.stroke(); };
   for (const p of pickups) dot(p.x, p.z, p.kind === 'cash' ? '#2bd46a' : '#ff4f7b', 4, false);
   dot(HOSPITAL.x, HOSPITAL.z + 10, '#ff3344', 7, true);
@@ -1436,9 +1500,223 @@ function drawMini() {
   for (const q of peds) if (q.cop && q.state === 'chase') dot(q.x, q.z, '#5aa9ff', 4, false);
   if (player.stars > 0) { mg.save(); mg.lineWidth = 10; mg.strokeStyle = fl ? 'rgba(255,40,60,.8)' : 'rgba(50,110,255,.8)'; mg.beginPath(); mg.arc(C, C, C - 5, 0, 7); mg.stroke(); mg.restore(); }
   const ob = objective(); if (ob) dot(ob.x, ob.z, ob.col, 11, true); else for (const o of offers) dot(o.x, o.z, o.col, 9, true);
+  if (waypoint) dot(waypoint.x, waypoint.z, '#c86bff', 11, true);
   const ha = player.car ? player.car.a : player.a, ah = th + Math.atan2(Math.cos(ha), Math.sin(ha));
   mg.save(); mg.translate(C, C); mg.rotate(ah); mg.fillStyle = '#fff'; mg.strokeStyle = '#000'; mg.lineWidth = 3; mg.beginPath(); mg.moveTo(16, 0); mg.lineTo(-11, -11); mg.lineTo(-5, 0); mg.lineTo(-11, 11); mg.closePath(); mg.stroke(); mg.fill(); mg.restore();
 }
+
+// ================= 시간 · 날씨 =================
+const ENV = { tod: 12 / 24, day: 1, night: 0, rain: 0, rainTo: 0, wT: rand(80, 150), daySec: 720, lock: false };
+const C_ = h => new THREE.Color(h), _ec = new THREE.Color();
+const ENVC = { fogDay: C_(0xe2cdb8), fogNight: C_(0x0d1324), fogDusk: C_(0xe0946a), fogRain: C_(0x8e969e), sunDay: C_(0xfff0d6), sunDusk: C_(0xff9a55), moon: C_(0x9fb4ff), hsDay: C_(0xd2e4ff), hsNight: C_(0x4a5a96), hgDay: C_(0x6e5c4a), hgNight: C_(0x2a2620) };
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const sunDir = new V3(), moonDir = new V3();
+function updateEnv(dt) {
+  const E = ENV;
+  if (started && !shopOpen && !mapOpen) {
+    E.tod = (E.tod + dt / E.daySec) % 1;
+    if (!E.lock) { E.wT -= dt; if (E.wT <= 0) { E.rainTo = E.rainTo > 0 ? 0 : (Math.random() < .45 ? rand(.6, 1) : 0); E.wT = E.rainTo > 0 ? rand(60, 130) : rand(100, 220); if (E.rainTo > 0) toast('비가 내리기 시작해요', '#a8c8ff'); } }
+    E.rain += clamp(E.rainTo - E.rain, -dt * .07, dt * .07);
+  }
+  const th = (E.tod - .25) * Math.PI * 2, el = Math.sin(th), R = E.rain;
+  sunDir.set(-Math.cos(th) * .8, el, -.42).normalize(); moonDir.copy(sunDir).negate();
+  const day = sstep(-.16, .22, el), night = 1 - day, dusk = clamp(1 - Math.abs(el) / .32, 0, 1) * (1 - R);
+  E.day = day; E.night = night;
+  const sunI = 1.7 * sstep(-.03, .28, el) * (1 - R * .6), moonI = .34 * sstep(.03, -.22, el) * (1 - R * .5), useSun = sunI >= moonI;
+  SUN_OFF.copy(useSun ? sunDir : moonDir).multiplyScalar(115);
+  sun.intensity = Math.max(sunI, moonI);
+  if (useSun) sun.color.copy(ENVC.sunDay).lerp(ENVC.sunDusk, dusk * .85); else sun.color.copy(ENVC.moon);
+  hemi.intensity = lerp(.34, .8, day) * (1 - R * .25);
+  hemi.color.copy(ENVC.hsNight).lerp(ENVC.hsDay, day); hemi.groundColor.copy(ENVC.hgNight).lerp(ENVC.hgDay, day);
+  scene.fog.color.copy(ENVC.fogNight).lerp(ENVC.fogDay, day).lerp(ENVC.fogDusk, dusk * .5);
+  _ec.copy(ENVC.fogRain).multiplyScalar(lerp(.16, 1, day)); scene.fog.color.lerp(_ec, R * .7);
+  scene.fog.near = lerp(70, 24, R); scene.fog.far = lerp(430, 175, R);
+  const sk = window.__sky.material.color; sk.setRGB(lerp(.07, 1, day), lerp(.09, 1, day), lerp(.2, 1, day));
+  _ec.setRGB(1, .62, .46); sk.lerp(_ec, dusk * .55); _ec.setRGB(.5, .54, .6).multiplyScalar(lerp(.2, 1, day)); sk.lerp(_ec, R * .75);
+  const sd = window.__sunDisc, sp = window.__sky.position;
+  sd.position.copy(sunDir).multiplyScalar(900); sd.lookAt(sp); sd.material.opacity = .9 * sstep(-.08, .05, el) * (1 - R);
+  moonDisc.position.copy(moonDir).multiplyScalar(900); moonDisc.lookAt(sp); moonDisc.material.opacity = .95 * sstep(.05, -.1, el) * (1 - R);
+  starPts.material.opacity = sstep(.12, -.2, el) * (1 - R); starPts.visible = starPts.material.opacity > .01;
+  cityMesh.material.emissiveIntensity = night * 1.05;
+  if (LAMPMAT) LAMPMAT.emissive.setRGB(lerp(.2, 1, night), lerp(.16, .85, night), lerp(.06, .55, night));
+  if (POOL) { POOL.material.opacity = night * .55; POOL.visible = night > .02; }
+  BEAMMAT.opacity = night * .5;
+  const showB = night > .02;
+  for (const c of cars) if (c.m.beam) c.m.beam.visible = showB && !c.dead && !!c.driver;
+}
+// 비
+const RAIN_N = IS_TOUCH ? 700 : 1600, rainPos = new Float32Array(RAIN_N * 6), rainGeo = new THREE.BufferGeometry();
+for (let i = 0; i < RAIN_N; i++) { const x = rand(-35, 35), y = rand(-10, 20), z = rand(-35, 35); rainPos.set([x, y, z, x + .05, y - .8, z + .03], i * 6); }
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainMesh = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xb4c4da, transparent: true, opacity: 0, depthWrite: false }));
+rainMesh.frustumCulled = false; rainMesh.visible = false; scene.add(rainMesh);
+function updateRain(dt) {
+  const R = ENV.rain; rainMesh.visible = R > .03; if (!rainMesh.visible) return;
+  rainMesh.material.opacity = .5 * Math.min(1, R * 1.3);
+  const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, n = Math.floor(RAIN_N * Math.min(1, R * 1.2)), fall = 30 * dt, p = rainPos;
+  rainGeo.setDrawRange(0, n * 2);
+  const wrap = (v, c) => c + ((((v - c) + 35) % 70) + 70) % 70 - 35;
+  for (let i = 0; i < n; i++) {
+    const o = i * 6; const x = wrap(p[o], cx), z = wrap(p[o + 2], cz); let y = p[o + 1] - fall;
+    if (y < Math.max(cy - 12, -.3) || y > cy + 26) y = cy + rand(-6, 20);
+    p[o] = x; p[o + 1] = y; p[o + 2] = z; p[o + 3] = x + .05; p[o + 4] = y - .8; p[o + 5] = z + .03;
+  }
+  rainGeo.attributes.position.needsUpdate = true;
+}
+
+// ================= 라디오 =================
+const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+const STATIONS = [null,
+  { name: 'NEON FM', sub: '신스웨이브', bpm: 104, prog: [57, 53, 48, 55] },
+  { name: 'BAYSIDE LO-FI', sub: '로파이 힙합', bpm: 80, prog: [50, 55, 48, 57] },
+  { name: 'RUSH 99', sub: '록 · 칩튠', bpm: 148, prog: [52, 48, 50, 47] },
+];
+const radio = { st: 1, step: 0, next: 0, until: 0, car: null };
+function vox(f, t, dur, type, vol, cut) {
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  let n = o; if (cut) { const fl = AC.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = cut; o.connect(fl); n = fl; }
+  n.connect(g); g.connect(radioG); o.start(t); o.stop(t + dur + .05);
+}
+function drum(kind, t, vol = 1) {
+  if (kind === 'k') { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + .12); g.gain.setValueAtTime(.5 * vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + .25); o.connect(g); g.connect(radioG); o.start(t); o.stop(t + .3); return; }
+  const sN = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(), hat = kind === 'h', d = hat ? .04 : .16; sN.buffer = NOISEBUF;
+  f.type = hat ? 'highpass' : 'bandpass'; f.frequency.value = hat ? 7000 : 1800;
+  g.gain.setValueAtTime((hat ? .12 : .32) * vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  sN.connect(f); f.connect(g); g.connect(radioG); sN.start(t, Math.random() * 1.5); sN.stop(t + d + .02);
+}
+function radioStep(st, i, t, sd) {
+  const S = STATIONS[st], bar = Math.floor(i / 16) % 4, k = i % 16, root = S.prog[bar];
+  if (st === 1) {
+    const tri = bar === 0 ? [0, 3, 7] : [0, 4, 7];
+    if (k % 2 === 0) vox(mf(root - 12 + (k % 4 === 2 ? 12 : 0)), t, sd * 1.8, 'sawtooth', .09, 700);
+    if (k === 0) for (const n of tri) vox(mf(root + 12 + n), t, sd * 15, 'triangle', .035);
+    vox(mf(root + 24 + tri[[0, 1, 2, 1][k % 4]]), t, sd * .9, 'square', .016, 2600);
+    if (k % 4 === 0) drum('k', t); if (k === 4 || k === 12) drum('s', t); if (k % 2 === 1) drum('h', t, .7);
+  } else if (st === 2) {
+    const ch = [[0, 3, 7, 10], [0, 4, 7, 10], [0, 4, 7, 11], [0, 3, 7, 10]][bar];
+    if (k === 0 || k === 7) for (const n of ch) vox(mf(root + n), t + n * .004, sd * 7, 'sine', .05);
+    if (k === 0 || k === 10) vox(mf(root - 12), t, sd * 4, 'triangle', .14);
+    if (k === 0 || k === 6 || k === 10) drum('k', t, .8); if (k === 4 || k === 12) drum('s', t, .6);
+    if (k % 2 === 0) drum('h', t + (k % 4 === 2 ? sd * .18 : 0), .5);
+    if (k % 4 === 2 && Math.random() < .35) vox(mf(root + 24 + pick([0, 3, 5, 7, 10])), t, sd * 3, 'sine', .04);
+  } else {
+    vox(mf(root - 12), t, sd * .9, 'square', .05, 900);
+    if (k === 0 || k === 8) for (const n of [0, 7, 12]) vox(mf(root + n), t, sd * 7.5, 'sawtooth', .035, 1800);
+    const mel = [12, -1, 15, 12, 19, -1, 17, 15, 12, -1, 10, 12, 7, -1, 10, -1];
+    if (mel[k] >= 0 && bar !== 3) vox(mf(root + 12 + mel[k]), t, sd * 1.6, 'square', .03, 3200);
+    if (k % 8 === 0 || k === 10) drum('k', t); if (k === 4 || k === 12) drum('s', t); drum('h', t, .5);
+  }
+}
+function radioTick() {
+  if (!AC || !radioG) return;
+  const P = player, want = started && P.car && !P.car.dead && radio.st > 0 && !shopOpen && !mapOpen;
+  radioG.gain.setTargetAtTime(want ? .55 : 0, AC.currentTime, .15);
+  rainG.gain.setTargetAtTime(started ? ENV.rain * (P.car ? .06 : .12) : 0, AC.currentTime, .3);
+  if (!want) { radio.next = 0; return; }
+  const sd = 60 / STATIONS[radio.st].bpm / 4;
+  if (radio.next < AC.currentTime) radio.next = AC.currentTime + .06;
+  while (radio.next < AC.currentTime + .2) { radioStep(radio.st, radio.step, radio.next, sd); radio.step++; radio.next += sd; }
+}
+function radioNext() {
+  if (!player.car) { toast('라디오는 차에 타면 들을 수 있어요', '#aab'); return; }
+  radio.st = (radio.st + 1) % STATIONS.length; radio.step = 0; radio.next = 0; radio.until = performance.now() + 2600; sfx.click();
+}
+
+// ================= 지도 · GPS =================
+let mapOpen = false, waypoint = null, gps = null, gpsT = 0;
+function roadSnap(x, z) {
+  const cx = clamp(x, ic(0), ic(N)), cz = clamp(z, ic(0), ic(N)), fx = (cx - ROAD / 2) / CELL, fz = (cz - ROAD / 2) / CELL, kx = Math.round(fx), kz = Math.round(fz);
+  const vert = Math.abs(fx - kx) < Math.abs(fz - kz); // 남북 방향 도로 위
+  return vert ? { x: ic(kx), z: cz, vert, fx: kx, fz } : { x: cx, z: ic(kz), vert, fx, fz: kz };
+}
+function gpsRoute(tx, tz) {
+  const P = player, s = roadSnap(P.x, P.z), e = roadSnap(tx, tz), pts = [[P.x, P.z], [s.x, s.z]];
+  const same = (s.vert && e.vert && s.fx === e.fx) || (!s.vert && !e.vert && s.fz === e.fz);
+  if (!same) {
+    const end = (v, goal) => clamp(goal > v ? Math.ceil(v - 1e-6) : Math.floor(v + 1e-6), 0, N);
+    const A = s.vert ? [s.fx, end(s.fz, e.fz)] : [end(s.fx, e.fx), s.fz];
+    const B = e.vert ? [e.fx, end(e.fz, s.fz)] : [end(e.fx, s.fx), e.fz];
+    const C = s.vert ? [A[0], B[1]] : [B[0], A[1]];
+    for (const q of [A, C, B]) pts.push([ic(q[0]), ic(q[1])]);
+  }
+  pts.push([e.x, e.z], [tx, tz]);
+  return pts;
+}
+function gpsTarget() { if (waypoint) return { x: waypoint.x, z: waypoint.z, col: '#c86bff' }; return objective(); }
+function updateGPS(dt) {
+  gpsT -= dt; const P = player, t = gpsTarget();
+  if (!t) { gps = null; return; }
+  if (waypoint && d2(waypoint.x, waypoint.z, P.x, P.z) < 14) { waypoint = null; gps = null; toast('목적지에 도착했어요', '#d9a8ff'); sfx.coin(); return; }
+  if (gpsT <= 0 || !gps) { gpsT = .4; gps = { pts: P.car && P.car.T.air ? [[P.x, P.z], [t.x, t.z]] : gpsRoute(t.x, t.z), col: t.col }; }
+  else gps.pts[0] = [P.x, P.z];
+}
+function gpsNext() {
+  if (!gps) return null; const L = gps.pts.length;
+  for (let i = Math.min(2, L - 1); i < L; i++) { const q = gps.pts[i]; if (i === L - 1 || d2(q[0], q[1], player.x, player.z) > 12) return { x: q[0], z: q[1], col: gps.col }; }
+  return null;
+}
+const mapEl = $('map'), mapc = $('mapc'), mapg = mapc.getContext('2d'), MAPW = BASE.x1, MAPH = WORLD;
+let mapScale = 1;
+function openMap() {
+  if (mapOpen || shopOpen || !started) return; mapOpen = true;
+  for (const k in K) K[k] = false; fireHeld = false; touch.jx = touch.jy = 0; touch.active = false;
+  if (document.pointerLockElement) document.exitPointerLock();
+  mapEl.hidden = false; drawMap();
+}
+function closeMap() { if (!mapOpen) return; mapOpen = false; mapEl.hidden = true; }
+function drawMap() {
+  const dpr = Math.min(devicePixelRatio || 1, 2), aw = Math.max(200, innerWidth - 24), ah = Math.max(150, innerHeight - 96);
+  mapScale = Math.min(aw / MAPW, ah / MAPH);
+  const cw = MAPW * mapScale, ch = MAPH * mapScale; mapc.style.width = cw + 'px'; mapc.style.height = ch + 'px'; mapc.width = Math.round(cw * dpr); mapc.height = Math.round(ch * dpr);
+  const g = mapg, k = mapScale * dpr, u = 1 / mapScale;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(mmBase, 0, 0, mmBase.width / MS * k, mmBase.height / MS * k);
+  g.setTransform(k, 0, 0, k, 0, 0);
+  if (gps) { g.lineJoin = g.lineCap = 'round'; g.beginPath(); gps.pts.forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z)); g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 8 * u; g.stroke(); g.strokeStyle = gps.col; g.lineWidth = 4.5 * u; g.stroke(); }
+  const pin = (x, z, col, label, r = 7, below = false) => {
+    g.fillStyle = col; g.strokeStyle = '#000'; g.lineWidth = 2 * u; g.beginPath(); g.arc(x, z, r * u, 0, 7); g.fill(); g.stroke();
+    if (label) { g.font = `700 ${12 * u}px system-ui,sans-serif`; g.textAlign = 'center'; g.lineWidth = 3.5 * u; const ly = below ? z + (r + 17) * u : z - (r + 6) * u; g.strokeText(label, x, ly); g.fillStyle = '#fff'; g.fillText(label, x, ly); }
+  };
+  pin(HOSPITAL.x, HOSPITAL.z + 10, '#ff3344', '병원', 7, true);
+  SHOPS.forEach((S, i) => pin(S.x, S.z - 8, S.col, S.name, 7, i % 2 === 1));
+  pin(WORLD + 150, 310, '#6b8f3a', '군사 기지', 9);
+  const ob = objective(); if (ob) pin(ob.x, ob.z, ob.col, '미션', 9); else for (const o of offers) pin(o.x, o.z, o.col, o.kind === 'race' ? '레이스' : '배달');
+  for (const c of cars) if (c.police && c.siren && !c.dead) pin(c.x, c.z, '#2a6bff', '', 4);
+  if (waypoint) pin(waypoint.x, waypoint.z, '#c86bff', '목적지', 9);
+  const ha = player.car ? player.car.a : player.a;
+  g.save(); g.translate(player.x, player.z); g.rotate(Math.atan2(Math.cos(ha), Math.sin(ha))); g.scale(u * 1.2, u * 1.2);
+  g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 3; g.beginPath(); g.moveTo(14, 0); g.lineTo(-10, -10); g.lineTo(-4, 0); g.lineTo(-10, 10); g.closePath(); g.stroke(); g.fill(); g.restore();
+}
+mapc.addEventListener('pointerdown', e => {
+  e.preventDefault(); const r = mapc.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * MAPW, z = (e.clientY - r.top) / r.height * MAPH;
+  if (waypoint && d2(x, z, waypoint.x, waypoint.z) < 18) waypoint = null; else { waypoint = { x, z }; sfx.click(); }
+  gps = null; gpsT = 0; updateGPS(0); drawMap();
+});
+$('mapClose').addEventListener('click', closeMap);
+$('mapClear').addEventListener('click', () => { waypoint = null; gps = null; updateGPS(0); drawMap(); });
+mm.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); openMap(); });
+addEventListener('resize', () => { if (mapOpen) drawMap(); });
+
+// ================= 저장 =================
+const SAVE_KEY = 'neonbay3d.save.v1';
+let saveT = 15;
+function saveGame() {
+  if (!started) return;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, money: Math.round(player.money), weapons: player.weapons, ammo: player.ammo, armor: Math.round(player.armor), tod: ENV.tod, st: radio.st, outfit: player.outfit || null })); } catch (e) { }
+}
+function readSave() { try { const sv = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return sv && sv.v === 1 ? sv : null; } catch (e) { return null; } }
+function applySave(sv) {
+  const P = player;
+  if (typeof sv.money === 'number' && isFinite(sv.money)) P.money = clamp(Math.round(sv.money), 0, 1e9);
+  if (Array.isArray(sv.weapons)) P.weapons = WORDER.filter(w => w === 'fist' || sv.weapons.includes(w));
+  if (sv.ammo && typeof sv.ammo === 'object') for (const w of P.weapons) if (w !== 'fist') P.ammo[w] = clamp(Math.floor(+sv.ammo[w] || 0), 0, 9999);
+  if (typeof sv.armor === 'number' && isFinite(sv.armor)) P.armor = clamp(sv.armor, 0, 100);
+  if (typeof sv.tod === 'number' && isFinite(sv.tod)) ENV.tod = ((sv.tod % 1) + 1) % 1;
+  if (Number.isInteger(sv.st) && sv.st >= 0 && sv.st < STATIONS.length) radio.st = sv.st;
+  if (sv.outfit && typeof applyOutfit === 'function') applyOutfit(sv.outfit);
+}
+addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+addEventListener('pagehide', saveGame);
 
 // ================= 미션 =================
 let offers = [], mission = null, offerT = 1;
@@ -1695,6 +1973,8 @@ let clock = 0, shake = 0, spawnT = 0;
 function update(dt) {
   clock += dt;
   updatePlayer(dt);
+  updateGPS(dt);
+  saveT -= dt; if (saveT <= 0) { saveT = 15; saveGame(); }
   const P = player;
   // 스폰/정리
   spawnT -= dt;
@@ -1894,7 +2174,7 @@ function updateHUD() {
     ms.hidden = false; ms.innerHTML = `${mission.label}${mission.kind === 'race' ? ` (${mission.idx}/${mission.pts.length})` : ''} · ${Math.round(d2(ob.x, ob.z, P.x, P.z))}m<small>⏱ ${Math.floor(tm / 60)}:${String(tm % 60).padStart(2, '0')} · 보상 $${mission.reward}</small>`;
   } else if (offers.length) { ms.hidden = false; ms.innerHTML = '빛기둥으로 차를 몰고 가면 미션 시작<small style="color:#c9d3e8;font-size:13px">노랑 배달 · 하늘색 레이스</small>'; }
   else ms.hidden = true;
-  const tgt = ob || (offers.length ? offers.reduce((a, b) => d2(a.x, a.z, P.x, P.z) < d2(b.x, b.z, P.x, P.z) ? a : b) : null);
+  const tgt = gpsNext() || ob || (offers.length ? offers.reduce((a, b) => d2(a.x, a.z, P.x, P.z) < d2(b.x, b.z, P.x, P.z) ? a : b) : null);
   if (tgt) { cp.style.display = 'block'; const h = Math.atan2(tgt.x - P.x, tgt.z - P.z); cp.style.transform = `rotate(${angDiff(cam.yaw, h) * 180 / Math.PI}deg)`; cp.querySelector('path').setAttribute('fill', tgt.col); } else cp.style.display = 'none';
   const hint = $('hint');
   let ht = '';
@@ -1902,6 +2182,14 @@ function updateHUD() {
   if (!ht && !P.car && P.down <= 0) { const near = cars.find(c => d2(c.x, c.z, P.x, P.z) < (c.T.air ? 5.5 : c.T.tank ? 4.8 : 4)); if (near && !near.dead && near.y < 2) ht = (IS_TOUCH ? '[탑승] ' : '[F] ') + near.T.name + (near.T.mil && !near.stolen ? ' 탈취 (수배 ★4)' : near.driver === 'npc' ? ' 빼앗기' : ' 타기'); }
   if (!ht) for (const S of SHOPS) if (d2(S.x, S.z, P.x, P.z) < 5) ht = P.car ? '차에서 내려 ' + S.name + ' 입구 원으로 걸어가세요' : S.name + ' 입구 · 원 안으로 들어가세요';
   hint.style.display = ht ? 'block' : 'none'; hint.textContent = ht;
+  const hh = ENV.tod * 24, wx = ENV.rain > .35 ? '비' : ENV.night > .6 ? '맑은 밤' : '맑음';
+  let ck = String(Math.floor(hh)).padStart(2, '0') + ':' + String(Math.floor((hh % 1) * 6) * 10).padStart(2, '0') + ' · ' + wx;
+  if (waypoint) ck += `<small>목적지 ${Math.round(d2(waypoint.x, waypoint.z, P.x, P.z))}m</small>`;
+  const cke = $('clock'); if (cke.dataset.k !== ck) { cke.dataset.k = ck; cke.innerHTML = ck; }
+  if (P.car !== radio.car) { radio.car = P.car; if (P.car) radio.until = performance.now() + 2600; }
+  const rv = $('radio'), rk = P.car && performance.now() < radio.until ? String(radio.st) : '';
+  if (rv.dataset.k !== rk) { rv.dataset.k = rk; rv.style.display = rk ? 'block' : 'none'; if (rk) rv.innerHTML = radio.st ? `♪ ${STATIONS[radio.st].name}<small>${STATIONS[radio.st].sub}</small>` : '라디오 끔'; }
+  if (IS_TOUCH) { const tr = $('tR'), v = P.car ? '' : 'none'; if (tr.style.display !== v) tr.style.display = v; }
   drawMini();
 }
 
@@ -1923,24 +2211,37 @@ const starter = init();
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
-  if (started && !shopOpen) update(dt);
-  else { cam.yaw += dt * .08; }
+  if (started && !shopOpen && !mapOpen) update(dt);
+  else if (!mapOpen) { cam.yaw += dt * .08; }
+  updateEnv(dt);
   updateCamera(dt);
+  updateRain(dt);
+  radioTick();
   renderer.render(scene, camera);
   if (started) updateHUD();
   requestAnimationFrame(loop);
 }
 $('hud').style.visibility = 'hidden';
 $('start').disabled = false; $('start').textContent = '게임 시작';
+const SAVED = readSave();
+if (SAVED) { applySave(SAVED); $('start').textContent = '이어하기'; $('wipe').hidden = false; }
+$('wipe').addEventListener('click', () => {
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) { }
+  const P = player; P.money = 1500; P.weapons = ['fist']; P.ammo = {}; P.cur = 'fist'; P.armor = 0; ENV.tod = 12 / 24;
+  $('wipe').hidden = true; $('start').textContent = '게임 시작'; SAVED_USED.v = false;
+});
+const SAVED_USED = { v: !!SAVED };
 $('start').addEventListener('click', () => {
   $('title').style.display = 'none'; $('hud').style.visibility = 'visible'; started = true; initAudio(); if (AC && AC.state === 'suspended') AC.resume();
   cam.yaw = player.a; cam.pitch = .2; tryLock();
   toast(IS_TOUCH ? '왼쪽 조이스틱으로 이동, 오른쪽을 끌어서 시점 회전' : 'WASD로 걷고, 마우스로 시점을 돌려요', '#c9d3ff');
   toast(IS_TOUCH ? '핑크 스포츠카에 다가가 [탑승]을 누르세요' : '핑크 스포츠카에 다가가 F를 누르세요', '#ff8ac6');
   toast('길 건너편에 총포상과 자동차 매장이 있어요', '#ffd23f');
+  if (SAVED_USED.v) toast(`저장된 진행을 불러왔어요 ($${player.money.toLocaleString()})`, '#7dff9a');
+  toast(IS_TOUCH ? '미니맵을 누르면 큰 지도 · 목적지 설정' : 'M 지도 · R 라디오', '#d9a8ff');
 });
 requestAnimationFrame(loop);
-window.__g = { player, get cars() { return cars; }, get peds() { return peds; }, get pickups() { return pickups; }, get mission() { return mission; }, get offers() { return offers; }, K, touch, starter, enterOrExit, cam, renderer, scene, camera, blocks, update, updateCamera, updateHUD, solidAt, knock, makePed, SHOPS, DISPLAY, DEALER, CT, WEAPONS, openShop, closeShop, buy, selectWeapon, cycleWeapon, fire, castRay, damageCar, explode, get shopOpen() { return shopOpen; }, crime, clearWanted, spawnPolice, busted, makeCop, clearLine, BASE, BASEB, SLOTS, spawnArmyTank, spawnArmyJet, launch, blast, updateJet, get shells() { return shells; }, makeCar, setFire: v => { fireHeld = v; }, get started() { return started; }, press: k => { if (k === 'f') fPressed = true; if (k === 'punch') punchPressed = true; if (k === 'jump') jumpPressed = true; } };
+window.__g = { ENV, setTime: h => { ENV.tod = h / 24; }, setRain: v => { ENV.rain = ENV.rainTo = v; ENV.lock = true; }, updateEnv, openMap, closeMap, get mapOpen() { return mapOpen; }, get waypoint() { return waypoint; }, setWaypoint: (x, z) => { waypoint = x == null ? null : { x, z }; gps = null; gpsT = 0; }, get gps() { return gps; }, gpsRoute, gpsNext, updateGPS, radio, radioNext, STATIONS, saveGame, readSave, applySave, cityMesh, rainMesh, get POOL() { return POOL; }, BEAMMAT, player, get cars() { return cars; }, get peds() { return peds; }, get pickups() { return pickups; }, get mission() { return mission; }, get offers() { return offers; }, K, touch, starter, enterOrExit, cam, renderer, scene, camera, blocks, update, updateCamera, updateHUD, solidAt, knock, makePed, SHOPS, DISPLAY, DEALER, CT, WEAPONS, openShop, closeShop, buy, selectWeapon, cycleWeapon, fire, castRay, damageCar, explode, get shopOpen() { return shopOpen; }, crime, clearWanted, spawnPolice, busted, makeCop, clearLine, BASE, BASEB, SLOTS, spawnArmyTank, spawnArmyJet, launch, blast, updateJet, get shells() { return shells; }, makeCar, setFire: v => { fireHeld = v; }, get started() { return started; }, press: k => { if (k === 'f') fPressed = true; if (k === 'punch') punchPressed = true; if (k === 'jump') jumpPressed = true; } };
 </script>
 </body>
 </html>
