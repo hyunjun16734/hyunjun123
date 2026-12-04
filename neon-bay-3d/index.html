@@ -789,6 +789,135 @@ function mergeGeos(list) {
   const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.BufferAttribute(pos, 3)); r.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   r.computeBoundingSphere(); return r;
 }
+// ================= 거리 소품 · 신호등 · 옥상 설비 =================
+function sigState(ix, iz, axis) { // 교차로 신호: 가로(x) 축 녹 9초 → 황 2.5초 → 전체 적 1초 → 세로(z) 축 …
+  const t = (clock + ((ix * 7 + iz * 3) % 5) * 5) % 25;
+  if (axis === 0) return t < 9 ? 'g' : t < 11.5 ? 'y' : 'r';
+  return t >= 12.5 && t < 21.5 ? 'g' : t >= 21.5 && t < 24 ? 'y' : 'r';
+}
+const SIGLIGHTS = [], STREET = { lights: null, halo: null, lampHalo: null, t: 0 };
+const SIGON = [new THREE.Color(0xff2a1a), new THREE.Color(0xffb000), new THREE.Color(0x30ff7a)], SIGOFF = [new THREE.Color(0x3a1410), new THREE.Color(0x3a2a08), new THREE.Color(0x0e3a1e)];
+(function streetProps() {
+  const R = mulberry32(911), d = new THREE.Object3D(), poleL = [], armL = [], headL = [], hydL = [], binL = [], acL = [], tankL = [], antL = [], manL = [];
+  const dark = new THREE.MeshLambertMaterial({ color: 0x2c3036 });
+  // 신호등
+  for (let iz = 0; iz <= N; iz++) for (let ix = 0; ix <= N; ix++) {
+    const cx = ic(ix), cz = ic(iz), H = ROAD / 2 + .9;
+    const poles = [];
+    const A = blockAt(ix - 1, iz), B = blockAt(ix, iz - 1);
+    if (A) poles.push([A, cx - H, cz + H, [[0, -1, -1, 0, 0], [1, 0, 0, -1, 1]]]);
+    if (B) poles.push([B, cx + H, cz - H, [[0, 1, 1, 0, 0], [-1, 0, 0, 1, 1]]]);
+    for (const [b, px, pz, arms] of poles) {
+      b.circles.push({ x: px, z: pz, r: .22 }); poleL.push([px, pz]);
+      for (const [dx, dz, fX, fZ, axis] of arms) {
+        const len = H - LANE; armL.push([px + dx * len / 2, pz + dz * len / 2, dx ? len : .14, dx ? .14 : len]);
+        const hx = px + dx * len, hz = pz + dz * len; headL.push([hx, hz, Math.atan2(fX, fZ)]);
+        for (let k = 0; k < 3; k++) SIGLIGHTS.push({ x: hx + fX * .22, y: 5.22 - k * .36, z: hz + fZ * .22, ry: Math.atan2(fX, fZ), ix, iz, axis, k, on: -1 });
+      }
+    }
+  }
+  // 소화전 · 쓰레기통 · 맨홀
+  for (const b of blocks) {
+    if (b.type === 'base' || b.i === undefined || b.i < 0) continue;
+    const { x0, z0, x1, z1 } = b;
+    const sides = [[t => [x0 + t, z0 + .75]], [t => [x0 + t, z1 - .75]], [t => [x0 + .75, z0 + t]], [t => [x1 - .75, z0 + t]]];
+    for (const [f] of sides) {
+      if (R() < .55) { const [x, z] = f(R() < .5 ? 16 : 30); hydL.push([x, z]); b.circles.push({ x, z, r: .22 }); }
+      if (R() < .45) { const [x, z] = f(R() < .5 ? 13 : 33); binL.push([x, z, R() * 6]); b.circles.push({ x, z, r: .34 }); }
+    }
+    if (b.type === 'city') for (const Rr of b.rects) {
+      const w = Rr.x1 - Rr.x0, l = Rr.z1 - Rr.z0; if (Rr.h < 7 || w < 7 || l < 7) continue;
+      const n = 1 + Math.floor(R() * 3);
+      for (let k = 0; k < n; k++) acL.push([Rr.x0 + 1.6 + R() * (w - 3.2), Rr.h, Rr.z0 + 1.6 + R() * (l - 3.2), R() < .5 ? 0 : Math.PI / 2]);
+      if (R() < .35) tankL.push([Rr.x0 + 2.2 + R() * (w - 4.4), Rr.h, Rr.z0 + 2.2 + R() * (l - 4.4)]);
+      if (R() < .3) antL.push([Rr.x0 + 1 + R() * (w - 2), Rr.h, Rr.z0 + 1 + R() * (l - 2), 3 + R() * 5]);
+    }
+    manL.push([x0 - ROAD / 2 + (R() - .5) * 4, z0 + 10 + R() * 26]);
+    manL.push([x0 + 10 + R() * 26, z0 - ROAD / 2 + (R() - .5) * 4]);
+  }
+  const inst = (geo, mat, list, set, shadow = false) => {
+    const m = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length)); m.count = list.length;
+    list.forEach((v, k) => { d.position.set(0, 0, 0); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1); set(v); d.updateMatrix(); m.setMatrixAt(k, d.matrix); });
+    m.castShadow = shadow; m.receiveShadow = true; scene.add(m); return m;
+  };
+  inst(new THREE.CylinderGeometry(.09, .12, 5.6, 8), dark, poleL, ([x, z]) => d.position.set(x, 2.8, z), true);
+  inst(new THREE.BoxGeometry(1, 1, 1), dark, armL, ([x, z, sx, sz]) => { d.position.set(x, 5.55, z); d.scale.set(sx, .14, sz); });
+  const headG = mergeGeos([[new THREE.BoxGeometry(.42, 1.18, .34)], [new THREE.BoxGeometry(.3, .05, .2), M4(0, .48, .2)], [new THREE.BoxGeometry(.3, .05, .2), M4(0, .12, .2)], [new THREE.BoxGeometry(.3, .05, .2), M4(0, -.24, .2)], [new THREE.BoxGeometry(.06, .3, .06), M4(0, .74, 0)]]);
+  inst(headG, new THREE.MeshLambertMaterial({ color: 0x24282d }), headL, ([x, z, ry]) => { d.position.set(x, 4.86, z); d.rotation.y = ry; }, true);
+  const lm = new THREE.InstancedMesh(new THREE.CircleGeometry(.12, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }), SIGLIGHTS.length);
+  SIGLIGHTS.forEach((L, k) => { d.position.set(L.x, L.y, L.z); d.rotation.set(0, L.ry, 0); d.scale.set(1, 1, 1); d.updateMatrix(); lm.setMatrixAt(k, d.matrix); lm.setColorAt(k, SIGOFF[L.k === 0 ? 0 : L.k === 1 ? 1 : 2]); });
+  scene.add(lm); STREET.lights = lm;
+  // 밤 빛 번짐 (신호등 · 가로등)
+  const hp = new Float32Array(SIGLIGHTS.length * 3), hc = new Float32Array(SIGLIGHTS.length * 3);
+  SIGLIGHTS.forEach((L, k) => { hp[k * 3] = L.x + Math.sin(L.ry) * .05; hp[k * 3 + 1] = L.y; hp[k * 3 + 2] = L.z + Math.cos(L.ry) * .05; });
+  const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.BufferAttribute(hp, 3)); hg.setAttribute('color', new THREE.BufferAttribute(hc, 3));
+  STREET.halo = new THREE.Points(hg, new THREE.PointsMaterial({ map: GLOWTEX, size: 1.5, vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  STREET.halo.frustumCulled = false; scene.add(STREET.halo);
+  const lp = new Float32Array(lamps.length * 3); lamps.forEach((l, k) => { lp[k * 3] = l.x; lp[k * 3 + 1] = 5.85; lp[k * 3 + 2] = l.z; });
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lp, 3));
+  STREET.lampHalo = new THREE.Points(lg, new THREE.PointsMaterial({ map: GLOWTEX, size: 4.2, color: 0xffb46a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  STREET.lampHalo.frustumCulled = false; scene.add(STREET.lampHalo);
+  // 소화전
+  const hydG = mergeGeos([[new THREE.CylinderGeometry(.13, .15, .55, 10), M4(0, .3, 0)], [new THREE.CylinderGeometry(.17, .17, .07, 10), M4(0, .58, 0)], [new THREE.SphereGeometry(.12, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), M4(0, .6, 0)], [new THREE.CylinderGeometry(.05, .05, .4, 8), M4(0, .38, 0, 0, 0, Math.PI / 2)], [new THREE.CylinderGeometry(.19, .19, .05, 10), M4(0, .03, 0)]]);
+  inst(hydG, new THREE.MeshLambertMaterial({ color: 0xc8322a }), hydL, ([x, z]) => d.position.set(x, 0, z), true);
+  const binG = mergeGeos([[new THREE.CylinderGeometry(.3, .26, .86, 12), M4(0, .43, 0)], [new THREE.CylinderGeometry(.33, .33, .08, 12), M4(0, .9, 0)], [new THREE.BoxGeometry(.2, .05, .08), M4(0, .96, 0)]]);
+  inst(binG, new THREE.MeshLambertMaterial({ color: 0x2f4a3a }), binL, ([x, z, r]) => { d.position.set(x, 0, z); d.rotation.y = r; }, true);
+  const manTex = canvasTex(64, 64, g => { g.fillStyle = '#26272a'; g.beginPath(); g.arc(32, 32, 31, 0, 7); g.fill(); g.strokeStyle = '#3d3f44'; g.lineWidth = 3; g.beginPath(); g.arc(32, 32, 27, 0, 7); g.stroke(); g.lineWidth = 2; for (let k = -20; k <= 20; k += 8) { g.beginPath(); g.moveTo(32 + k, 10); g.lineTo(32 + k, 54); g.stroke(); } });
+  const manG = new THREE.CircleGeometry(.45, 16); manG.rotateX(-Math.PI / 2);
+  inst(manG, new THREE.MeshLambertMaterial({ map: manTex, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), manL, ([x, z]) => d.position.set(x, .02, z));
+  // 옥상: 실외기 · 물탱크 · 안테나
+  const acG = mergeGeos([[new THREE.BoxGeometry(1.3, .85, 1.7), M4(0, .43, 0)], [new THREE.CylinderGeometry(.42, .42, .06, 14), M4(0, .88, .3)], [new THREE.BoxGeometry(1.4, .08, 1.8), M4(0, .04, 0)]]);
+  inst(acG, new THREE.MeshLambertMaterial({ color: 0xb9bcbf }), acL, ([x, y, z, r]) => { d.position.set(x, y, z); d.rotation.y = r; }, true);
+  const tankG = mergeGeos([[new THREE.CylinderGeometry(1.1, 1.1, 2.1, 16), M4(0, 2.05, 0)], [new THREE.ConeGeometry(1.15, .5, 16), M4(0, 3.35, 0)], ...[[.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]].map(([a, b]) => [new THREE.BoxGeometry(.12, 1, .12), M4(a, .5, b)])]);
+  inst(tankG, new THREE.MeshLambertMaterial({ color: 0x7a5a44 }), tankL, ([x, y, z]) => d.position.set(x, y, z), true);
+  inst(new THREE.CylinderGeometry(.04, .06, 1, 6), dark, antL, ([x, y, z, h]) => { d.position.set(x, y + h / 2, z); d.scale.set(1, h, 1); });
+})();
+function updateStreet(dt) {
+  STREET.t -= dt; const n = ENV.night;
+  STREET.halo.material.opacity = .25 + n * .75; STREET.lampHalo.material.opacity = n * .8; STREET.lampHalo.visible = n > .02;
+  if (STREET.t > 0) return; STREET.t = .25;
+  const lm = STREET.lights, col = STREET.halo.geometry.attributes.color; let ch = false;
+  for (let k = 0; k < SIGLIGHTS.length; k++) {
+    const L = SIGLIGHTS[k], s = sigState(L.ix, L.iz, L.axis), on = (s === 'r' && L.k === 0) || (s === 'y' && L.k === 1) || (s === 'g' && L.k === 2) ? 1 : 0;
+    if (on === L.on) continue; L.on = on; ch = true;
+    lm.setColorAt(k, on ? SIGON[L.k] : SIGOFF[L.k]); const c = on ? SIGON[L.k] : null;
+    col.array[k * 3] = c ? c.r : 0; col.array[k * 3 + 1] = c ? c.g : 0; col.array[k * 3 + 2] = c ? c.b : 0;
+  }
+  if (ch) { lm.instanceColor.needsUpdate = true; col.needsUpdate = true; }
+}
+// ================= 총: 탄피 · 탄흔 =================
+const CAS = [], casG = new THREE.CylinderGeometry(.011, .011, .045, 6), casM = stdM({ color: 0xc9a04a, metalness: .85, roughness: .3 }), shellCasM = stdM({ color: 0xb8322a, roughness: .5 });
+function ejectCasing(from, kind) {
+  if (CAS.length >= (IS_TOUCH ? 16 : 30)) { const o = CAS.shift(); scene.remove(o.m); }
+  const m = new THREE.Mesh(casG, kind === 'shotgun' ? shellCasM : casM); if (kind === 'shotgun') m.scale.set(1.9, 1.5, 1.9); m.position.copy(from); scene.add(m);
+  const rx = -Math.cos(cam.yaw), rz = Math.sin(cam.yaw), s = rand(1.6, 2.6);
+  CAS.push({ m, v: new V3(rx * s + rand(-.4, .4), rand(1.8, 2.8), rz * s + rand(-.4, .4)), w: new V3(rand(-20, 20), rand(-20, 20), rand(-20, 20)), t: 5, b: 0 });
+}
+function updateCasings(dt) {
+  for (const c of [...CAS]) {
+    c.t -= dt; const p = c.m.position;
+    if (c.b < 4) { c.v.y -= 14 * dt; p.addScaledVector(c.v, dt); c.m.rotation.x += c.w.x * dt; c.m.rotation.y += c.w.y * dt; c.m.rotation.z += c.w.z * dt;
+      if (p.y < .012) { p.y = .012; c.v.y = Math.abs(c.v.y) * .35; c.v.x *= .5; c.v.z *= .5; c.w.multiplyScalar(.5); c.b++; if (c.b === 1 && Math.hypot(p.x - player.x, p.z - player.z) < 12) beep(rand(2900, 3800), .035, 'sine', .012); if (c.b >= 4) { c.m.rotation.set(Math.PI / 2, rand(0, 6.28), 0); } } }
+    if (c.t <= 0) { scene.remove(c.m); CAS.splice(CAS.indexOf(c), 1); }
+  }
+}
+const HOLES = (() => {
+  const tex = canvasTex(64, 64, g => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 30); r.addColorStop(0, 'rgba(10,10,10,1)'); r.addColorStop(.25, 'rgba(25,23,22,.95)'); r.addColorStop(.5, 'rgba(60,56,52,.5)'); r.addColorStop(1, 'rgba(60,56,52,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+  const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(.2, .2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 90);
+  const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let k = 0; k < 90; k++) m.setMatrixAt(k, z); m.frustumCulled = false; scene.add(m); return { m, k: 0, d: new THREE.Object3D() };
+})();
+function wallNormal(p) {
+  let best = null, bd = .08;
+  forNear(p.x, p.z, b => { for (const R of b.rects) { if (p.x < R.x0 - .06 || p.x > R.x1 + .06 || p.z < R.z0 - .06 || p.z > R.z1 + .06 || p.y > R.h + .06) continue;
+    for (const [dd, nx, ny, nz] of [[Math.abs(p.x - R.x0), -1, 0, 0], [Math.abs(p.x - R.x1), 1, 0, 0], [Math.abs(p.z - R.z0), 0, 0, -1], [Math.abs(p.z - R.z1), 0, 0, 1], [Math.abs(p.y - R.h), 0, 1, 0]]) if (dd < bd) { bd = dd; best = new V3(nx, ny, nz); } } return false; });
+  return best;
+}
+function bulletHole(p, n) {
+  const H = HOLES, d = H.d; d.position.copy(p).addScaledVector(n, .012); d.lookAt(p.x + n.x, p.y + n.y, p.z + n.z); d.rotateZ(rand(0, 6.28)); d.scale.setScalar(rand(.7, 1.2)); d.updateMatrix();
+  H.m.setMatrixAt(H.k, d.matrix); H.k = (H.k + 1) % 90; H.m.instanceMatrix.needsUpdate = true;
+}
+const crackGlassM = stdM({ color: 0x7c8590, metalness: .15, roughness: .7 });
+
 // 단면 sec(t) = [z, 반폭, 아래 y, 위 y, 각진 정도 n, 위쪽 폭 비율] 을 t=0..1 로 이어 붙임
 function loftGeo(nz, nr, sec, th0 = 0, th1 = Math.PI * 2, grow = 0) {
   const closed = th1 - th0 > 6.28, cols = closed ? nr : nr + 1, pos = new Float32Array((nz + 1) * cols * 3), idx = [];
@@ -1881,27 +2010,28 @@ function randomRoadNear(px, pz, minD, maxD) {
 }
 
 // ================= 사운드 =================
-let AC = null, master = null, eng = null, engG = null, engF = null, muted = false, radioG = null, rainG = null, NOISEBUF = null;
+let ECHO = null, AC = null, master = null, eng = null, engG = null, engF = null, muted = false, radioG = null, rainG = null, NOISEBUF = null;
 function initAudio() {
   if (AC) return; try {
     AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = .7; master.connect(AC.destination);
     eng = AC.createOscillator(); eng.type = 'sawtooth'; engF = AC.createBiquadFilter(); engF.type = 'lowpass'; engF.frequency.value = 300; engG = AC.createGain(); engG.gain.value = 0;
     eng.connect(engF); engF.connect(engG); engG.connect(master); eng.start();
     radioG = AC.createGain(); radioG.gain.value = 0; radioG.connect(master);
+    { ECHO = AC.createGain(); ECHO.gain.value = 1; const dl = AC.createDelay(1), fb = AC.createGain(), lp = AC.createBiquadFilter(); dl.delayTime.value = .21; fb.gain.value = .33; lp.type = 'lowpass'; lp.frequency.value = 1500; ECHO.connect(dl); dl.connect(lp); lp.connect(master); lp.connect(fb); fb.connect(dl); }
     NOISEBUF = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const nd = NOISEBUF.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     const rs = AC.createBufferSource(); rs.buffer = NOISEBUF; rs.loop = true; const rf = AC.createBiquadFilter(); rf.type = 'highpass'; rf.frequency.value = 1100;
     rainG = AC.createGain(); rainG.gain.value = 0; rs.connect(rf); rf.connect(rainG); rainG.connect(master); rs.start();
   } catch (e) { AC = null; }
 }
 function beep(f, dur, type = 'square', vol = .05) { if (!AC || muted) return; const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, AC.currentTime); g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + dur); o.connect(g); g.connect(master); o.start(); o.stop(AC.currentTime + dur); }
-function noise(dur, vol, freq) { if (!AC || muted) return; const len = Math.floor(AC.sampleRate * dur), buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len); const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol; s.connect(f); f.connect(g); g.connect(master); s.start(); }
+function noise(dur, vol, freq, echo = 0) { if (!AC || muted) return; const len = Math.floor(AC.sampleRate * dur), buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len); const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol; s.connect(f); f.connect(g); g.connect(master); if (echo && ECHO) { const e = AC.createGain(); e.gain.value = vol * echo; f.connect(e); e.connect(ECHO); } s.start(); }
 const sfx = {
   hit: () => noise(.15, .4, 900), crash: () => noise(.3, .45, 600), swoosh: () => noise(.12, .12, 2500), door: () => beep(180, .08, 'square', .04),
   coin: () => { beep(988, .07, 'square', .04); setTimeout(() => beep(1480, .12, 'square', .04), 70); },
   win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, .16, 'square', .05), i * 110)),
   fail: () => [400, 300, 200].forEach((f, i) => setTimeout(() => beep(f, .2, 'sawtooth', .05), i * 150)),
-  shot: w => { const s = WEAPONS[w].snd; noise(s[1], s[2], s[0]); beep(90, .07, 'square', .05); },
-  click: () => beep(1400, .03, 'square', .03), boom: () => { noise(.9, .7, 300); noise(.3, .5, 1200); },
+  shot: w => { const s = WEAPONS[w].snd; noise(s[1], s[2], s[0], .5); beep(90, .07, 'square', .05); },
+  click: () => beep(1400, .03, 'square', .03), boom: () => { noise(.9, .7, 300, .45); noise(.3, .5, 1200); },
   buy: () => { beep(784, .08, 'square', .05); setTimeout(() => beep(1175, .16, 'square', .05), 80); },
 };
 
@@ -2037,6 +2167,8 @@ function fire() {
   pModel.root.updateMatrixWorld(true); const muz = GUNS[P.cur].userData.muzzle.getWorldPosition(new V3());
   const tmin = Math.max(.5, camera.position.distanceTo(tgtV) + .4);
   let hitAny = false;
+  ejectCasing(muz.clone().addScaledVector(rayD, -.25), P.cur);
+  if (!IS_TOUCH) { cam.pitch = clamp(cam.pitch - (P.cur === 'shotgun' ? .035 : P.cur === 'sniper' ? .045 : .01), pitchMin(), pitchMax()); cam.yaw += rand(-.004, .004); }
   for (let k = 0; k < W.pellets; k++) {
     const d = rayD.clone(); d.x += rand(-W.spread, W.spread); d.y += rand(-W.spread, W.spread) * .7; d.z += rand(-W.spread, W.spread); d.normalize();
     const h = castRay(rayO, d, tmin, W.range), hp = rayO.clone().addScaledVector(d, h.t);
@@ -2044,7 +2176,7 @@ function fire() {
     if (h.kind === 'ped') { const p = h.ped; if (p.state !== 'down') crime(p.soldier ? 4 : p.cop ? 3 : 2, p.cop ? .6 : .4); knock(p, d.x * 5, d.z * 5); if (p.cop) p.timer = 10; p.timer = Math.max(p.timer, 7); puff(hp.x, hp.y, hp.z, 2, 0xffffff, 1, .25); hitAny = true; }
     else if (h.kind === 'car') { if (h.car.police) crime(3, .08); damageCar(h.car, W.dmg * .5, true); puff(hp.x, hp.y, hp.z, 2, 0xffd36b, 2.5, .2); hitAny = true; }
     else if (h.kind === 'aa') { damageDef(h.def, W.dmg * .25, true); hitAny = true; }
-    else if (h.kind !== 'none') puff(hp.x, hp.y, hp.z, 1, h.kind === 'ground' ? 0x8a8a8a : 0xbdb6aa, 1.2, .35);
+    else if (h.kind !== 'none') { puff(hp.x, hp.y, hp.z, 2, h.kind === 'ground' ? 0x8a8a8a : 0xbdb6aa, 1.2, .5); const n = h.kind === 'ground' ? new V3(0, 1, 0) : wallNormal(hp); if (n) { bulletHole(hp, n); if (h.kind === 'wall' && Math.random() < .5) glow(hp.x + n.x * .05, hp.y, hp.z + n.z * .05, .45, .06, 0xffd080); } }
   }
   const fl = new THREE.Mesh(flashG, flashM); fl.position.copy(muz); fl.scale.setScalar(P.cur === 'shotgun' ? 2.2 : 1.4); scene.add(fl); fx.push({ o: fl, life: .045 });
   if (hitAny) crossHit = .15;
@@ -2093,6 +2225,7 @@ function damageCar(c, n, byPlayer) {
   if (c.dead || n <= 0) return;
   if (byPlayer) c.hitByP = true;
   c.hp -= n; if (c.ai) c.ai.panic = 5;
+  if (!c.cracked && c.hp < c.T.hp * .5 && c.hp > 0) { c.cracked = true; c.m.g.traverse(o => { if (o.isMesh && o.material === CARMAT.glass) o.material = crackGlassM; }); if (Math.hypot(c.x - player.x, c.z - player.z) < 40) noise(.18, .22, 5000); }
   if (c.hp < c.T.hp * .3) bailOut(c);
   if (c.hp <= 0) explode(c);
 }
@@ -3248,11 +3381,11 @@ function updateEnv(dt) {
   sunDir.set(-Math.cos(th) * .8, el, -.42).normalize(); moonDir.copy(sunDir).negate();
   const day = sstep(-.16, .22, el), night = 1 - day, dusk = clamp(1 - Math.abs(el) / .32, 0, 1) * (1 - R);
   E.day = day; E.night = night;
-  const sunI = 1.7 * sstep(-.03, .28, el) * (1 - R * .6), moonI = .34 * sstep(.03, -.22, el) * (1 - R * .5), useSun = sunI >= moonI;
+  const sunI = 1.7 * sstep(-.03, .28, el) * (1 - R * .6), moonI = .2 * sstep(.03, -.22, el) * (1 - R * .5), useSun = sunI >= moonI;
   SUN_OFF.copy(useSun ? sunDir : moonDir).multiplyScalar(115);
   sun.intensity = Math.max(sunI, moonI);
   if (useSun) sun.color.copy(ENVC.sunDay).lerp(ENVC.sunDusk, dusk * .85); else sun.color.copy(ENVC.moon);
-  hemi.intensity = lerp(.34, .8, day) * (1 - R * .25);
+  hemi.intensity = lerp(.11, .8, day) * (1 - R * .25); if (cityMesh.material.isMeshStandardMaterial) cityMesh.material.envMapIntensity = lerp(.18, .8, day);
   hemi.color.copy(ENVC.hsNight).lerp(ENVC.hsDay, day); hemi.groundColor.copy(ENVC.hgNight).lerp(ENVC.hgDay, day);
   scene.fog.color.copy(ENVC.fogNight).lerp(ENVC.fogDay, day).lerp(ENVC.fogDusk, dusk * .5);
   _ec.copy(ENVC.fogRain).multiplyScalar(lerp(.16, 1, day)); scene.fog.color.lerp(_ec, R * .7);
@@ -3263,9 +3396,9 @@ function updateEnv(dt) {
   sd.position.copy(sunDir).multiplyScalar(900); sd.lookAt(sp); sd.material.opacity = .9 * sstep(-.08, .05, el) * (1 - R);
   moonDisc.position.copy(moonDir).multiplyScalar(900); moonDisc.lookAt(sp); moonDisc.material.opacity = .95 * sstep(.05, -.1, el) * (1 - R);
   starPts.material.opacity = sstep(.12, -.2, el) * (1 - R); starPts.visible = starPts.material.opacity > .01;
-  cityMesh.material.emissiveIntensity = night * 1.05;
+  cityMesh.material.emissiveIntensity = night * 1.35;
   if (LAMPMAT) LAMPMAT.emissive.setRGB(lerp(.2, 1, night), lerp(.16, .85, night), lerp(.06, .55, night));
-  if (POOL) { POOL.material.opacity = night * (.55 + R * .3); POOL.visible = night > .02; }
+  if (POOL) { POOL.material.opacity = night * (.8 + R * .3); POOL.visible = night > .02; }
   BEAMMAT.opacity = night * .5; GLOWPTS.opacity = night * .95;
   if (GROUND_M) { GROUND_M.color.setScalar(lerp(1, .68, R)); if (GROUND_M.isMeshStandardMaterial) { GROUND_M.roughness = lerp(.92, .2, R); GROUND_M.envMapIntensity = lerp(.55, 1.25, R); } }
   if (skidG && (performance.now() - skidLast > 160 || shopOpen || mapOpen)) skidSnd(0);
@@ -3293,7 +3426,7 @@ function updateEnvMap(dusk = 0, force = false) {
   const sunUp = sunDir.y > -.05, dir = sunUp ? sunDir : moonDir;
   envSun.position.copy(dir).multiplyScalar(36); envSun.lookAt(0, 0, 0); envSun.scale.setScalar(sunUp ? 1 : .6);
   envSun.material.color.copy(sun.color).multiplyScalar((sunUp ? 9 : 2.5) * Math.max(.05, sun.intensity / 1.7) * (1 - E.rain * .8));
-  envBldM.color.setScalar(lerp(.05, .62, E.day) * (1 - E.rain * .35)); envWinM.color.setScalar(E.night * 1.3);
+  envBldM.color.setScalar(lerp(.05, .62, E.day) * (1 - E.rain * .35)); envWinM.color.setScalar(E.night * .45);
   envGround.material.color.setRGB(.17, .17, .19).multiplyScalar(lerp(.12, 1, E.day));
   const rt = pmrem.fromScene(envScene, .02, .1, 120);
   if (envRT) envRT.dispose(); envRT = rt; scene.environment = rt.texture;
@@ -3593,7 +3726,8 @@ function updateCar(c, dt, thr, steer, hb) {
     if (n) {
       c.x += p.x - ox; c.z += p.z - oz;
       const vn = c.vx * n.nx + c.vz * n.nz;
-      if (vn < 0) { c.vx -= 1.3 * vn * n.nx; c.vz -= 1.3 * vn * n.nz; c.vx *= .8; c.vz *= .8; if (c === player.car && -vn > 6) { sfx.crash(); shake = Math.min(1, -vn / 25); puff(p.x - n.nx, .8, p.z - n.nz, 5, 0xbbbbbb, 2); } if (T.bike && c === player.car && -vn > 8) bikeFall(c, -vn); if (-vn > 10 && (c === player.car || c.owned)) damageCar(c, (-vn - 9) * (T.bike ? .8 : 2.2 / c.T.mass)); }
+      if (vn < 0) { c.vx -= 1.3 * vn * n.nx; c.vz -= 1.3 * vn * n.nz; c.vx *= .8; c.vz *= .8; if (c === player.car && -vn > 6) { sfx.crash(); shake = Math.min(1, -vn / 25); puff(p.x - n.nx, .8, p.z - n.nz, 5, 0xbbbbbb, 2); puff(p.x - n.nx * .9, .5, p.z - n.nz * .9, 7, 0xffb040, 5, .3); }
+      else if (c === player.car && c.speed > 7 && Math.random() < .5) puff(p.x - n.nx * .9, .45, p.z - n.nz * .9, 2, 0xffc060, 3, .2); if (T.bike && c === player.car && -vn > 8) bikeFall(c, -vn); if (-vn > 10 && (c === player.car || c.owned)) damageCar(c, (-vn - 9) * (T.bike ? .8 : 2.2 / c.T.mass)); }
     }
   }
   c.speed = Math.hypot(c.vx, c.vz);
@@ -3603,7 +3737,7 @@ function updateCar(c, dt, thr, steer, hb) {
 function aheadBlocked(c, range) {
   const fx = Math.sin(c.a), fz = Math.cos(c.a);
   const chk = (x, z, w) => { const rx = x - c.x, rz = z - c.z, al = rx * fx + rz * fz; return al > 0 && al < range && Math.abs(rx * -fz + rz * fx) < w; };
-  for (const o of cars) if (o !== c && o.y < 2 && chk(o.x, o.z, o.T.tank ? 2.6 : 1.9)) return true;
+  for (const o of cars) if (o !== c && o.y < 2 && chk(o.x, o.z, o.T.tank ? 2.6 : 1.9)) return o;
   if (!player.car && chk(player.x, player.z, 1.4)) return true;
   for (const p of peds) if (p.state !== 'walk' && chk(p.x, p.z, 1.4)) return true;
   return false;
@@ -3623,7 +3757,15 @@ function aiDrive(c, dt) {
   const desired = Math.atan2(tx - c.x, tz - c.z), diff = angDiff(desired, c.a);
   let steer = clamp(-diff * 2.4, -1, 1);
   let tgt = base * (Math.abs(diff) > .45 ? .5 : 1);
-  if (ai.ignoreT <= 0 && aheadBlocked(c, 6 + Math.max(0, c.fwd) * .9)) { tgt = 0; ai.blockedT += dt; if (ai.blockedT > 4) { ai.ignoreT = 1.5; ai.blockedT = 0; } } else ai.blockedT = 0;
+  // 신호등: 빨간불이면 정지선에서 멈춤 (노란불은 멈출 수 있을 때만)
+  ai.sigWait = false;
+  if (ai.panic <= 0) {
+    const dist = (ic(ai.nx) - c.x) * DX[ai.dir] + (ic(ai.nz) - c.z) * DZ[ai.dir], stopD = ROAD / 2 + 1.2 + c.T.len / 2, v = Math.max(0, c.fwd);
+    if (dist > stopD - .6 && dist < stopD + 2 + v * v / 18) { const sg = sigState(ai.nx, ai.nz, ai.dir % 2); if (sg === 'r' || (sg === 'y' && dist > stopD + v * .9)) { tgt = 0; ai.sigWait = true; } }
+  }
+  const blk = ai.ignoreT <= 0 && aheadBlocked(c, 6 + Math.max(0, c.fwd) * .9);
+  ai.queued = !!(blk && blk.ai && (blk.ai.sigWait || blk.ai.queued));
+  if (blk) { tgt = 0; if (!ai.queued) ai.blockedT += dt; if (ai.blockedT > 4) { ai.ignoreT = 1.5; ai.blockedT = 0; } } else ai.blockedT = 0;
   ai.ignoreT -= dt;
   let thr = c.fwd < tgt - .5 ? 1 : c.fwd > tgt + 1.5 ? -1 : 0;
   if (tgt === 0) { thr = c.fwd > .8 ? -1 : 0; if (c.fwd <= .8) { c.vx *= .9; c.vz *= .9; } }
@@ -3813,7 +3955,7 @@ function update(dt) {
     if (c.T.air) { if (c.driver === 'army' && !c.dead) jetAI(c, dt); else updateJet(c, dt, { thrAbs: c.air ? .6 : 0, desYaw: c.a, desP: c.air ? (c.driver ? .1 : -.3) : 0, brake: !c.air }); continue; }
     if (c.driver === 'npc' && c.ai) aiDrive(c, dt); else if ((c.driver === 'police' || c.driver === 'army') && !c.dead) { policeDrive(c, dt); if (c.army && c.T.tank) tankAI(c, dt); } else updateCar(c, dt, 0, 0, true);
   }
-  updateShells(dt); updateGrenades(dt); updateMilx(dt);
+  updateShells(dt); updateGrenades(dt); updateMilx(dt); updateStreet(dt); updateCasings(dt);
   updateBase(dt);
   // 손상된 차: 연기 → 불 → 폭발
   for (const c of [...cars]) {
@@ -4084,7 +4226,7 @@ $('start').addEventListener('click', () => {
   toast(IS_TOUCH ? '미니맵을 누르면 큰 지도 · 목적지 설정' : 'M 지도 · R 라디오', '#d9a8ff');
 });
 requestAnimationFrame(loop);
-window.__g = { DEFS, SAMS, damageDef, destroyDef, restoreDef, LOCK, updateLock, FLARES, dropFlares, fireMissile, aiMissile, spawnArmyHeli, armyHeliAI, startMobil, artillery, ART, get mobil() { return mobil; }, get defKills() { return defKills; }, get fiveT() { return fiveT; }, set fiveT(v) { fiveT = v; }, SMK, GLW, DEB, SCR, explosionFx, tgtPos, playerMissile, pressMiss: () => { missPressed = true; }, pressFlare: () => { flarePressed = true; }, pitchFavor, get favorsDone() { return favorsDone; }, updateFavor, talkTo, talkTarget, get favor() { return favor; }, startFavor, endFavor, STALLS, SAYING, say, scare, spawnChat, dressKind, pedKind, kindOutfit, updateNPCs, npcState, GUARDS, AA, TOWERS, ARMORY, setScoped: v => { scoped = v; }, GREN, get scopeShown() { return scopeShown; }, updateEnvMap, CARSPEC, THUMBS, carThumb, skidM, GLOWPTS, GROUND_M, cityMesh, makeCarMesh, dressView, applyOutfit, SNACKS, CLOTH, renderShop, get clock() { return clock; }, pModel, updateHeli, heliAI, spawnPoliceHeli, roofAt, bailChute, bikeFall, get touchDown() { return touchDown; }, ENV, setTime: h => { ENV.tod = h / 24; }, setRain: v => { ENV.rain = ENV.rainTo = v; ENV.lock = true; }, updateEnv, openMap, closeMap, get mapOpen() { return mapOpen; }, get waypoint() { return waypoint; }, setWaypoint: (x, z) => { waypoint = x == null ? null : { x, z }; gps = null; gpsT = 0; }, get gps() { return gps; }, gpsRoute, gpsNext, updateGPS, radio, radioNext, STATIONS, saveGame, readSave, applySave, cityMesh, rainMesh, get POOL() { return POOL; }, BEAMMAT, player, get cars() { return cars; }, get peds() { return peds; }, get pickups() { return pickups; }, get mission() { return mission; }, get offers() { return offers; }, K, touch, starter, enterOrExit, cam, renderer, scene, camera, blocks, update, updateCamera, updateHUD, solidAt, knock, makePed, SHOPS, DISPLAY, DEALER, CT, WEAPONS, openShop, closeShop, buy, selectWeapon, cycleWeapon, fire, castRay, damageCar, explode, get shopOpen() { return shopOpen; }, crime, clearWanted, spawnPolice, busted, makeCop, clearLine, BASE, BASEB, SLOTS, spawnArmyTank, spawnArmyJet, launch, blast, updateJet, get shells() { return shells; }, makeCar, setFire: v => { fireHeld = v; }, get started() { return started; }, press: k => { if (k === 'f') fPressed = true; if (k === 'punch') punchPressed = true; if (k === 'jump') jumpPressed = true; } };
+window.__g = { sigState, SIGLIGHTS, STREET, CAS, HOLES, wallNormal, aiDrive, get ECHO() { return ECHO; }, DEFS, SAMS, damageDef, destroyDef, restoreDef, LOCK, updateLock, FLARES, dropFlares, fireMissile, aiMissile, spawnArmyHeli, armyHeliAI, startMobil, artillery, ART, get mobil() { return mobil; }, get defKills() { return defKills; }, get fiveT() { return fiveT; }, set fiveT(v) { fiveT = v; }, SMK, GLW, DEB, SCR, explosionFx, tgtPos, playerMissile, pressMiss: () => { missPressed = true; }, pressFlare: () => { flarePressed = true; }, pitchFavor, get favorsDone() { return favorsDone; }, updateFavor, talkTo, talkTarget, get favor() { return favor; }, startFavor, endFavor, STALLS, SAYING, say, scare, spawnChat, dressKind, pedKind, kindOutfit, updateNPCs, npcState, GUARDS, AA, TOWERS, ARMORY, setScoped: v => { scoped = v; }, GREN, get scopeShown() { return scopeShown; }, updateEnvMap, CARSPEC, THUMBS, carThumb, skidM, GLOWPTS, GROUND_M, cityMesh, makeCarMesh, dressView, applyOutfit, SNACKS, CLOTH, renderShop, get clock() { return clock; }, pModel, updateHeli, heliAI, spawnPoliceHeli, roofAt, bailChute, bikeFall, get touchDown() { return touchDown; }, ENV, setTime: h => { ENV.tod = h / 24; }, setRain: v => { ENV.rain = ENV.rainTo = v; ENV.lock = true; }, updateEnv, openMap, closeMap, get mapOpen() { return mapOpen; }, get waypoint() { return waypoint; }, setWaypoint: (x, z) => { waypoint = x == null ? null : { x, z }; gps = null; gpsT = 0; }, get gps() { return gps; }, gpsRoute, gpsNext, updateGPS, radio, radioNext, STATIONS, saveGame, readSave, applySave, cityMesh, rainMesh, get POOL() { return POOL; }, BEAMMAT, player, get cars() { return cars; }, get peds() { return peds; }, get pickups() { return pickups; }, get mission() { return mission; }, get offers() { return offers; }, K, touch, starter, enterOrExit, cam, renderer, scene, camera, blocks, update, updateCamera, updateHUD, solidAt, knock, makePed, SHOPS, DISPLAY, DEALER, CT, WEAPONS, openShop, closeShop, buy, selectWeapon, cycleWeapon, fire, castRay, damageCar, explode, get shopOpen() { return shopOpen; }, crime, clearWanted, spawnPolice, busted, makeCop, clearLine, BASE, BASEB, SLOTS, spawnArmyTank, spawnArmyJet, launch, blast, updateJet, get shells() { return shells; }, makeCar, setFire: v => { fireHeld = v; }, get started() { return started; }, press: k => { if (k === 'f') fPressed = true; if (k === 'punch') punchPressed = true; if (k === 'jump') jumpPressed = true; } };
 </script>
 </body>
 </html>
