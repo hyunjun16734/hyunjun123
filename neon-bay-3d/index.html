@@ -2113,7 +2113,7 @@ function updateCarrier(dt) {
     carrSpawn(S);
   }
 }
-function groundAt(x, z) { return Math.max(baseGround(x, z), deckAt(x, z)); }
+function groundAt(x, z) { const d = deckAt(x, z), b = baseGround(x, z); return d ? Math.max(b, d) : b; }
 function mmCarrier(g, ox, oy, s) {
   if (!CARR.deck) return;
   g.fillStyle = '#7d858c'; g.beginPath(); CARR.deck.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo'](ox + (CARR.x + x) * s, oy + (CARR.z + z) * s)); g.closePath(); g.fill();
