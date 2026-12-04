@@ -736,25 +736,25 @@ function randomOutfit() {
 const CT = {
   sedan: { name: '세단', max: 36, acc: 9, brake: 22, turn: 1.9, len: 4.4, wid: 1.86, h: .62, cab: [1.6, .56, 2.1, -.2], mass: 1, hp: 100 },
   taxi: { name: '택시', max: 37, acc: 9.5, brake: 22, turn: 1.9, len: 4.4, wid: 1.86, h: .62, cab: [1.6, .56, 2.1, -.2], mass: 1, hp: 100 },
-  sport: { name: '스포츠카', max: 58, acc: 15, brake: 30, turn: 2.15, len: 4.3, wid: 1.95, h: .5, cab: [1.6, .44, 1.7, -.35], mass: .9, hp: 90, price: 2000, desc: '가볍고 경쾌한 입문용 스포츠카' },
-  muscle: { name: '머슬카', max: 47, acc: 12.5, brake: 24, turn: 1.85, len: 4.7, wid: 1.95, h: .62, cab: [1.6, .5, 1.8, -.4], mass: 1.2, hp: 130, price: 2500, desc: '튼튼하고 묵직한 힘' },
+  sport: { name: '스포츠카', max: 58, acc: 15, brake: 30, turn: 2.15, len: 4.3, wid: 1.95, h: .5, cab: [1.6, .44, 1.7, -.35], mass: .9, hp: 120, price: 2000, desc: '가볍고 경쾌한 입문용 스포츠카' },
+  muscle: { name: '머슬카', max: 47, acc: 12.5, brake: 24, turn: 1.85, len: 4.7, wid: 1.95, h: .62, cab: [1.6, .5, 1.8, -.4], mass: 1.2, hp: 165, price: 2500, desc: '튼튼하고 묵직한 힘' },
   police: { name: '경찰차', max: 52, acc: 15, brake: 30, turn: 2.15, len: 4.6, wid: 1.9, h: .62, cab: [1.6, .56, 2.1, -.2], mass: 1.35, hp: 170 },
   tank: { name: '전차', max: 17, acc: 7, brake: 16, turn: 1.0, len: 7.2, wid: 3.5, h: 1, mass: 9, hp: 2400, tank: true, mil: true },
   jet: { name: '전투기', max: 95, acc: 14, brake: 25, turn: .95, len: 14, wid: 3, h: 1, mass: 6, hp: 500, air: true, mil: true, lift: 36, stall: 33, land: 72, span: 11 },
   boat: { name: '보트', max: 30, acc: 8.5, brake: 9, turn: 1.3, len: 5.3, wid: 2.2, h: .6, mass: 1.4, hp: 160, boat: true },
   van: { name: '밴', max: 29, acc: 6.5, brake: 18, turn: 1.6, len: 5, wid: 2.05, h: .7, cab: [1.95, 1.25, 3.2, -.55], mass: 1.8, hp: 170 },
-  kestrel: { name: '케스트렐 GT', max: 62, acc: 16, brake: 32, turn: 2.2, len: 4.5, wid: 1.98, h: .5, mass: .95, hp: 100, price: 4500, design: 'gt', desc: '긴 보닛의 그랜드 투어러' },
-  spyder: { name: '노바 스파이더', max: 60, acc: 17.5, brake: 32, turn: 2.4, len: 4.1, wid: 1.9, h: .48, mass: .85, hp: 85, price: 5500, design: 'roadster', desc: '지붕 없는 오픈카 · 최고의 코너링' },
-  vortex: { name: '볼텍스 R', max: 70, acc: 19, brake: 34, turn: 2.25, len: 4.6, wid: 2.04, h: .42, mass: .95, hp: 95, price: 8000, design: 'wedge', desc: '쐐기형 슈퍼카 · 리어 윙' },
-  bike: { name: '스트라이더 600', max: 55, acc: 17, brake: 30, turn: 2.7, len: 2.1, wid: .8, h: .5, mass: .45, hp: 70, bike: 'street', price: 3200, desc: '가볍고 빠른 스트리트 바이크 · 차 사이로 쏙쏙' },
-  rbike: { name: '블레이드 RR', max: 74, acc: 22, brake: 34, turn: 2.6, len: 2.1, wid: .8, h: .5, mass: .45, hp: 75, bike: 'sport', price: 7500, desc: '레이싱 슈퍼바이크 · 순간 가속 최강' },
+  kestrel: { name: '케스트렐 GT', max: 62, acc: 16, brake: 32, turn: 2.2, len: 4.5, wid: 1.98, h: .5, mass: .95, hp: 130, price: 4500, design: 'gt', desc: '긴 보닛의 그랜드 투어러' },
+  spyder: { name: '노바 스파이더', max: 60, acc: 17.5, brake: 32, turn: 2.4, len: 4.1, wid: 1.9, h: .48, mass: .85, hp: 115, price: 5500, design: 'roadster', desc: '지붕 없는 오픈카 · 최고의 코너링' },
+  vortex: { name: '볼텍스 R', max: 70, acc: 19, brake: 34, turn: 2.25, len: 4.6, wid: 2.04, h: .42, mass: .95, hp: 125, price: 8000, design: 'wedge', desc: '쐐기형 슈퍼카 · 리어 윙' },
+  bike: { name: '스트라이더 600', max: 55, acc: 17, brake: 30, turn: 2.7, len: 2.1, wid: .8, h: .5, mass: .45, hp: 80, bike: 'street', price: 3200, desc: '가볍고 빠른 스트리트 바이크 · 차 사이로 쏙쏙' },
+  rbike: { name: '블레이드 RR', max: 74, acc: 22, brake: 34, turn: 2.6, len: 2.1, wid: .8, h: .5, mass: .45, hp: 85, bike: 'sport', price: 7500, desc: '레이싱 슈퍼바이크 · 순간 가속 최강' },
   heli: { name: '스카이호크', max: 42, acc: 10, brake: 20, turn: 1.3, len: 10.5, wid: 2.4, h: 1, mass: 2.5, hp: 260, air: true, heli: true, span: 3, price: 16000, desc: '도시 어디든 날아가는 헬리콥터 · 옥상 착륙 가능' },
   pheli: { name: '경찰 헬기', max: 44, acc: 10, brake: 20, turn: 1.4, len: 10.5, wid: 2.4, h: 1, mass: 2.5, hp: 300, air: true, heli: true, span: 3 },
   jeep: { name: '레인저 4x4 군용 지프', max: 41, acc: 13, brake: 26, turn: 1.95, len: 4.3, wid: 2, h: .8, mass: 1.7, hp: 300, mil: true, milv: true, top: 2.1 },
   truck: { name: '뮬 군용 트럭', max: 28, acc: 6.5, brake: 16, turn: 1.4, len: 7.4, wid: 2.5, h: 1, mass: 4, hp: 600, mil: true, milv: true, top: 3.2 },
   apc: { name: '그리즐리 8x8 장갑차', max: 31, acc: 8.5, brake: 18, turn: 1.35, len: 7, wid: 2.9, h: 1, mass: 6, hp: 1500, tank: true, wheeled: true, mil: true, milv: true, top: 2.9 },
   mheli: { name: '바이퍼 공격헬기', max: 48, acc: 11, brake: 20, turn: 1.4, len: 11, wid: 2.4, h: 1, mass: 3, hp: 420, air: true, heli: true, span: 3.6, mil: true, gun: true },
-  zephyr: { name: '제피라 X', max: 82, acc: 23, brake: 38, turn: 2.3, len: 4.8, wid: 2.08, h: .4, mass: 1, hp: 110, price: 14000, design: 'hyper', desc: '하이퍼카 · 네온 언더글로우' },
+  zephyr: { name: '제피라 X', max: 82, acc: 23, brake: 38, turn: 2.3, len: 4.8, wid: 2.08, h: .4, mass: 1, hp: 140, price: 14000, design: 'hyper', desc: '하이퍼카 · 네온 언더글로우' },
 };
 // ================= 차량 모델: 단면을 이어 붙인(loft) 곡면 차체 + 반사 재질 =================
 const HQ = !IS_TOUCH;
@@ -2492,7 +2492,7 @@ function updateBubbles(dt) {
 
 // 플레이어
 const player = { x: HOSPITAL.x, z: HOSPITAL.z, y: 0, vy: 0, vx: 0, vz: 0, a: Math.PI, car: null, money: 1500, hp: 100, armor: 0, ph: 0, punchT: 0, down: 0, mode: 'idle', weapons: ['fist'], ammo: {}, garage: [], cur: 'fist', cool: 0, recoil: 0, heat: 0, stars: 0, lastSeen: -99, arrestT: 0 };
-function hurt(n) { const P = player; if (P.armor > 0) { const a = Math.min(P.armor, n * .7); P.armor -= a; n -= a; } P.hp -= n; }
+function hurt(n) { const P = player; P.lastHurt = clock; if (P.armor > 0) { const a = Math.min(P.armor, n * .7); P.armor -= a; n -= a; } P.hp -= n; }
 const P_OUTFIT0 = { skin: '#e8b58e', hair: '#1a120d', hairStyle: 'short', shirt: '#17c3d6', pants: '#283246', shoes: '#ffffff', cap: '#ff4fb8' };
 const pModel = makeHuman({ ...P_OUTFIT0, sleeve: P_OUTFIT0.shirt, eyes: true });
 scene.add(pModel.root);
@@ -2730,7 +2730,7 @@ function fire() {
     const h = castRay(rayO, d, tmin, W.range), hp = rayO.clone().addScaledVector(d, h.t);
     if (k < 3) tracer(muz, hp);
     if (h.kind === 'ped') { const p = h.ped; if (p.state !== 'down') crime(p.soldier ? 4 : p.cop ? 3 : 2, p.cop ? .6 : .4); knock(p, d.x * 5, d.z * 5); if (p.cop) p.timer = 10; p.timer = Math.max(p.timer, 7); puff(hp.x, hp.y, hp.z, 2, 0xffffff, 1, .25); hitAny = true; }
-    else if (h.kind === 'car') { if (h.car.police) crime(3, .08); damageCar(h.car, W.dmg * .5, true); puff(hp.x, hp.y, hp.z, 2, 0xffd36b, 2.5, .2); hitAny = true; }
+    else if (h.kind === 'car') { if (h.car.police) crime(3, .08); damageCar(h.car, W.dmg * (h.car.T.tank ? .06 : .5), true); if (h.car.T.tank && !h.car.dead && Math.random() < .3) glow(hp.x, hp.y, hp.z, .5, .06, 0xffe0a0); puff(hp.x, hp.y, hp.z, 2, 0xffd36b, 2.5, .2); hitAny = true; }
     else if (h.kind === 'aa') { damageDef(h.def, W.dmg * .25, true); hitAny = true; }
     else if (h.kind !== 'none') { puff(hp.x, hp.y, hp.z, 2, h.kind === 'ground' ? 0x8a8a8a : 0xbdb6aa, 1.2, .5); const n = h.kind === 'ground' ? new V3(0, 1, 0) : wallNormal(hp); if (n) { bulletHole(hp, n); if (h.kind === 'wall' && Math.random() < .5) glow(hp.x + n.x * .05, hp.y, hp.z + n.z * .05, .45, .06, 0xffd080); } }
   }
@@ -2821,7 +2821,7 @@ function launch(from, dir, speed, o) {
 function updateShells(dt) {
   for (const s of [...shells]) {
     const near = s.homing && steerShell(s, dt);
-    if (near) { const tg = s.target; if (tg && tg.isDef) damageDef(tg, s.power * .7, s.byPlayer); else if (tg && tg !== 'P' && !tg.isFlare) damageCar(tg, s.power * (tg.T.air ? 2.5 : .9), s.byPlayer); else if (tg === 'P' && player.car) damageCar(player.car, s.power * (player.car.T.air ? 2.5 : .9), false); blast(s.p.x, Math.max(.3, s.p.y), s.p.z, s.R, s.power, s.byPlayer, s.src); scene.remove(s.m); shells.splice(shells.indexOf(s), 1); continue; }
+    if (near) { const tg = s.target; if (tg && tg.isDef) damageDef(tg, s.power * .7, s.byPlayer); else if (tg && tg !== 'P' && !tg.isFlare) damageCar(tg, s.power * (tg.T.air ? 2.5 : .9), s.byPlayer); else if (tg === 'P' && player.car) damageCar(player.car, s.power * (player.car.T.air ? 2.5 : player.car.T.tank ? .9 : .6), false); blast(s.p.x, Math.max(.3, s.p.y), s.p.z, s.R, s.power, s.byPlayer, s.src); scene.remove(s.m); shells.splice(shells.indexOf(s), 1); continue; }
     if (s.homing) s.m.lookAt(s.p.clone().add(s.d));
     const step = s.speed * dt, h = castRay(s.p, s.d, 0, step, s.src);
     let done = h.kind !== 'none';
@@ -2894,7 +2894,7 @@ function jetCannon(c, aimDir, byPlayer, target) {
     const P = player, sp = P.car ? P.car.speed : Math.hypot(P.vx, P.vz), hit = Math.random() < clamp(.2 - sp * .006, .05, .2);
     const tx = target.x + (hit ? 0 : rand(-6, 6)), tz = target.z + (hit ? 0 : rand(-6, 6)); const end = new V3(tx, hit ? (target.y || 0) + 1 : 0, tz);
     tracer(muz, end); if (!hit) puff(tx, .2, tz, 1, 0xaaaaaa, 1.2, .4);
-    if (hit) { if (P.car) damageCar(P.car, 14); else { hurt(rand(4, 7)); P.hurtT = .3; } }
+    if (hit) { if (P.car) damageCar(P.car, 9); else { hurt(rand(4, 7)); P.hurtT = .3; } }
   }
 }
 
@@ -2978,7 +2978,7 @@ function heliAI(c, dt) {
       const sp = P.car ? P.car.speed : Math.hypot(P.vx, P.vz), hit = Math.random() < clamp(.42 - dist / 260 - sp * .02, .08, .42);
       const from = new V3(c.x - Math.cos(c.a) * 1.4, c.y + 1.2, c.z + Math.sin(c.a) * 1.4), tx = tgt.x + (hit ? 0 : rand(-2, 2)), tz = tgt.z + (hit ? 0 : rand(-2, 2));
       tracer(from, new V3(tx, hit ? ty + 1.1 : .2, tz)); noise(.08, clamp(.3 - dist / 300, .05, .25), 1700);
-      if (hit) { if (P.car) { damageCar(P.car, 7); hurt(1); } else { hurt(rand(3, 5) + (P.stars - 3)); P.hurtT = .35; shake = Math.max(shake, .15); } }
+      if (hit) { if (P.car) { damageCar(P.car, 4.5); hurt(1); } else { hurt(rand(3, 5) + (P.stars - 3)); P.hurtT = .35; shake = Math.max(shake, .15); } }
     }
   }
   updateHeli(c, dt, { fwd, lift, desYaw, power: true });
@@ -3161,7 +3161,7 @@ function copShoot(p, d) {
   const fl = new THREE.Mesh(flashG, flashM); fl.position.copy(muz); fl.scale.setScalar(1.2); scene.add(fl); fx.push({ o: fl, life: .045 });
   const v = clamp(.32 - d / 120, .05, .3); noise(.08, v, p.soldier ? 1500 : 1900);
   if (hit) {
-    if (P.car) { damageCar(P.car, 5); hurt(1.5); } else { hurt(rand(3, 5) + (P.stars - 2) * 1.2); P.hurtT = .35; shake = Math.max(shake, .15); }
+    if (P.car) { damageCar(P.car, 3.2); hurt(1.2); } else { hurt(rand(3, 5) + (P.stars - 2) * 1.2); P.hurtT = .35; shake = Math.max(shake, .15); }
   }
 }
 let heliT = 4, policeT = 1, arrestNear = false, losT = 0, sirenO = null, sirenG = null;
@@ -3643,7 +3643,7 @@ function updateWanted(dt) {
   if (!mobil && P.stars >= 4 && (fiveT > 40 || defKills > 0)) startMobil();
   if (mobil) { artT -= dt; if (artT <= 0) { artT = rand(16, 22); if (P.down <= 0) artillery(); } }
   if (P.stars >= 5 || mobil) { ahT = (ahT || 0) - dt; if (ahT <= 0) { ahT = 9; if (cars.filter(c => c.army && c.T.heli && !c.dead && !c.leave).length < (mobil ? 2 : 1)) spawnArmyHeli(); } }
-  if (P.stars >= 5 || mobil) { armyT -= dt; if (armyT <= 0) { armyT = mobil ? 3.5 : 5; if (cars.filter(c => c.army && c.T.tank && !c.dead && c.driver === 'army').length < (mobil ? 4 : 2)) { const nt = Math.random() < .45 ? 'apc' : 'tank'; if (spawnArmyTank(nt) && !cars.some(c => c.army && c.T.tank && c !== cars[cars.length - 1])) toast('군대가 출동했어요! ' + CT[nt].name + ' 접근 중', '#9fd36b'); } if (cars.filter(c => c.army && c.T.air && !c.T.heli && !c.dead && !c.leave).length < (mobil ? 2 : 1)) spawnArmyJet(); } }
+  if (P.stars >= 5 || mobil) { armyT -= dt; if (armyT <= 0) { armyT = mobil ? 3.5 : 5; if (cars.filter(c => c.army && c.T.tank && !c.dead && c.driver === 'army').length < (mobil ? 4 : 2)) { const nt = Math.random() < .45 ? 'apc' : 'tank'; if (spawnArmyTank(nt) && !cars.some(c => c.army && c.T.tank && c !== cars[cars.length - 1])) toast('군대가 출동했어요! ' + CT[nt].name + ' 접근 중', '#9fd36b'); } if (mobil && cars.filter(c => c.army && c.T.air && !c.T.heli && !c.dead && !c.leave).length < 2) spawnArmyJet(); } } // 밸런스: 전투기는 총동원령 때만
   if (P.stars >= 4) { truckT -= dt; if (truckT <= 0) { truckT = mobil ? 8 : 14; if (cars.filter(c => c.army && c.type === 'truck' && c.driver === 'army' && !c.dead).length < (mobil ? 2 : 1) && peds.filter(q => q.soldier && !q.post && q.state === 'chase').length < (mobil ? 10 : 6) && spawnArmyTank('truck')) toast('군용 트럭이 병력을 싣고 오고 있어요!', '#9fd36b'); } }
   if (P.stars >= 3) { heliT -= dt; if (heliT <= 0) { heliT = 6; if (!cars.some(c => c.T.heli && c.police && !c.dead && !c.leave && c.driver === 'police')) spawnPoliceHeli(); } }
   // 목격 여부
@@ -4232,11 +4232,11 @@ function startMission(o) {
   clearOffers();
   if (o.kind === 'deliver') {
     const p = randomRoadNear(player.x, player.z, 260, 480), d = d2(p.x, p.z, player.x, player.z);
-    mission = { kind: 'deliver', col: '#ffd23f', pts: [p], idx: 0, time: d / 13 + 22, reward: Math.round(d / 2 / 10) * 10 + 150, label: '📦 소포를 목적지까지 배달하세요' };
+    mission = { kind: 'deliver', col: '#ffd23f', pts: [p], idx: 0, time: d / 13 + 22, reward: Math.round(d * .9 / 10) * 10 + 200, label: '📦 소포를 목적지까지 배달하세요' };
   } else {
     const pts = []; let px = player.x, pz = player.z, tot = 0;
     for (let k = 0; k < 6; k++) { const p = randomRoadNear(px, pz, 110, 190); tot += d2(p.x, p.z, px, pz); pts.push(p); px = p.x; pz = p.z; }
-    mission = { kind: 'race', col: '#55e6ff', pts, idx: 0, time: tot / 17 + 10, reward: 900, label: '🏁 체크포인트를 모두 통과하세요' };
+    mission = { kind: 'race', col: '#55e6ff', pts, idx: 0, time: tot / 17 + 10, reward: Math.round((tot * .55 + 400) / 10) * 10, label: '🏁 체크포인트를 모두 통과하세요' };
   }
   setMissionBeam(); beep(660, .15); toast(mission.label, mission.col);
 }
@@ -4570,7 +4570,7 @@ function update(dt) {
     const npc = cars.filter(c => c.driver === 'npc' && !c.police).length;
     if (npc < (IS_TOUCH ? 14 : 22)) laneSpawn(55, 190);
     if (peds.filter(q => !q.post && !q.keep).length < (IS_TOUCH ? 14 : 24)) spawnPed(25, 85);
-    if (pickups.length < 18) { const p = randomRoadNear(P.x, P.z, 30, 220); dropCash(p.x, p.z, irand(2, 15) * 10, Math.random() < .15 ? 'health' : 'cash'); }
+    if (pickups.length < 8 && Math.random() < .08) { const p = randomRoadNear(P.x, P.z, 30, 220); dropCash(p.x, p.z, irand(1, 6) * 10, Math.random() < .25 ? 'health' : 'cash'); } // 밸런스: 돈다발은 가끔 · 소액
     for (const c of [...cars]) if (c !== P.car && !(c.owned && !c.dead) && !c.keep && !c.base && !(c.T.air && c.army && !c.leave) && !(c.T.heli && c.police && !c.leave && !c.dead) && d2(c.x, c.z, P.x, P.z) > (c.leave ? 500 : 240) && !visible(c.x, c.y + 1, c.z)) removeCar(c);
     for (const p of [...peds]) if (!p.post && !p.keep && d2(p.x, p.z, P.x, P.z) > (p.cop && p.state === 'chase' ? 160 : 110) && !visible(p.x, 1, p.z)) removePed(p);
     for (const p of [...pickups]) if (d2(p.x, p.z, P.x, P.z) > 300) { scene.remove(p.m); pickups.splice(pickups.indexOf(p), 1); }
@@ -4659,9 +4659,9 @@ function update(dt) {
     if (Math.abs(rx * fx + rz * fz) > c.T.len / 2 + .35 || Math.abs(rx * -fz + rz * fx) > c.T.wid / 2 + .35) continue;
     if (c.speed > 5) { P.down = 2.2; P.vx = c.vx * .8; P.vz = c.vz * .8; hurt(c.speed * 1.6); sfx.hit(); shake = .8; }
   }
-  if (P.hp < 100 && P.down <= 0) P.hp = Math.min(100, P.hp + dt * 1.5);
+  if (P.hp < 60 && P.down <= 0 && clock - (P.lastHurt || -99) > 5) P.hp = Math.min(60, P.hp + dt * 2); // 밸런스: 자연 회복은 60%까지 · 나머지는 음식·의료품
   if (P.hp <= 0) {
-    P.hp = 100; const loss = Math.min(P.money, 100); P.money -= loss; if (P.car) { P.car.driver = null; P.car = null; }
+    P.hp = 100; const loss = Math.min(P.money, clamp(Math.round(P.money * .05 / 10) * 10, 100, 1500)); P.money -= loss; if (P.car) { P.car.driver = null; P.car = null; }
     clearWanted(); removePolice();
     P.x = HOSPITAL.x; P.z = HOSPITAL.z; P.down = 0; P.y = 0; P.chute = null; P.armor = 0; pModel.root.visible = true; bigMsg('쓰러졌습니다', '병원비 -$' + loss, '#ff4f6d'); sfx.fail();
     if (mission) endMission(false, ''); if (favor) endFavor(false, '쓰러져서 의뢰를 못 끝냈어요');
@@ -4813,7 +4813,7 @@ function init() {
   buildStalls();
   for (let k = 0; k < 18; k++) spawnPed(8, 80);
   { const q = peds.filter(q => q.b && !q.keep && !q.favor && q.state === 'walk' && q.kind !== 'tough' && q.kind !== 'jogger').sort((a, b) => d2(a.x, a.z, player.x, player.z) - d2(b.x, b.z, player.x, player.z))[0]; if (q) { q.favor = true; setMark(q, 'ask'); } }
-  for (let k = 0; k < 14; k++) { const p = randomRoadNear(player.x, player.z, 15, 200); dropCash(p.x, p.z, irand(2, 15) * 10); }
+  for (let k = 0; k < 6; k++) { const p = randomRoadNear(player.x, player.z, 15, 200); dropCash(p.x, p.z, irand(1, 6) * 10); }
   buildShops();
   buildBase();
   buildSams();
