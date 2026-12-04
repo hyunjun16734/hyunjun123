@@ -30,6 +30,10 @@
   #mission small{display:block;color:var(--gold);font-size:17px;font-variant-numeric:tabular-nums}
   #compass{position:absolute;left:50%;top:calc(80px + env(safe-area-inset-top,0px));width:44px;height:44px;margin-left:-22px;display:none}
   #compass svg{width:100%;height:100%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+  #bubbles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .bub{position:absolute;left:0;top:0;display:none;transform-origin:50% 100%;background:rgba(255,255,255,.94);color:#14161c;font-size:13px;font-weight:700;padding:5px 10px 6px;border-radius:12px;white-space:normal;width:max-content;max-width:min(300px,62vw);box-shadow:0 2px 8px rgba(0,0,0,.35);line-height:1.3;text-align:center;word-break:keep-all}
+  .bub::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:rgba(255,255,255,.94)}
+  .bub b{display:block;font-size:10px;color:#7a3cff;letter-spacing:.02em}
   #hint{position:absolute;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--panel);padding:6px 14px;border-radius:9px;font-weight:700;display:none;white-space:nowrap}
   #speed{position:absolute;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));text-align:right;display:none}
   #speed b{font-size:52px;font-weight:900;font-variant-numeric:tabular-nums;text-shadow:0 3px 0 #000}
@@ -123,7 +127,7 @@
   }
   /* 상점 창은 완전 불투명이면 크롬 합성기가 창 밖 3D 화면까지 빼먹는 경우가 있어 97% 불투명으로 둠 */
   body.shopping #touch{visibility:hidden}
-  body.dressing #toasts,body.dressing #hint,body.dressing #mission,body.dressing #compass{visibility:hidden}
+  body.dressing #toasts,body.dressing #hint,body.dressing #bubbles,body.dressing #mission,body.dressing #compass{visibility:hidden}
   #shop .note{color:var(--muted);font-size:13px;padding:2px 10px 8px}
   .sect{font-size:12px;letter-spacing:.12em;color:var(--muted);padding:10px 10px 2px}
   #clock{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:calc(194px + env(safe-area-inset-top,0px));width:170px;text-align:center;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #000,0 0 6px rgba(0,0,0,.6)}
@@ -151,6 +155,8 @@
     #speed b{font-size:40px}
     #weap{bottom:calc(230px + env(safe-area-inset-bottom,0px))}
     #weap{max-width:58vw;padding:6px 10px}
+    #hint{left:max(16px,env(safe-area-inset-left,0px));transform:none;bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 210px);white-space:normal;font-size:13px;pointer-events:none}
+    .bub{font-size:12px;padding:4px 8px 5px}
     #weap b{font-size:14px}
     #weap span{font-size:22px}
     #wslots{gap:3px}
@@ -177,6 +183,7 @@
   <canvas id="mini" width="340" height="340"></canvas>
   <div id="clock"></div>
   <div id="radio"></div>
+  <div id="bubbles"></div>
   <div id="hint"></div>
   <div id="speed"><div id="carname"></div><b id="kmh">0</b><span>km/h</span><div id="carhp"><i id="chp"></i></div></div>
   <div id="big"><b id="bigT"></b><span id="bigS"></span></div>
@@ -690,6 +697,8 @@ function pose(h, mode, ph, amt = 1, extra = 0) {
     lsh = rsh = -2.75; lz = .32; rz = -.32; lel = rel = -.35; lhip = -.2; rhip = .05; lkn = .25; rkn = .1;
   } else if (mode === 'fall') {
     lsh = rsh = -.3; lz = 1.25; rz = -1.25; lel = rel = -.4; lhip = rhip = .25; lkn = rkn = .8;
+  } else if (mode === 'cower') {
+    hy = .6; lhip = rhip = -1.5; lkn = rkn = 2.3; tx = .55; lsh = rsh = -2.7; lz = .45; rz = -.45; lel = rel = -1.7;
   } else if (mode === 'down') {
     lsh = -2.6; rsh = -2.4; lz = .5; rz = -.6; lhip = -.2; rhip = .1; lkn = .5; rkn = .2;
   }
@@ -1229,27 +1238,380 @@ function laneSpawn(minD, maxD) {
 const PIN = 2.1, PL = BLOCK - 2 * PIN;
 function perim(b, t) { const x0 = b.x0 + PIN, z0 = b.z0 + PIN; t = ((t % (4 * PL)) + 4 * PL) % (4 * PL); if (t < PL) return [x0 + t, z0]; if (t < 2 * PL) return [x0 + PL, z0 + t - PL]; if (t < 3 * PL) return [x0 + PL - (t - 2 * PL), z0 + PL]; return [x0, z0 + PL - (t - 3 * PL)]; }
 function nearestT(b, x, z) { const x0 = b.x0 + PIN, z0 = b.z0 + PIN, px = clamp(x, x0, x0 + PL), pz = clamp(z, z0, z0 + PL); const dT = Math.abs(z - z0), dR = Math.abs(x - x0 - PL), dB = Math.abs(z - z0 - PL), dL = Math.abs(x - x0), m = Math.min(dT, dR, dB, dL); if (m === dT) return px - x0; if (m === dR) return PL + pz - z0; if (m === dB) return 2 * PL + x0 + PL - px; return 3 * PL + z0 + PL - pz; }
-function makePed(x, z, b) {
-  const h = makeHuman(randomOutfit()); scene.add(h.root);
+function makePed(x, z, b, o) {
+  const h = makeHuman(o || randomOutfit()); scene.add(h.root);
   const p = { h, x, z, a: 0, b, t: b ? nearestT(b, x, z) : 0, dir: Math.random() < .5 ? 1 : -1, sp: rand(1.1, 1.6), state: 'walk', timer: 0, vx: 0, vz: 0, ph: rand(0, 6) };
   peds.push(p); return p;
 }
-function removePed(p) { scene.remove(p.h.root); peds.splice(peds.indexOf(p), 1); }
+function removePed(p) { scene.remove(p.h.root); const i = peds.indexOf(p); if (i >= 0) peds.splice(i, 1); if (p.dog) { scene.remove(p.dog.g); SAYING.delete(p.dog); } if (p.mark) scene.remove(p.mark); if (p.caseM) scene.remove(p.caseM); SAYING.delete(p); if (p.partner && p.partner.partner === p) p.partner.partner = null; if (favor && favor.rec === p) favor.rec = null; }
 function spawnPed(minD, maxD) {
   const pi = Math.floor((player.x - ROAD) / CELL), pj = Math.floor((player.z - ROAD) / CELL);
   for (let t = 0; t < 15; t++) {
     const b = blockAt(pi + irand(-2, 2), pj + irand(-2, 2)); if (!b) continue;
     const tt = rand(0, 4 * PL), [x, z] = perim(b, tt), dd = d2(x, z, player.x, player.z);
     if (dd < minD || dd > maxD || (dd < 90 && visible(x, 1, z))) continue;
-    const p = makePed(x, z, b); p.t = tt; return p;
+    if (Math.random() < .1 && peds.filter(q => q.state === 'chat').length < 4) return spawnChat(b, tt);
+    const kind = pedKind(), p = makePed(x, z, b, kindOutfit(kind)); p.t = tt; dressKind(p, kind); return p;
   }
 }
 function knock(p, vx, vz) {
   if (p.state === 'down') { p.vx += vx * .3; p.vz += vz * .3; return; }
   p.state = 'down'; p.timer = 3.2; p.vx = vx; p.vz = vz; sfx.hit();
   if (Math.random() < .5) dropCash(p.x, p.z, irand(1, 8) * 5);
-  for (const q of peds) if (q !== p && q.state === 'walk' && d2(q.x, q.z, p.x, p.z) < 18) { q.state = 'flee'; q.timer = rand(3, 5); }
+  if (!p.soldier) say(p, pick(L_OUCH), 1.6, p.name || null);
+  scare(p.x, p.z, 18, 3, 5, L_SCREAM);
 }
+// ================= NPC: 성격·대화·말풍선·노점·부탁 =================
+const NAMES = ['민준', '서연', '지호', '하은', '도윤', '지우', '예준', '수아', '시우', '하린', '주원', '채원', '현우', '다은', '건우', '유나', '태윤', '소율', '준서', '나연', '은호', '세아', '우진', '가온'];
+const DOGNAMES = ['콩이', '보리', '두부', '초코', '밤이', '호두', '망고'];
+const L_OUCH = ['아야!', '으윽…', '뭐 하는 거예요!', '아파요!'];
+const L_SCREAM = ['꺄악!', '살려줘!', '도망쳐!', '으악!'];
+const L_GUN = ['총이다!', '꺄악!', '엎드려!', '살려줘!', '경찰 불러요!'];
+const L_BOOM = ['폭발이다!', '으악!', '도망쳐!'];
+const L_CAR = ['조심해요!!', '미쳤어?!', '으악, 깜짝이야!', '천천히 좀 다녀요!'];
+const L_FIGHT = ['너 오늘 임자 만났다!', '한판 붙자 이거야?', '가만 안 둬!'];
+const AMB = {
+  walker: ['배고프다…', '오늘 좀 덥네', '버스 놓쳤다…', '어디였더라…', '하암~', '주말엔 뭐 하지?', '월급날 언제 오냐…', '커피 마시고 싶다'],
+  phone: ['응, 지금 가는 중이야', '진짜? 대박', '여보세요? 잘 안 들려!', '나중에 다시 걸게', '아 그거? 내가 할게', '엄마, 저녁 먹고 들어갈게요'],
+  jogger: ['헉… 헉…', '조금만 더!', '오늘 5킬로 목표!', '후… 후…'],
+  dog: ['천천히 가자~', '거기 냄새 맡지 마!', '착하지~'],
+  tough: ['뭘 봐?', '비켜', '…'],
+  idler: ['음… 어디로 가야 하지', '저 건물 진짜 높다…', '여기가 맞나?']
+};
+const TALK = ['안녕하세요! 오늘 네온 베이 날씨 좋죠?', '이 동네 택시는 진짜 거칠게 운전해요. 조심하세요.', '편의점 간식 먹으면 기운이 나요. 체력도 회복되고요.', '동쪽 매립지에 군사 기지가 있대요. 경비가 엄청 삼엄하다던데…', '밤에 해안도로 드라이브하면 끝내줘요.', '미니맵을 누르면 큰 지도가 나와요. 목적지도 찍을 수 있어요.', '차 안에서 라디오 채널을 바꿔 보세요. 취향 맞는 게 있을 거예요.', '요즘 경찰 헬기가 자주 떠요. 무슨 일 있나?', '스트릿 부티크에 새 옷 들어왔대요!', '저 출근 늦었어요! 다음에 얘기해요!', '네온 모터스에 새 스포츠카 들어왔대요. 돈 모아야지…', '빛기둥 보이죠? 거기 가면 배달이나 레이스 일거리가 있어요.', '길거리 노점 핫바 먹어 봤어요? 진짜 맛있어요.', '공원에 가면 버스킹하는 사람 있어요. 노래 잘하더라고요.'];
+const TALK_NIGHT = ['밤엔 네온사인이 참 예뻐요.', '늦었네요, 조심히 들어가세요!', '이 시간엔 거리가 좀 무서워요…'];
+const TALK_RAIN = ['우산을 깜빡했어요…', '비 오는 날엔 길이 미끄러워요. 운전 조심하세요!'];
+const CHATS = [
+  ['어제 그 드라마 봤어?', '봤지! 마지막 장면 대박이던데', '다음 주까지 어떻게 기다려…'],
+  ['요즘 기름값 너무 올랐어', '그러니까. 자전거나 탈까 봐', '이 동네에선 자전거도 위험해'],
+  ['점심 뭐 먹을래?', '노점 핫바 어때?', '좋아, 내가 쏜다!'],
+  ['그 소문 들었어? 기지에서 전차를 훔친 사람이 있대', '설마… 그게 가능해?', '뉴스에도 나왔다니까!'],
+  ['주말에 해변 갈래?', '좋아! 날씨만 좋으면', '비 오면 영화 보자'],
+  ['새 차 뽑았다며?', '응, 근데 벌써 긁혔어…', '이 동네에서 차 지키기 힘들지'],
+  ['어젯밤에 총소리 들었어?', '응… 무서워서 잠을 못 잤어', '이사 가야 하나…']
+];
+const FOODS = [
+  { n: '핫바', p: 8, h: 30, cart: '#c8402a', um: ['#ffcc33', '#d8452b'] },
+  { n: '붕어빵', p: 5, h: 20, cart: '#7a4a24', um: ['#f6e7c8', '#b5651d'] },
+  { n: '레모네이드', p: 6, h: 25, cart: '#e8c62c', um: ['#fff6a0', '#41b85c'] },
+  { n: '닭꼬치', p: 9, h: 35, cart: '#2d5a8c', um: ['#ffffff', '#2d7fd6'] },
+  { n: '군고구마', p: 6, h: 25, cart: '#3a3a3a', um: ['#ff9a3c', '#5a3a22'] }
+];
+const SAYING = new Set();
+function say(e, text, dur = 2.8, name = null, y = 2.25) { e.say = { text, t: dur, name, y }; SAYING.add(e); }
+const MARKTEX = {};
+function markTex(ch, bg) {
+  if (MARKTEX[ch]) return MARKTEX[ch];
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = bg; g.beginPath(); g.arc(32, 32, 28, 0, 7); g.fill(); g.lineWidth = 4; g.strokeStyle = '#111'; g.stroke();
+  g.fillStyle = '#111'; g.font = 'bold 40px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 32, 34);
+  return MARKTEX[ch] = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false });
+}
+function setMark(p, kind) {
+  if (p.mark) { scene.remove(p.mark); p.mark = null; }
+  if (!kind) return;
+  const s = new THREE.Sprite(kind === 'ask' ? markTex('!', '#ffd23f') : markTex('★', '#5effb0')); s.scale.set(.55, .55, 1); scene.add(s); p.mark = s;
+}
+// 개
+const DG = { body: new THREE.BoxGeometry(.26, .24, .6), head: new THREE.BoxGeometry(.22, .2, .24), snout: new THREE.BoxGeometry(.12, .1, .14), leg: new THREE.BoxGeometry(.07, .26, .07), ear: new THREE.BoxGeometry(.06, .1, .05), tail: new THREE.BoxGeometry(.05, .05, .24), nose: new THREE.BoxGeometry(.05, .04, .03) };
+function makeDog(col) {
+  const g = new THREE.Group();
+  part(DG.body, col, g, 0, .45, 0); part(DG.head, col, g, 0, .62, .36); part(DG.snout, col, g, 0, .57, .51, false); part(DG.nose, '#111', g, 0, .6, .585, false);
+  part(DG.ear, col, g, .08, .75, .32, false); part(DG.ear, col, g, -.08, .75, .32, false);
+  const legs = [];
+  for (const [lx, lz] of [[.09, .22], [-.09, .22], [.09, -.22], [-.09, -.22]]) { const l = new THREE.Group(); l.position.set(lx, .34, lz); part(DG.leg, col, l, 0, -.13, 0, false); g.add(l); legs.push(l); }
+  const tail = new THREE.Group(); tail.position.set(0, .52, -.3); part(DG.tail, col, tail, 0, 0, -.12, false); tail.rotation.x = .6; g.add(tail);
+  scene.add(g);
+  return { g, legs, tail, x: 0, z: 0, a: 0, ph: 0, name: pick(DOGNAMES), barkT: 0 };
+}
+function updateDog(p, dt) {
+  const d = p.dog, fx = Math.sin(p.a), fz = Math.cos(p.a), sx = Math.cos(p.a), sz = -Math.sin(p.a);
+  const tx = p.x - fx * 1.0 + sx * .6, tz = p.z - fz * 1.0 + sz * .6, dx = tx - d.x, dz = tz - d.z, dd = Math.hypot(dx, dz);
+  let sp = 0;
+  if (dd > 12) { d.x = tx; d.z = tz; } else if (dd > .15) { sp = Math.min(dd * 3, 7); d.x += dx / dd * sp * dt; d.z += dz / dd * sp * dt; d.a += angDiff(Math.atan2(dx, dz), d.a) * Math.min(1, dt * 8); }
+  d.ph += dt * (4 + sp * 3); const sw = Math.min(1, sp / 2) * .7;
+  d.legs[0].rotation.x = d.legs[3].rotation.x = Math.sin(d.ph) * sw; d.legs[1].rotation.x = d.legs[2].rotation.x = -Math.sin(d.ph) * sw;
+  d.tail.rotation.y = Math.sin(clock * 14) * .6;
+  d.barkT -= dt;
+  if ((p.state === 'down' || p.state === 'flee') && d.barkT <= 0) { d.barkT = rand(1.2, 2.2); say(d, pick(['왈왈!', '멍멍!', '크르릉…']), 1.2, null, 1); }
+  d.g.position.set(d.x, 0, d.z); d.g.rotation.y = d.a;
+}
+// 성격 결정
+function pedKind() { const r = Math.random(); return r < .4 ? 'walker' : r < .55 ? 'phone' : r < .66 ? 'jogger' : r < .76 ? 'dog' : r < .84 ? 'tough' : 'idler'; }
+function kindOutfit(kind) {
+  const o = randomOutfit();
+  if (kind === 'jogger') { o.shirt = pick(['#ff4f7b', '#2fd28a', '#ffcc33', '#3aa0ff', '#ffffff']); o.pants = pick(['#1b1b1b', '#2a2f45']); o.long = false; o.shoes = pick(['#ffffff', '#ff6b3d', '#3aa0ff']); o.cap = Math.random() < .4 ? o.shirt : null; }
+  if (kind === 'tough') { o.shirt = pick(['#1b1b1b', '#2b2b30', '#4a1f1f']); o.pants = '#1d2230'; o.long = true; o.hairStyle = pick(['bald', 'short']); o.cap = Math.random() < .5 ? '#111' : null; }
+  return o;
+}
+function addPhone(p) { const m = part(DG.nose, '#14161c', p.h.R.el, 0, -.3, .05, false); m.scale.set(1.2, 2.6, 1); }
+function dressKind(p, kind) {
+  p.kind = kind;
+  if (kind === 'jogger') p.sp = rand(2.5, 3);
+  if (kind === 'phone') { p.sp = rand(.85, 1.1); addPhone(p); }
+  if (kind === 'tough') { p.h.root.scale.setScalar(1.07); p.sp = rand(1, 1.3); }
+  if (kind === 'dog') { p.dog = makeDog(pick(['#c89a5b', '#3a2a1e', '#efe9dd', '#8a6a4a', '#1c1c1c', '#d8b98a'])); p.dog.x = p.x; p.dog.z = p.z; p.sp = rand(1, 1.25); }
+  if (kind === 'idler') p.pauseT = rand(4, 10);
+  if (kind !== 'tough' && kind !== 'jogger' && !favor && peds.filter(q => q.favor).length < 2 && Math.random() < .14) { p.favor = true; setMark(p, 'ask'); }
+}
+function spawnChat(b, tt) {
+  const lines = pick(CHATS), chat = { lines, i: -1, t: .5 };
+  const [x1, z1] = perim(b, tt), [x2, z2] = perim(b, tt + 1.1);
+  const a = makePed(x1, z1, b), c = makePed(x2, z2, b);
+  for (const [p, q, t] of [[a, c, tt], [c, a, tt + 1.1]]) { p.t = t; p.kind = 'walker'; p.state = 'chat'; p.partner = q; p.chat = chat; p.a = Math.atan2(q.x - p.x, q.z - p.z); }
+  a.lead = true; a.name = pick(NAMES); c.name = pick(NAMES);
+  return a;
+}
+// 노점 · 버스커
+const STALLS = [];
+const STALL_G = { cart: new THREE.BoxGeometry(1.5, .75, .7), top: new THREE.BoxGeometry(1.6, .06, .8), wheel: new THREE.CylinderGeometry(.2, .2, .08, 12), pole: new THREE.CylinderGeometry(.035, .035, 1.6, 6), um: new THREE.ConeGeometry(1.15, .45, 8, 1, true), food: new THREE.BoxGeometry(.18, .1, .18), guitarB: new THREE.BoxGeometry(.36, .44, .1), guitarN: new THREE.BoxGeometry(.06, .5, .04), case: new THREE.BoxGeometry(.9, .1, .35) };
+function edgeSpot(b, side, along, depth) {
+  if (side === 'n') return [b.x0 + along, b.z0 + depth, Math.PI];
+  if (side === 's') return [b.x0 + along, b.z1 - depth, 0];
+  if (side === 'w') return [b.x0 + depth, b.z0 + along, -Math.PI / 2];
+  return [b.x1 - depth, b.z0 + along, Math.PI / 2];
+}
+function buildStalls() {
+  const spots = [[4, 5, 'n', 14], [5, 5, 'w', 16], [3, 4, 'e', 30], [6, 6, 'n', 30], [2, 6, 's', 16], [6, 3, 'w', 30], [3, 7, 'n', 16]];
+  let k = 0;
+  for (const [i, j, side, along] of spots) {
+    const b = blockAt(i, j); if (!b || b.type === 'dealer' || (i === GUN_B[0] && j === GUN_B[1])) continue;
+    const F = FOODS[k++ % FOODS.length], [x, z, a] = edgeSpot(b, side, along, 2.75);
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = a; scene.add(g);
+    const body = part(STALL_G.cart, F.cart, g, 0, .62, 0); body.receiveShadow = true; part(STALL_G.top, '#d9d9d9', g, 0, 1.02, 0);
+    for (const s of [-1, 1]) { const w = part(STALL_G.wheel, '#1b1b1b', g, s * .55, .2, -.38, false); w.rotation.x = Math.PI / 2; }
+    part(STALL_G.pole, '#bbbbbb', g, -.6, 1.8, -.2, false);
+    const um = part(STALL_G.um, F.um[0], g, -.6, 2.6, -.2); um.material = new THREE.MeshStandardMaterial({ color: new THREE.Color(F.um[0]).convertSRGBToLinear(), side: THREE.DoubleSide, roughness: .7 });
+    const um2 = new THREE.Mesh(STALL_G.um, new THREE.MeshStandardMaterial({ color: new THREE.Color(F.um[1]).convertSRGBToLinear(), side: THREE.DoubleSide, roughness: .7 })); um2.scale.set(.42, 1.15, .42); um2.position.set(-.6, 2.69, -.2); g.add(um2);
+    for (let f = 0; f < 4; f++) part(STALL_G.food, f % 2 ? '#e8a23a' : '#b5651d', g, -.45 + f * .3, 1.1, .05, false);
+    b.circles.push({ x, z, r: .75 });
+    // 상인: 수레 옆(건물 쪽)
+    const fx = Math.sin(a), fz = Math.cos(a), sx = Math.cos(a), sz = -Math.sin(a);
+    const vx = x + sx * 1.15 - fx * .55, vz = z + sz * 1.15 - fz * .55;
+    const p = makePed(vx, vz, b); p.keep = true; p.role = 'vendor'; p.state = 'vendor'; p.food = F; p.a = a; p.home = { x: vx, z: vz, a }; p.name = pick(NAMES) + ' 사장님'; p.kind = 'walker';
+    STALLS.push({ x, z, a, g, F, p });
+  }
+  // 공원 버스커
+  const parks = blocks.filter(b => b.type === 'park').sort((A, B) => d2(A.x0, A.z0, HOSPITAL.x, HOSPITAL.z) - d2(B.x0, B.z0, HOSPITAL.x, HOSPITAL.z)).slice(0, 3);
+  for (const b of parks) {
+    const [x, z, a] = edgeSpot(b, 'n', BLOCK / 2, SWK + 1.8);
+    const p = makePed(x, z, b); p.keep = true; p.role = 'busker'; p.state = 'busker'; p.a = a; p.home = { x, z, a }; p.name = pick(NAMES); p.kind = 'walker';
+    const gt = new THREE.Group(); gt.position.set(0, .14, .2); gt.rotation.z = -.9; p.h.torso.add(gt);
+    part(STALL_G.guitarB, '#b5651d', gt, 0, 0, 0, false); const nk = part(STALL_G.guitarN, '#3a2414', gt, 0, .45, 0, false); nk.position.y = .45;
+    const cs = new THREE.Mesh(STALL_G.case, mat('#222')); cs.position.set(x + Math.sin(a) * .9, .05, z + Math.cos(a) * .9); cs.rotation.y = a + Math.PI / 2; scene.add(cs);
+    p.caseM = cs;
+  }
+}
+// 대화
+function talkable(q) { return !(q.cop || q.soldier || q.post || q.state === 'down' || q.state === 'flee' || q.state === 'fight' || q.state === 'cower' || q.state === 'home' || q.state === 'return'); }
+function talkTarget() {
+  if (player.car || player.down > 0 || player.chute) return null;
+  let best = null, bd = 99;
+  for (const q of peds) { if (!talkable(q) || q.role === 'wait') continue; const d = d2(q.x, q.z, player.x, player.z), reach = q.role === 'vendor' ? 3.4 : q.role === 'busker' ? 3 : 2.5; if (d < reach && d < bd) { bd = d; best = q; } }
+  return best;
+}
+function talkLabel(q) {
+  if (q.role === 'vendor') return `${q.food.n} 사기 ($${q.food.p}) · 체력 +${q.food.h}`;
+  if (q.role === 'busker') return '팁 주기 ($5)';
+  if (q.favor && !favor) return '말 걸기 · 부탁이 있대요';
+  return '말 걸기';
+}
+function talkTo(p) {
+  const P = player; p.name = p.name || pick(NAMES); p.talkCd = .6;
+  const face = () => { p.a = Math.atan2(P.x - p.x, P.z - p.z); };
+  if (P.stars > 0 && !p.keep) { say(p, pick(['경찰 아저씨! 여기 수배범이에요!', '저리 가요! 신고할 거예요!']), 2.5, p.name); p.state = 'flee'; p.timer = 6; crime(0, .15); return; }
+  if (P.cur !== 'fist') { say(p, pick(['총… 총 치워 주세요!', '쏘지 마세요!', '사, 살려 주세요!']), 2.2, p.name); if (p.keep) { p.state = 'cower'; p.timer = 4; } else { p.state = 'flee'; p.timer = 6; } return; }
+  face();
+  if (p.role === 'vendor') {
+    const F = p.food;
+    if (P.money < F.p) { say(p, '돈이 좀 모자라네요… 다음에 와요!', 2.5, p.name); return; }
+    P.money -= F.p; P.hp = Math.min(100, P.hp + F.h); sfx.coin(); say(p, pick([`따끈한 ${F.n} 나왔습니다!`, '맛있게 드세요!', '또 오세요~']), 2.5, p.name); toast(`${F.n} 냠냠 · 체력 +${F.h}`, '#ffb347'); return;
+  }
+  if (p.role === 'busker') {
+    if (P.money < 5) { say(p, '마음만 받을게요 ♪', 2.2, p.name); return; }
+    P.money -= 5; sfx.coin(); p.tips = (p.tips || 0) + 1; say(p, pick(['감사합니다! ♪', '오늘 첫 팁이에요!', '신청곡 있으면 말해요 ♫', '덕분에 힘이 나네요!']), 2.6, p.name); return;
+  }
+  if (p.role === 'wait') return;
+  if (p.state === 'chat') { say(p, '지금 친구랑 얘기 중이에요~', 2.2, p.name); return; }
+  if (p.favor && !favor) { startFavor(p); p.prev = 'walk'; p.state = 'talk'; p.timer = 4.2; return; }
+  if (p.kind === 'tough') { say(p, pick(['뭘 봐? 갈 길 가.', '말 걸지 마.', '용건 없으면 꺼져.']), 2.4, p.name); return; }
+  let line;
+  if (p.kind === 'jogger') line = pick(['헉… 뛰는 중이라… 나중에요!', '같이 뛸래요? 하하']);
+  else if (p.kind === 'phone') line = pick(['잠깐만요, 통화 중이에요!', '(전화기를 가리키며) 미안해요!']);
+  else if (p.kind === 'dog') line = pick([`얘 이름은 ${p.dog.name}예요. 물지 않아요!`, `${p.dog.name}가 당신을 좋아하나 봐요!`, '산책 중이에요. 날씨 좋죠?']);
+  else line = pick(ENV.rain > .35 && Math.random() < .5 ? TALK_RAIN : ENV.night > .6 && Math.random() < .4 ? TALK_NIGHT : TALK);
+  say(p, line, 3.4, p.name);
+  if (p.dog && Math.random() < .6) say(p.dog, '멍!', 1.2, null, 1);
+  p.prev = p.state === 'pause' ? 'walk' : p.state; p.state = 'talk'; p.timer = 3.4;
+}
+// 부탁(심부름)
+let favor = null;
+function startFavor(p) {
+  const P = player; let spot = null;
+  for (let t = 0; t < 40 && !spot; t++) { const b = blocks[irand(0, blocks.length - 1)]; if (!b || b === BASEB || !b.type) continue; const tt = rand(0, 4 * PL), [x, z] = perim(b, tt), d = d2(x, z, P.x, P.z); if (d > 140 && d < 420) spot = { x, z }; }
+  if (!spot) { say(p, '아니에요, 별일 아니에요!', 2, p.name); return; }
+  const reward = Math.round(d2(spot.x, spot.z, P.x, P.z) * .9 / 10) * 10 + 60, to = pick(NAMES.filter(n => n !== p.name));
+  favor = { x: spot.x, z: spot.z, reward, from: p.name, to, rec: null, beam: beam(spot.x, spot.z, '#ffd23f') };
+  p.favor = false; setMark(p, null); gps = null; gpsT = 0;
+  for (const q of peds) if (q.favor) { q.favor = false; setMark(q, null); }
+  say(p, `${to}에게 이 꾸러미 좀 전해 줄래요? $${reward} 드릴게요!`, 4.2, p.name);
+  toast(`부탁: ${to}에게 꾸러미 전달 · 보상 $${reward}`, '#ffd23f'); sfx.click();
+}
+function endFavor() { if (!favor) return; if (favor.beam) scene.remove(favor.beam); const r = favor.rec; if (r) { r.keep = false; r.role = null; setMark(r, null); if (r.state === 'wait') r.state = 'return'; } favor = null; gps = null; }
+function updateFavor() {
+  if (!favor) return; const P = player, d = d2(favor.x, favor.z, P.x, P.z);
+  if (!favor.rec && d < 80) { const r = makePed(favor.x, favor.z, null); r.keep = true; r.role = 'wait'; r.state = 'wait'; r.name = favor.to; r.kind = 'walker'; r.home = { x: favor.x, z: favor.z, a: 0 }; setMark(r, 'rec'); favor.rec = r; }
+  const r = favor.rec; if (!r) return;
+  if (r.state === 'down') { say(r, '이게 무슨 짓이에요!', 2.5, r.name); toast('부탁 실패… 받는 사람을 다치게 했어요', '#ff7a7a'); endFavor(); return; }
+  if (d > 160) { removePed(r); favor.rec = null; return; }
+  const dr = d2(r.x, r.z, P.x, P.z);
+  if (r.state === 'wait' && dr < (P.car ? 5.5 : 2.8) && (!P.car || P.car.speed < 3)) {
+    P.money += favor.reward; sfx.coin(); say(r, pick(['고마워요! 잘 받았어요', '와, 빨리 왔네요! 감사해요', `${favor.from}가 보낸 거죠? 고마워요!`]), 3, r.name);
+    toast(`꾸러미 전달 완료 · +$${favor.reward}`, '#ffd23f'); endFavor();
+  }
+}
+// 겁주기(총성·폭발·싸움)
+const SCARE_ST = new Set(['walk', 'pause', 'talk', 'chat', 'vendor', 'busker', 'wait']);
+function scare(x, z, r, t0, t1, lines) {
+  for (const q of peds) {
+    if (!SCARE_ST.has(q.state) || q.cop || d2(q.x, q.z, x, z) > r) continue;
+    if (q.keep) { q.state = 'cower'; q.timer = rand(t0, t1) + 2; } else { q.state = 'flee'; q.timer = rand(t0, t1); }
+    if (lines && Math.random() < .3) say(q, pick(lines), 1.8);
+  }
+}
+// NPC 상태별 행동
+function npcState(p, dt) {
+  const P = player, s = p.state;
+  if (s === 'talk') {
+    p.timer -= dt; p.a += angDiff(Math.atan2(P.x - p.x, P.z - p.z), p.a) * Math.min(1, dt * 6); p.ph += dt;
+    pose(p.h, 'idle', p.ph); gesture(p);
+    if (p.timer <= 0 || d2(p.x, p.z, P.x, P.z) > 6) { p.state = p.prev || 'walk'; if (p.state === 'walk' && !p.b) p.state = 'return'; }
+    return true;
+  }
+  if (s === 'pause') {
+    p.timer -= dt; p.ph += dt; pose(p.h, 'idle', p.ph); p.h.head.rotation.y = Math.sin(clock * .9 + p.x) * .7;
+    if (p.timer <= 0) { p.state = 'walk'; p.pauseT = rand(6, 14); }
+    return true;
+  }
+  if (s === 'chat') {
+    p.ph += dt; pose(p.h, 'idle', p.ph);
+    if (!p.partner || p.partner.state !== 'chat') { p.state = 'walk'; p.partner = null; return true; }
+    p.a += angDiff(Math.atan2(p.partner.x - p.x, p.partner.z - p.z), p.a) * Math.min(1, dt * 4);
+    const c = p.chat;
+    if (p.lead) {
+      c.t -= dt;
+      if (c.t <= 0) {
+        c.i++;
+        if (c.i >= c.lines.length + 1) { const q2 = p.partner; p.dir = 1; q2.dir = -1; for (const q of [p, q2]) { q.state = 'walk'; q.partner = null; } return true; }
+        if (c.i < c.lines.length) { const who = c.i % 2 ? p.partner : p; if (d2(p.x, p.z, P.x, P.z) < 30) say(who, c.lines[c.i], 2.7, who.name); c.speaker = who; c.t = 3; }
+        else { if (d2(p.x, p.z, P.x, P.z) < 30) { say(p, '그럼 또 봐!', 1.8, p.name); say(p.partner, '응, 안녕~', 1.8, p.partner.name); } c.speaker = null; c.t = 2; }
+      }
+    }
+    if (c.speaker === p) gesture(p);
+    return true;
+  }
+  if (s === 'vendor' || s === 'busker' || s === 'wait') {
+    p.ph += dt; const dp = d2(p.x, p.z, P.x, P.z);
+    const want = dp < 9 ? Math.atan2(P.x - p.x, P.z - p.z) : p.home ? p.home.a : p.a;
+    p.a += angDiff(want, p.a) * Math.min(1, dt * 3);
+    pose(p.h, 'idle', p.ph);
+    if (s === 'busker') { const R = p.h.R, L = p.h.L; L.sh.rotation.x = -1.05; L.sh.rotation.z = .45; L.el.rotation.x = -1.0; R.sh.rotation.x = -.45; R.sh.rotation.z = -.15; R.el.rotation.x = -1.35 + Math.sin(clock * 13) * .28; p.h.head.rotation.y = Math.sin(clock * 1.3) * .2; p.h.torso.rotation.x = .06 + Math.sin(clock * 3) * .03; }
+    else if (s === 'vendor' && p.waveT > 0) { p.waveT -= dt; p.h.R.sh.rotation.z = -2.5 + Math.sin(clock * 9) * .3; p.h.R.el.rotation.x = -.4; }
+    else if (s === 'wait' && dp < 25) { p.h.R.sh.rotation.z = -2.6 + Math.sin(clock * 8) * .3; p.h.R.el.rotation.x = -.3; }
+    return true;
+  }
+  if (s === 'cower') {
+    p.timer -= dt; pose(p.h, 'cower', 0);
+    if (p.timer <= 0) p.state = p.home ? 'home' : 'return';
+    return true;
+  }
+  if (s === 'home') {
+    const h = p.home, d = d2(p.x, p.z, h.x, h.z);
+    if (d < .25) { p.x = h.x; p.z = h.z; p.state = p.role || 'return'; return true; }
+    p.a = Math.atan2(h.x - p.x, h.z - p.z); p.x += (h.x - p.x) / d * Math.min(d, 1.8 * dt); p.z += (h.z - p.z) / d * Math.min(d, 1.8 * dt);
+    p.ph += dt * 8; pose(p.h, 'walk', p.ph, 1); return true;
+  }
+  if (s === 'fight') {
+    p.timer -= dt; p.cd = (p.cd || 0) - dt; p.swing = Math.max(0, (p.swing || 0) - dt);
+    const dx = P.x - p.x, dz = P.z - p.z, d = Math.hypot(dx, dz) || 1;
+    p.a += angDiff(Math.atan2(dx, dz), p.a) * Math.min(1, dt * 8);
+    if (P.car || p.timer <= 0 || d > 45 || P.hp < 25) { say(p, P.car ? '겁쟁이 녀석!' : P.hp < 25 ? '다신 까불지 마라.' : '흥, 오늘은 봐준다', 2.2, p.name); p.state = 'return'; p.angry = 0; return true; }
+    if (P.cur !== 'fist') { say(p, '총은 반칙이지!', 1.8, p.name); p.state = 'flee'; p.timer = 6; p.angry = 0; return true; }
+    if (d > 1.15) { p.x += dx / d * 4.4 * dt; p.z += dz / d * 4.4 * dt; collide(p, .3); p.ph += dt * 11; if (p.swing <= 0) pose(p.h, 'run', p.ph, .9); }
+    else if (p.cd <= 0 && P.down <= 0 && P.y < 1) { p.cd = rand(.9, 1.3); p.swing = .35; hurt(7); sfx.hit(); shake = Math.max(shake, .35); if (Math.random() < .22) { P.down = 1.1; P.vx = dx / d * 4; P.vz = dz / d * 4; } }
+    else if (p.swing <= 0) { p.ph += dt; pose(p.h, 'idle', p.ph); p.h.L.sh.rotation.x = p.h.R.sh.rotation.x = -1.2; p.h.L.el.rotation.x = p.h.R.el.rotation.x = -1.9; }
+    if (p.swing > 0) pose(p.h, 'punch', 0, 1, 1 - p.swing / .35);
+    return true;
+  }
+  return false;
+}
+function gesture(p) { const R = p.h.R; R.sh.rotation.x = -.55 + Math.sin(clock * 5 + p.x) * .25; R.el.rotation.x = -1.3 + Math.sin(clock * 7) * .2; R.sh.rotation.z = -.2; }
+// 걷기 중 성격별 추가 동작
+function walkExtra(p, dt) {
+  const P = player;
+  if (p.kind === 'jogger') pose(p.h, 'run', p.ph * .8, .75);
+  if (p.kind === 'phone') { const R = p.h.R; R.sh.rotation.x = -.35; R.sh.rotation.z = -.5; R.el.rotation.x = -2.5; }
+  if (p.kind === 'idler') { p.pauseT -= dt; if (p.pauseT <= 0) { p.state = 'pause'; p.timer = rand(3, 6); } }
+  const dp = d2(p.x, p.z, P.x, P.z);
+  if (dp < 5 && !P.car) { const rel = angDiff(Math.atan2(P.x - p.x, P.z - p.z), p.a); if (Math.abs(rel) < 1.7) p.h.head.rotation.y = clamp(rel, -.9, .9); }
+  p.dodge = Math.max(0, (p.dodge || 0) - dt);
+  if (P.car && P.car.speed > 13 && dp < 5 && P.car.y < 2 && p.dodge <= 0) { p.dodge = 4; say(p, pick(L_CAR), 1.8); p.state = 'flee'; p.timer = rand(1.2, 2); }
+}
+// 주변 혼잣말 · 반응
+let ambT = 2;
+function updateNPCs(dt) {
+  const P = player;
+  for (const p of peds) {
+    if (p.dog) updateDog(p, dt);
+    if (p.mark) { p.mark.visible = p.role === 'wait' || !favor; p.mark.position.set(p.x, 2.45 + Math.sin(clock * 3) * .08, p.z); }
+    if (p.talkCd) p.talkCd = Math.max(0, p.talkCd - dt);
+  }
+  ambT -= dt;
+  if (ambT <= 0) {
+    ambT = rand(2.5, 5);
+    const near = peds.filter(q => !q.cop && !q.post && !q.say && (q.state === 'walk' || q.state === 'pause' || q.state === 'vendor' || q.state === 'busker' || q.state === 'wait') && d2(q.x, q.z, P.x, P.z) < 24 && visible(q.x, 1.8, q.z));
+    if (near.length) {
+      const q = pick(near);
+      if (q.state === 'vendor') { say(q, pick([`따끈한 ${q.food.n} 있어요~!`, `${q.food.n} 하나 드시고 가요!`, '오늘 장사 잘 되네~']), 2.6, q.name); q.waveT = 2.4; }
+      else if (q.state === 'busker') say(q, pick(['♪ ~ ♫', '♫ 네온 불빛 아래서~ ♪', '♪ 라라라~', '다음 곡 갑니다!']), 2.6, q.name);
+      else if (q.state === 'wait') say(q, '혹시 꾸러미 가져오셨어요?', 2.6, q.name);
+      else if (P.stars >= 2 && Math.random() < .6) { say(q, pick(['저 사람 수배범 아니야?', '뉴스에 나온 그 사람이다!', '신고해야 하나…']), 2.4); if (Math.random() < .5) { q.state = 'flee'; q.timer = 5; } }
+      else if (q.kind === 'dog' && Math.random() < .5) say(q.dog, pick(['멍!', '왈!', '킁킁…']), 1.3, null, 1);
+      else say(q, pick(ENV.rain > .35 && Math.random() < .4 ? ['비 그만 왔으면…', '아, 다 젖었네'] : ENV.night > .6 && Math.random() < .4 ? ['졸리다…', '집에 가야지'] : AMB[q.kind] || AMB.walker), 2.4);
+    }
+  }
+  updateFavor();
+  updateBubbles(dt);
+}
+// 말풍선 (화면 투영)
+const bubWrap = document.getElementById('bubbles'), bubPool = [], bubV = new THREE.Vector3();
+function updateBubbles(dt) {
+  const P = player, list = [];
+  for (const e of SAYING) {
+    if (!e.say) { SAYING.delete(e); continue; }
+    e.say.t -= dt; if (e.say.t <= 0) { e.say = null; SAYING.delete(e); continue; }
+    const d = d2(e.x, e.z, P.x, P.z); if (d < 34) list.push([d, e]);
+  }
+  list.sort((a, b) => a[0] - b[0]);
+  const W = innerWidth, H = innerHeight, placed = []; let n = 0;
+  for (const [d, e] of list) {
+    if (n >= 5) break;
+    bubV.set(e.x, (e.y || 0) + e.say.y, e.z).project(camera); if (bubV.z > 1 || Math.abs(bubV.x) > 1.1 || Math.abs(bubV.y) > 1.1) continue;
+    let b = bubPool[n]; if (!b) { b = document.createElement('div'); b.className = 'bub'; b.innerHTML = '<b></b><span></span>'; bubWrap.appendChild(b); bubPool.push(b); }
+    const nm = e.say.name || '', tx = e.say.text;
+    b.style.display = 'block';
+    if (b.dataset.k !== nm + '|' + tx) { b.dataset.k = nm + '|' + tx; b.firstChild.textContent = nm; b.firstChild.style.display = nm ? 'block' : 'none'; b.lastChild.textContent = tx; b._w = b.offsetWidth; b._h = b.offsetHeight; }
+    b.style.opacity = Math.min(1, e.say.t * 3) * (d > 26 ? (34 - d) / 8 : 1);
+    const sc = clamp(1.2 - d / 40, .7, 1), hw = b._w * sc / 2, bh = b._h * sc;
+    let x = clamp((bubV.x + 1) / 2 * W, hw + 6, W - hw - 6), y = (1 - bubV.y) / 2 * H;
+    for (let k = 0, it = 0; k < placed.length && it < 20; k++) { const r = placed[k]; if (Math.abs(x - r.x) < hw + r.hw + 4 && y > r.y - r.h - 3 && y - bh < r.y + 3) { y = r.y - r.h - 4; k = -1; it++; } }
+    placed.push({ x, y, hw, h: bh });
+    b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%) scale(${sc.toFixed(2)})`;
+    n++;
+  }
+  for (let i = n; i < bubPool.length; i++) bubPool[i].style.display = 'none';
+}
+
 
 // 플레이어
 const player = { x: HOSPITAL.x, z: HOSPITAL.z, y: 0, vy: 0, vx: 0, vz: 0, a: Math.PI, car: null, money: 1500, hp: 100, armor: 0, ph: 0, punchT: 0, down: 0, mode: 'idle', weapons: ['fist'], ammo: {}, cur: 'fist', cool: 0, recoil: 0, heat: 0, stars: 0, lastSeen: -99, arrestT: 0 };
@@ -1483,7 +1845,7 @@ function fire() {
   const fl = new THREE.Mesh(flashG, flashM); fl.position.copy(muz); fl.scale.setScalar(P.cur === 'shotgun' ? 2.2 : 1.4); scene.add(fl); fx.push({ o: fl, life: .045 });
   if (hitAny) crossHit = .15;
   if (peds.some(q => d2(q.x, q.z, P.x, P.z) < 40) || policeNear(60)) crime(1, .02);
-  for (const q of peds) if (q.state === 'walk' && d2(q.x, q.z, P.x, P.z) < 35) { q.state = 'flee'; q.timer = rand(4, 7); }
+  scare(P.x, P.z, 35, 4, 7, L_GUN);
   for (const c of cars) if (c.ai && d2(c.x, c.z, P.x, P.z) < 45) c.ai.panic = 4;
   return true;
 }
@@ -1501,7 +1863,7 @@ function fireHeavy(W) {
     const v = rayD.clone().multiplyScalar(17); v.y += 4.5; throwGrenade(muz, v); P.recoil = .25; noise(.1, .1, 2500);
   }
   if (peds.some(q => d2(q.x, q.z, P.x, P.z) < 40) || policeNear(60)) crime(1, .02);
-  for (const q of peds) if (q.state === 'walk' && d2(q.x, q.z, P.x, P.z) < 35) { q.state = 'flee'; q.timer = rand(4, 7); }
+  scare(P.x, P.z, 35, 4, 7, L_GUN);
   return true;
 }
 const GREN = [], grenG = new THREE.SphereGeometry(.09, 10, 8), grenM = new THREE.MeshLambertMaterial({ color: 0x3f4a2c });
@@ -1548,7 +1910,7 @@ function blast(x, y, z, R, power, byPlayer, src) { // 폭발 범위 피해
   const k = R / 8; puff(x, y, z, Math.round(18 * k), 0xff8a1e, 5 * k, 1.1); puff(x, y + .4, z, Math.round(10 * k), 0xffd35a, 3.5 * k, .7); puff(x, y + 1, z, 10, 0x2b2b2b, 3 * k, 1.6);
   if (!P.car && dd < R) { P.down = 2; const l = Math.hypot(P.x - x, P.z - z) || 1; P.vx = (P.x - x) / l * 6; P.vz = (P.z - z) / l * 6; hurt(power * (1 - dd / R)); }
   let hitPed = false;
-  for (const p of peds) { const d = Math.hypot(p.x - x, p.z - z, y > 4 ? y - 1 : 0); if (d < R) { const l = Math.hypot(p.x - x, p.z - z) || 1; knock(p, (p.x - x) / l * 8, (p.z - z) / l * 8); p.timer = 7; hitPed = true; } else if (d < 40 && p.state === 'walk') { p.state = 'flee'; p.timer = rand(4, 7); } }
+  for (const p of peds) { const d = Math.hypot(p.x - x, p.z - z, y > 4 ? y - 1 : 0); if (d < R) { const l = Math.hypot(p.x - x, p.z - z) || 1; knock(p, (p.x - x) / l * 8, (p.z - z) / l * 8); p.timer = 7; hitPed = true; } } scare(x, z, 40, 4, 7, L_BOOM);
   if (hitPed && byPlayer) crime(2, .4);
   for (const o of cars) { if (o === src || o.dead) continue; const d = Math.hypot(o.x - x, o.z - z, o.y - y + 1); if (d < R) { const l = Math.hypot(o.x - x, o.z - z) || 1; if (!o.air) { o.vx += (o.x - x) / l * 6 / o.T.mass; o.vz += (o.z - z) / l * 6 / o.T.mass; } damageCar(o, power * (1 - d / R), byPlayer); if (o === P.car) hurt(power * .04 * (1 - d / R)); } }
 }
@@ -2354,6 +2716,8 @@ function drawMini() {
   if (player.stars > 0) { mg.save(); mg.lineWidth = 10; mg.strokeStyle = fl ? 'rgba(255,40,60,.8)' : 'rgba(50,110,255,.8)'; mg.beginPath(); mg.arc(C, C, C - 5, 0, 7); mg.stroke(); mg.restore(); }
   const ob = objective(); if (ob) dot(ob.x, ob.z, ob.col, 11, true); else for (const o of offers) dot(o.x, o.z, o.col, 9, true);
   if (waypoint) dot(waypoint.x, waypoint.z, '#c86bff', 11, true);
+  if (favor) dot(favor.x, favor.z, '#ffd23f', 10, true);
+  for (const q of peds) if (q.favor && q.mark) dot(q.x, q.z, '#ffd23f', 5, false);
   const ha = player.car ? player.car.a : player.a, ah = th + Math.atan2(Math.cos(ha), Math.sin(ha));
   mg.save(); mg.translate(C, C); mg.rotate(ah); mg.fillStyle = '#fff'; mg.strokeStyle = '#000'; mg.lineWidth = 3; mg.beginPath(); mg.moveTo(16, 0); mg.lineTo(-11, -11); mg.lineTo(-5, 0); mg.lineTo(-11, 11); mg.closePath(); mg.stroke(); mg.fill(); mg.restore();
 }
@@ -2525,7 +2889,7 @@ function gpsRoute(tx, tz) {
   pts.push([e.x, e.z], [tx, tz]);
   return pts;
 }
-function gpsTarget() { if (waypoint) return { x: waypoint.x, z: waypoint.z, col: '#c86bff' }; return objective(); }
+function gpsTarget() { if (waypoint) return { x: waypoint.x, z: waypoint.z, col: '#c86bff' }; return objective() || (favor ? { x: favor.x, z: favor.z, col: '#ffd23f' } : null); }
 function updateGPS(dt) {
   gpsT -= dt; const P = player, t = gpsTarget();
   if (!t) { gps = null; return; }
@@ -2775,6 +3139,7 @@ function enterOrExit() {
   }
   let best = null, bd = 99;
   for (const c of cars) { if (c.dead || c.y > 2) continue; const d = d2(c.x, c.z, player.x, player.z), reach = c.T.air ? 5.5 : c.T.tank ? 4.8 : 4; if (d < reach && d < bd) { bd = d; best = c; } }
+  { const tq = talkTarget(); if (tq && !tq.talkCd && (!best || d2(tq.x, tq.z, player.x, player.z) + 1 < bd)) { talkTo(tq); return; } }
   if (!best) {
     if (DISPLAY.some(d => d2(d.x, d.z, player.x, player.z) < 4.5)) toast('전시차예요 · 매장 입구에서 구매하세요', '#d9a8ff');
     else if (cars.some(c => c.dead && d2(c.x, c.z, player.x, player.z) < 4)) toast('완전히 타버린 차예요', '#aab');
@@ -2896,7 +3261,7 @@ function updatePlayer(dt) {
     P.punchT -= dt;
     if (!P.hitDone && P.punchT < .24) {
       P.hitDone = true; const ax = Math.sin(P.a), az = Math.cos(P.a);
-      for (const p of peds) { const dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz); if (d < 1.5 && (dx * ax + dz * az) / (d || 1) > .4 && p.state !== 'down') { crime(p.cop ? 2 : 0, .6); knock(p, ax * 6, az * 6); puff(p.x, 1.4, p.z, 4, 0xffffff, 1.5, .3); break; } }
+      for (const p of peds) { const dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz); if (d < 1.5 && (dx * ax + dz * az) / (d || 1) > .4 && p.state !== 'down') { crime(p.cop ? 2 : 0, .6); if (p.kind === 'tough') p.angry = 1; knock(p, ax * 6, az * 6); puff(p.x, 1.4, p.z, 4, 0xffffff, 1.5, .3); break; } }
     }
   }
   P.ph += dt * (run ? 11 : 7.5) * Math.min(1, hs / (run ? 6.6 : 3));
@@ -2917,10 +3282,10 @@ function update(dt) {
     spawnT = .3;
     const npc = cars.filter(c => c.driver === 'npc' && !c.police).length;
     if (npc < (IS_TOUCH ? 14 : 22)) laneSpawn(55, 190);
-    if (peds.length - GUARDS.length < (IS_TOUCH ? 14 : 24)) spawnPed(25, 85);
+    if (peds.filter(q => !q.post && !q.keep).length < (IS_TOUCH ? 14 : 24)) spawnPed(25, 85);
     if (pickups.length < 18) { const p = randomRoadNear(P.x, P.z, 30, 220); dropCash(p.x, p.z, irand(2, 15) * 10, Math.random() < .15 ? 'health' : 'cash'); }
     for (const c of [...cars]) if (c !== P.car && !(c.owned && !c.dead) && !c.base && !(c.T.air && c.army && !c.leave) && !(c.T.heli && c.police && !c.leave && !c.dead) && d2(c.x, c.z, P.x, P.z) > (c.leave ? 500 : 240) && !visible(c.x, c.y + 1, c.z)) removeCar(c);
-    for (const p of [...peds]) if (!p.post && d2(p.x, p.z, P.x, P.z) > (p.cop && p.state === 'chase' ? 160 : 110) && !visible(p.x, 1, p.z)) removePed(p);
+    for (const p of [...peds]) if (!p.post && !p.keep && d2(p.x, p.z, P.x, P.z) > (p.cop && p.state === 'chase' ? 160 : 110) && !visible(p.x, 1, p.z)) removePed(p);
     for (const p of [...pickups]) if (d2(p.x, p.z, P.x, P.z) > 300) { scene.remove(p.m); pickups.splice(pickups.indexOf(p), 1); }
   }
   for (const c of cars) {
@@ -2962,21 +3327,23 @@ function update(dt) {
   // 보행자
   const gone = [];
   for (const p of peds) {
+    if (p.keep && p.state === p.role) { const far = Math.abs(p.x - P.x) + Math.abs(p.z - P.z) > 160; if (p.h.root.visible === far) p.h.root.visible = !far; if (far) continue; }
     if (p.state === 'chase') copUpdate(p, dt, gone);
     else if (p.state === 'guard' || p.state === 'post') guardUpdate(p, dt);
+    else if (npcState(p, dt)) { }
     else if (p.state === 'walk') {
       if (!p.b) { p.state = 'return'; continue; }
       { const [ax, az] = perim(p.b, p.t + p.dir * .9); if (cars.some(c => c.speed < 1 && Math.abs((ax - c.x) * Math.sin(c.a) + (az - c.z) * Math.cos(c.a)) < c.T.len / 2 + .3 && Math.abs((ax - c.x) * -Math.cos(c.a) + (az - c.z) * Math.sin(c.a)) < c.T.wid / 2 + .3)) p.dir = -p.dir; } // 주차된 차 앞에서 돌아서기
       p.t += p.dir * p.sp * dt; const [x, z] = perim(p.b, p.t); p.a = Math.atan2(x - p.x, z - p.z); p.x = x; p.z = z; p.ph += dt * 7.5 * p.sp / 1.4;
-      pose(p.h, 'walk', p.ph, .9);
+      pose(p.h, 'walk', p.ph, .9); walkExtra(p, dt);
     } else if (p.state === 'flee') {
       p.timer -= dt; const ax = p.x - P.x, az = p.z - P.z, l = Math.hypot(ax, az) || 1;
       p.a += angDiff(Math.atan2(ax, az), p.a) * Math.min(1, dt * 4);
       p.x += Math.sin(p.a) * 5.2 * dt; p.z += Math.cos(p.a) * 5.2 * dt; const n = collide(p, .3); if (n) p.a += 1.2;
-      p.ph += dt * 11; pose(p.h, 'run', p.ph, 1); if (p.timer <= 0) p.state = 'return';
+      p.ph += dt * 11; pose(p.h, 'run', p.ph, 1); if (p.timer <= 0) p.state = p.keep && p.home ? 'home' : 'return';
     } else if (p.state === 'down') {
       p.timer -= dt; p.x += p.vx * dt; p.z += p.vz * dt; p.vx *= Math.pow(.03, dt); p.vz *= Math.pow(.03, dt); collide(p, .3);
-      pose(p.h, 'down', 0); if (p.timer <= 0) { p.state = p.cop && P.stars > (p.post ? 3 : 0) ? 'chase' : p.post ? 'post' : 'flee'; p.timer = rand(3, 5); }
+      pose(p.h, 'down', 0); if (p.timer <= 0) { p.state = p.cop && P.stars > (p.post ? 3 : 0) ? 'chase' : p.post ? 'post' : p.kind === 'tough' && p.angry && !P.car && P.cur === 'fist' ? 'fight' : 'flee'; p.timer = rand(3, 5); if (p.state === 'fight') { p.timer = 16; say(p, pick(L_FIGHT), 2.2, p.name || null); } }
     } else if (p.state === 'return') {
       const i = clamp(Math.floor((p.x - ROAD) / CELL), 0, N - 1), j = clamp(Math.floor((p.z - ROAD) / CELL), 0, N - 1);
       p.b = blockAt(i, j); p.t = nearestT(p.b, p.x, p.z); const [x, z] = perim(p.b, p.t), d = d2(p.x, p.z, x, z);
@@ -2996,6 +3363,7 @@ function update(dt) {
     p.h.root.position.set(p.x, p.state === 'down' ? .16 : 0, p.z); p.h.root.rotation.y = p.a; p.h.root.rotation.x = p.state === 'down' ? -Math.PI / 2 : 0;
   }
   for (const p of gone) removePed(p);
+  updateNPCs(dt);
   updateWanted(dt);
   // 도보 플레이어 vs 차
   if (!P.car && P.down <= 0 && P.y < 1.5) for (const c of cars) {
@@ -3117,7 +3485,8 @@ function updateHUD() {
   if (mission) {
     const tm = Math.max(0, Math.ceil(mission.time));
     ms.hidden = false; ms.innerHTML = `${mission.label}${mission.kind === 'race' ? ` (${mission.idx}/${mission.pts.length})` : ''} · ${Math.round(d2(ob.x, ob.z, P.x, P.z))}m<small>⏱ ${Math.floor(tm / 60)}:${String(tm % 60).padStart(2, '0')} · 보상 $${mission.reward}</small>`;
-  } else if (offers.length) { ms.hidden = false; ms.innerHTML = '빛기둥으로 차를 몰고 가면 미션 시작<small style="color:#c9d3e8;font-size:13px">노랑 배달 · 하늘색 레이스</small>'; }
+  } else if (favor) { ms.hidden = false; ms.innerHTML = `부탁: ${favor.to}에게 꾸러미 전달 · ${Math.round(d2(favor.x, favor.z, P.x, P.z))}m<small>${favor.from}의 부탁 · 보상 $${favor.reward}</small>`; }
+  else if (offers.length) { ms.hidden = false; ms.innerHTML = '빛기둥으로 차를 몰고 가면 미션 시작<small style="color:#c9d3e8;font-size:13px">노랑 배달 · 하늘색 레이스</small>'; }
   else ms.hidden = true;
   const tgt = gpsNext() || ob || (offers.length ? offers.reduce((a, b) => d2(a.x, a.z, P.x, P.z) < d2(b.x, b.z, P.x, P.z) ? a : b) : null);
   if (tgt) { cp.style.display = 'block'; const h = Math.atan2(tgt.x - P.x, tgt.z - P.z); cp.style.transform = `rotate(${angDiff(cam.yaw, h) * 180 / Math.PI}deg)`; cp.querySelector('path').setAttribute('fill', tgt.col); } else cp.style.display = 'none';
@@ -3125,6 +3494,9 @@ function updateHUD() {
   let ht = '';
   if (P.arrestT > 0) ht = '체포 중! 빨리 도망치세요';
   if (!ht && P.chute && !P.chute.open) ht = IS_TOUCH ? '[낙하산] 버튼으로 펼치기' : 'Space 낙하산 펼치기';
+  let talkH = false;
+  if (!ht && !P.car && P.down <= 0 && !P.chute) { const tq = talkTarget(); if (tq) { const cd = cars.reduce((m, c) => c.dead || c.y > 2 ? m : Math.min(m, d2(c.x, c.z, P.x, P.z)), 99); if (d2(tq.x, tq.z, P.x, P.z) + 1 < cd) { ht = (IS_TOUCH ? '[대화] ' : '[F] ') + (tq.name && tq.role ? tq.name + ' · ' : '') + talkLabel(tq); talkH = true; } } }
+  if (IS_TOUCH) { const tf = $('tF'), lb = talkH ? '대화' : '탑승'; if (tf.textContent !== lb) tf.textContent = lb; }
   if (!ht && !P.car && P.down <= 0 && !P.chute) { const near = cars.find(c => d2(c.x, c.z, P.x, P.z) < (c.T.air ? 5.5 : c.T.tank ? 4.8 : 4)); if (near && !near.dead && near.y < 2) ht = (IS_TOUCH ? '[탑승] ' : '[F] ') + near.T.name + (near.T.mil && !near.stolen ? ' 탈취 (수배 ★4)' : near.driver === 'npc' ? ' 빼앗기' : ' 타기'); }
   if (!ht) for (const S of SHOPS) if (d2(S.x, S.z, P.x, P.z) < 5) ht = P.car ? '차에서 내려 ' + S.name + ' 입구 원으로 걸어가세요' : S.name + ' 입구 · 원 안으로 들어가세요';
   hint.style.display = ht ? 'block' : 'none'; hint.textContent = ht;
@@ -3146,6 +3518,7 @@ function init() {
   // 시작 차량: 플레이어 옆 도로에 스포츠카
   const sc = makeCar('sport', HOSPITAL.x + 4.5, HOSPITAL.z, Math.PI / 2, '#ff2f8f'); // 인도에 주차
   for (let k = 0; k < 18; k++) laneSpawn(25, 190);
+  buildStalls();
   for (let k = 0; k < 18; k++) spawnPed(8, 80);
   for (let k = 0; k < 14; k++) { const p = randomRoadNear(player.x, player.z, 15, 200); dropCash(p.x, p.z, irand(2, 15) * 10); }
   buildShops();
@@ -3189,7 +3562,7 @@ $('start').addEventListener('click', () => {
   toast(IS_TOUCH ? '미니맵을 누르면 큰 지도 · 목적지 설정' : 'M 지도 · R 라디오', '#d9a8ff');
 });
 requestAnimationFrame(loop);
-window.__g = { GUARDS, AA, TOWERS, ARMORY, setScoped: v => { scoped = v; }, GREN, get scopeShown() { return scopeShown; }, updateEnvMap, CARSPEC, THUMBS, carThumb, skidM, GLOWPTS, GROUND_M, cityMesh, makeCarMesh, dressView, applyOutfit, SNACKS, CLOTH, renderShop, get clock() { return clock; }, pModel, updateHeli, heliAI, spawnPoliceHeli, roofAt, bailChute, bikeFall, get touchDown() { return touchDown; }, ENV, setTime: h => { ENV.tod = h / 24; }, setRain: v => { ENV.rain = ENV.rainTo = v; ENV.lock = true; }, updateEnv, openMap, closeMap, get mapOpen() { return mapOpen; }, get waypoint() { return waypoint; }, setWaypoint: (x, z) => { waypoint = x == null ? null : { x, z }; gps = null; gpsT = 0; }, get gps() { return gps; }, gpsRoute, gpsNext, updateGPS, radio, radioNext, STATIONS, saveGame, readSave, applySave, cityMesh, rainMesh, get POOL() { return POOL; }, BEAMMAT, player, get cars() { return cars; }, get peds() { return peds; }, get pickups() { return pickups; }, get mission() { return mission; }, get offers() { return offers; }, K, touch, starter, enterOrExit, cam, renderer, scene, camera, blocks, update, updateCamera, updateHUD, solidAt, knock, makePed, SHOPS, DISPLAY, DEALER, CT, WEAPONS, openShop, closeShop, buy, selectWeapon, cycleWeapon, fire, castRay, damageCar, explode, get shopOpen() { return shopOpen; }, crime, clearWanted, spawnPolice, busted, makeCop, clearLine, BASE, BASEB, SLOTS, spawnArmyTank, spawnArmyJet, launch, blast, updateJet, get shells() { return shells; }, makeCar, setFire: v => { fireHeld = v; }, get started() { return started; }, press: k => { if (k === 'f') fPressed = true; if (k === 'punch') punchPressed = true; if (k === 'jump') jumpPressed = true; } };
+window.__g = { talkTo, talkTarget, get favor() { return favor; }, startFavor, endFavor, STALLS, SAYING, say, scare, spawnChat, dressKind, pedKind, kindOutfit, updateNPCs, npcState, GUARDS, AA, TOWERS, ARMORY, setScoped: v => { scoped = v; }, GREN, get scopeShown() { return scopeShown; }, updateEnvMap, CARSPEC, THUMBS, carThumb, skidM, GLOWPTS, GROUND_M, cityMesh, makeCarMesh, dressView, applyOutfit, SNACKS, CLOTH, renderShop, get clock() { return clock; }, pModel, updateHeli, heliAI, spawnPoliceHeli, roofAt, bailChute, bikeFall, get touchDown() { return touchDown; }, ENV, setTime: h => { ENV.tod = h / 24; }, setRain: v => { ENV.rain = ENV.rainTo = v; ENV.lock = true; }, updateEnv, openMap, closeMap, get mapOpen() { return mapOpen; }, get waypoint() { return waypoint; }, setWaypoint: (x, z) => { waypoint = x == null ? null : { x, z }; gps = null; gpsT = 0; }, get gps() { return gps; }, gpsRoute, gpsNext, updateGPS, radio, radioNext, STATIONS, saveGame, readSave, applySave, cityMesh, rainMesh, get POOL() { return POOL; }, BEAMMAT, player, get cars() { return cars; }, get peds() { return peds; }, get pickups() { return pickups; }, get mission() { return mission; }, get offers() { return offers; }, K, touch, starter, enterOrExit, cam, renderer, scene, camera, blocks, update, updateCamera, updateHUD, solidAt, knock, makePed, SHOPS, DISPLAY, DEALER, CT, WEAPONS, openShop, closeShop, buy, selectWeapon, cycleWeapon, fire, castRay, damageCar, explode, get shopOpen() { return shopOpen; }, crime, clearWanted, spawnPolice, busted, makeCop, clearLine, BASE, BASEB, SLOTS, spawnArmyTank, spawnArmyJet, launch, blast, updateJet, get shells() { return shells; }, makeCar, setFire: v => { fireHeld = v; }, get started() { return started; }, press: k => { if (k === 'f') fPressed = true; if (k === 'punch') punchPressed = true; if (k === 'jump') jumpPressed = true; } };
 </script>
 </body>
 </html>
