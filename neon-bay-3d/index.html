@@ -223,6 +223,12 @@
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script>
+// 웹사이트(GitHub Pages)로 열었을 때만: 홈 화면 앱 아이콘 + 오프라인 실행
+if (/\.github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)) {
+  for (const [rel, href] of [['manifest', 'manifest.webmanifest'], ['apple-touch-icon', 'apple-touch-icon.png'], ['icon', 'icon-192.png']]) { const l = document.createElement('link'); l.rel = rel; l.href = href; document.head.appendChild(l); }
+  for (const [n, c] of [['apple-mobile-web-app-capable', 'yes'], ['mobile-web-app-capable', 'yes'], ['apple-mobile-web-app-title', '네온 베이'], ['apple-mobile-web-app-status-bar-style', 'black-translucent'], ['theme-color', '#10131c']]) { const m = document.createElement('meta'); m.name = n; m.content = c; document.head.appendChild(m); }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 'use strict';
 const $ = id => document.getElementById(id);
 if (!window.THREE) { $('err').textContent = '3D 엔진을 불러오지 못했어요. 새로고침해 주세요.'; throw new Error('three missing'); }
