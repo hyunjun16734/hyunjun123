@@ -635,12 +635,13 @@ function collide(e, r) { // e:{x,z}
     }
     for (const C of b.circles) { const dx = e.x - C.x, dz = e.z - C.z, d = Math.hypot(dx, dz), rr = r + C.r; if (d < rr && d > 1e-4) { e.x += dx / d * (rr - d); e.z += dz / d * (rr - d); nx += dx / d; nz += dz / d; hit = true; } }
   });
-  const OUT = 150, minX = -OUT, maxX = BASE.x1 + OUT, minZ = -OUT, maxZ = WORLD + OUT;
+  if (CARR && CARR.hullE) { const cn = carrPush(e, r); if (cn) { nx += cn[0]; nz += cn[1]; hit = true; } }
+  const OUT = 3600, minX = -OUT, maxX = BASE.x1 + OUT, minZ = -OUT, maxZ = WORLD + OUT;
   if (e.x < minX + r) { e.x = minX + r; nx += 1; hit = true; } if (e.x > maxX - r) { e.x = maxX - r; nx -= 1; hit = true; }
   if (e.z < minZ + r) { e.z = minZ + r; nz += 1; hit = true; } if (e.z > maxZ - r) { e.z = maxZ - r; nz -= 1; hit = true; }
   if (!hit) return null; const l = Math.hypot(nx, nz) || 1; return { nx: nx / l, nz: nz / l };
 }
-function solidAt(x, y, z, m = 0) { return forNear(x, z, b => b.rects.some(R => x > R.x0 - m && x < R.x1 + m && z > R.z0 - m && z < R.z1 + m && y < R.h + .5 + m)); }
+function solidAt(x, y, z, m = 0) { return forNear(x, z, b => b.rects.some(R => x > R.x0 - m && x < R.x1 + m && z > R.z0 - m && z < R.z1 + m && y < R.h + .5 + m)) || carrSolid(x, y, z, m); }
 
 // ================= 사람 모델 =================
 const matCache = new Map();
@@ -741,6 +742,7 @@ const CT = {
   police: { name: '경찰차', max: 52, acc: 15, brake: 30, turn: 2.15, len: 4.6, wid: 1.9, h: .62, cab: [1.6, .56, 2.1, -.2], mass: 1.35, hp: 170 },
   tank: { name: '전차', max: 17, acc: 7, brake: 16, turn: 1.0, len: 7.2, wid: 3.5, h: 1, mass: 9, hp: 2400, tank: true, mil: true },
   jet: { name: '전투기', max: 95, acc: 14, brake: 25, turn: .95, len: 14, wid: 3, h: 1, mass: 6, hp: 500, air: true, mil: true, lift: 36, stall: 33, land: 72, span: 11 },
+  yacht: { name: '요트', max: 24, acc: 4.2, brake: 5, turn: .72, len: 15.5, wid: 4.6, h: 1, mass: 6, hp: 650, boat: true, yacht: true, top: 5.5 },
   boat: { name: '보트', max: 30, acc: 8.5, brake: 9, turn: 1.3, len: 5.3, wid: 2.2, h: .6, mass: 1.4, hp: 160, boat: true },
   van: { name: '밴', max: 29, acc: 6.5, brake: 18, turn: 1.6, len: 5, wid: 2.05, h: .7, cab: [1.95, 1.25, 3.2, -.55], mass: 1.8, hp: 170 },
   kestrel: { name: '케스트렐 GT', max: 62, acc: 16, brake: 32, turn: 2.2, len: 4.5, wid: 1.98, h: .5, mass: .95, hp: 130, price: 4500, design: 'gt', desc: '긴 보닛의 그랜드 투어러' },
@@ -1139,6 +1141,7 @@ function makeCarModel(type, color) {
 }
 function makeCarMesh(type, color) {
   if (CT[type].bike) return makeBikeMesh(type, color);
+  if (CT[type].yacht) return makeYachtMesh(color);
   if (CT[type].boat) return makeBoatMesh(type, color);
   if (CT[type].heli) return makeHeliMesh(type, color);
   if (CT[type].milv) return makeMilMesh(type, color);
@@ -1554,8 +1557,8 @@ function sandY(x, z) { if (inBaseR(x, z)) return 0; const e = cityOut(x, z); ret
 const PIER = { x0: -96, x1: -14, z0: WORLD / 2 - 2.5, z1: WORLD / 2 + 2.5, ex0: -110, ez0: WORLD / 2 - 9, ez1: WORLD / 2 + 9 };
 const pierTop = x => .06 + .32 * c01((-14 - x) / 6);
 const onPier = (x, z) => (x >= PIER.x0 && x <= PIER.x1 && z >= PIER.z0 && z <= PIER.z1) || (x >= PIER.ex0 && x < PIER.x0 + .01 && z >= PIER.ez0 && z <= PIER.ez1);
-function groundAt(x, z) { return onPier(x, z) ? pierTop(x) : sandY(x, z); }
-function seaDepth(x, z) { return Math.max(0, WL - groundAt(x, z)); }
+function baseGround(x, z) { return onPier(x, z) ? pierTop(x) : sandY(x, z); }
+function seaDepth(x, z) { return Math.max(0, WL - baseGround(x, z)); }
 const onSand = (x, z) => !inBaseR(x, z) && !onPier(x, z) && cityOut(x, z) > 4.5;
 const nearLadder = P => Math.abs(P.z - WORLD / 2) < 1.7 && P.x < PIER.ex0 + .4 && P.x > PIER.ex0 - 2.4;
 
@@ -1594,7 +1597,7 @@ const nearLadder = P => Math.abs(P.z - WORLD / 2) < 1.7 && P.x < PIER.ex0 + .4 &
   const ES = [0, 4.4, 4.6, 8, 14, 20, 23, 24, 25, SHORE - .7, SHORE, SHORE + .6, 28, 30, 32.5, 35, 38, 42, 48, 56, 66, 78, 92, 110];
   const sandM = HQ ? stdM({ vertexColors: true, map: grain, roughness: .96, metalness: 0, envMapIntensity: .4 }) : new THREE.MeshLambertMaterial({ vertexColors: true, map: grain });
   const sand = new THREE.Mesh(ring(ES, (x, z) => sandY(x, z), sandCol, true), sandM); sand.receiveShadow = true; scene.add(sand);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.MeshLambertMaterial({ color: new THREE.Color(0x1d3f44).convertSRGBToLinear() })); floor.rotation.x = -P2; floor.position.set(WORLD / 2, -4.06, WORLD / 2); scene.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.MeshLambertMaterial({ color: new THREE.Color(0x1d3f44).convertSRGBToLinear() })); floor.rotation.x = -P2; floor.position.set(WORLD / 2, -4.06, WORLD / 2); scene.add(floor); SEA.floor = floor;
   // 물: 반투명 + 흐르는 노멀맵
   const nrm = canvasTex(256, 256, (g, W) => {
     const H = new Float32Array(W * W), wv = [];
@@ -1732,7 +1735,8 @@ const nearLadder = P => Math.abs(P.z - WORLD / 2) < 1.7 && P.x < PIER.ex0 + .4 &
   cont.forEach(([x, y, z, c], i) => { dm.position.set(x, y, z); dm.rotation.set(0, 0, 0); dm.updateMatrix(); cI2.setMatrixAt(i, dm.matrix); cI2.setColorAt(i, lc.set(c)); }); ship.add(cI2);
   ship.position.set(-330, WL, -200); scene.add(ship); SEA.ship = ship;
   // 보트 정박 위치
-  SEA.spots = [{ x: -62, z: zc + 4.35, a: -P2 }, { x: -84, z: zc - 4.35, a: -P2 }, { x: WORLD / 2 + 40, z: -46, a: Math.PI, col: '#d8342c' }];
+  SEA.spots = [{ x: -62, z: zc + 4.35, a: -P2 }, { x: -84, z: zc - 4.35, a: -P2 }, { x: WORLD / 2 + 40, z: -46, a: Math.PI, col: '#d8342c' },
+    { type: 'yacht', x: PIER.ex0 - 2.7, z: zc, a: 0, col: '#f6f6f3' }, { type: 'yacht', x: -52, z: zc + 9.3, a: -P2, col: '#1c2a44' }, { type: 'yacht', x: -240, z: 140, a: .4 }, { type: 'yacht', x: 200, z: -200, a: 1.9 }];
 })();
 
 // 보트 모델
@@ -1770,7 +1774,7 @@ function makeBoatMesh(type, color) {
   return { g, body, wheels: [], fronts: [] };
 }
 function spawnBoat(S) {
-  const c = makeCar('boat', S.x, S.z, S.a, S.col || pick(['#f4f4f2', '#1f5fae', '#f4f4f2', '#127a74'])); c.keep = true; c.wy = WL - .1; c.vx = c.vz = 0; S.c = c; return c;
+  const c = makeCar(S.type || 'boat', S.x, S.z, S.a, S.col || (S.type === 'yacht' ? pick(['#f6f6f3', '#1c2a44', '#f6f6f3', '#30353d']) : pick(['#f4f4f2', '#1f5fae', '#f4f4f2', '#127a74']))); c.keep = true; c.wy = WL - .1; c.vx = c.vz = 0; S.c = c; return c;
 }
 function sinkCar(c) {
   const P = player; if (c.dead) return;
@@ -1790,12 +1794,13 @@ function splashFx(x, z, k = 1) {
 }
 function waterSnd(v) { if (!AC || muted) return; noise(.45, v * .8, 900); noise(.22, v * .5, 3200); }
 function pushOut(o, list, r) { for (const q of list) { const dx = o.x - q.x, dz = o.z - q.z, d = Math.hypot(dx, dz), rr = q.r + r; if (d < rr && d > 1e-4) { o.x += dx / d * (rr - d); o.z += dz / d * (rr - d); } } }
-function pierPush(c, r) { // 보트는 부두를 통과하지 못함
-  const R = [[PIER.x0, -20, PIER.z0, PIER.z1], [PIER.ex0, PIER.x0, PIER.ez0, PIER.ez1]];
-  for (const [x0, x1, z0, z1] of R) {
-    if (c.x < x0 - r || c.x > x1 + r || c.z < z0 - r || c.z > z1 + r) continue;
-    const l = c.x - (x0 - r), rr = x1 + r - c.x, t = c.z - (z0 - r), b = z1 + r - c.z, m = Math.min(l, rr, t, b);
-    if (m === l) { c.x = x0 - r; c.vx = Math.min(0, c.vx) * .3; } else if (m === rr) { c.x = x1 + r; c.vx = Math.max(0, c.vx) * .3; } else if (m === t) { c.z = z0 - r; c.vz = Math.min(0, c.vz) * .3; } else { c.z = z1 + r; c.vz = Math.max(0, c.vz) * .3; }
+function pierPush(c, r) { // 보트는 부두를 통과하지 못함 (긴 배는 앞·가운데·뒤 확인)
+  const R = [[PIER.x0, -20, PIER.z0, PIER.z1], [PIER.ex0, PIER.x0, PIER.ez0, PIER.ez1]], fx = Math.sin(c.a), fz = Math.cos(c.a);
+  for (const k of c.T.len > 8 ? [-c.T.len * .36, 0, c.T.len * .36] : [0]) for (const [x0, x1, z0, z1] of R) {
+    const px = c.x + fx * k, pz = c.z + fz * k;
+    if (px < x0 - r || px > x1 + r || pz < z0 - r || pz > z1 + r) continue;
+    const l = px - (x0 - r), rr = x1 + r - px, t = pz - (z0 - r), b = z1 + r - pz, m = Math.min(l, rr, t, b);
+    if (m === l) { c.x -= l; c.vx = Math.min(0, c.vx) * .3; } else if (m === rr) { c.x += rr; c.vx = Math.max(0, c.vx) * .3; } else if (m === t) { c.z -= t; c.vz = Math.min(0, c.vz) * .3; } else { c.z += b; c.vz = Math.max(0, c.vz) * .3; }
     if (c === player.car && c.speed > 5) { sfx.crash(); shake = Math.min(1, c.speed / 30); }
   }
 }
@@ -1803,20 +1808,29 @@ function pierPush(c, r) { // 보트는 부두를 통과하지 못함
 function seaFoot(P, dt) {
   if (P.wy == null) { P.wy = 0; P.swim = false; P.swimMove = 0; }
   if (!P.swim && P.wasPier && !onPier(P.x, P.z) && P.y < .45 && P.lpx != null && P.lpx < -20.3 && Math.hypot(P.x - P.lpx, P.z - P.lpz) < 1.5) { P.x = P.lpx; P.z = P.lpz; P.vx *= -.2; P.vz *= -.2; } // 난간
-  let g = groundAt(P.x, P.z);
+  let g = baseGround(P.x, P.z);
   if (P.swim && onPier(P.x, P.z)) g = sandY(P.x, P.z); // 헤엄칠 땐 부두 밑으로
+  const dk = deckAt(P.x, P.z); if (dk && P.wy > dk - 1.6) g = dk; // 항공모함 갑판
+  if (P.lpx == null || Math.hypot(P.x - P.lpx, P.z - P.lpz) > 4) { P.wy = Math.max(g, WL); P.fallV = 0; } // 순간이동(부활 등)
   if (P.swim && nearLadder(P)) { P.swim = false; P.x = PIER.ex0 + .45; P.z = WORLD / 2; g = pierTop(P.x); P.wy = g; P.vx = P.vz = 0; toast('사다리로 부두에 올라왔어요', '#9fe0ff'); }
+  if (P.swim && carrLadderD(P.x, P.z) < 4) { carrBoard(); g = CARR.DH; }
   const dep = WL - g;
-  if (!P.swim && dep > 1.08 && P.y < .3) { P.swim = true; P.y = 0; P.vy = 0; if (P.wy > WL + .4) splashFx(P.x, P.z, .8); }
-  else if (P.swim && dep < .95) P.swim = false;
+  if (P.fallV || P.wy > Math.max(g, WL) + 1.2) { // 높은 곳에서 떨어짐 (갑판 → 바다)
+    P.swim = false; P.fallV = (P.fallV || 0) + 24 * dt; P.wy -= P.fallV * dt;
+    const fl = Math.max(g, WL);
+    if (P.wy <= fl) { const v = P.fallV; P.wy = fl; P.fallV = 0; if (dep > 1.08) { P.swim = true; splashFx(P.x, P.z, clamp(v / 9, .8, 2.2)); } else if (v > 13) { hurt((v - 13) * 5); P.hurtT = .3; sfx.hit(); shake = .6; } }
+  } else {
+    if (!P.swim && dep > 1.08 && P.y < .3) { P.swim = true; P.y = 0; P.vy = 0; if (P.wy > WL + .4) splashFx(P.x, P.z, .8); }
+    else if (P.swim && dep < .95) P.swim = false;
+    const tgt = P.swim ? WL : g;
+    if (P.wy > tgt + .05) P.wy = Math.max(tgt, P.wy - dt * (P.wy - tgt > .25 ? 6.5 : 3)); else P.wy = lerp(P.wy, tgt, Math.min(1, dt * 10));
+  }
   if (P.swim) { pushOut(P, SEA.pil, .3); P.ph += dt * 2.3; }
   pushOut(P, SEA.obs, .3);
   const hs = Math.hypot(P.vx, P.vz);
   P.swimMove = lerp(P.swimMove, P.swim ? c01(hs / 1.4) : 0, Math.min(1, dt * 4));
-  const tgt = P.swim ? WL : g;
-  if (P.wy > tgt + .05) P.wy = Math.max(tgt, P.wy - dt * (P.wy - tgt > .25 ? 6.5 : 3)); else P.wy = lerp(P.wy, tgt, Math.min(1, dt * 10));
   P.wasPier = onPier(P.x, P.z) && !P.swim; P.lpx = P.x; P.lpz = P.z;
-  if (dep > .1 && hs > .7) { SEA.splT -= dt; if (SEA.splT < 0) { SEA.splT = P.swim ? .5 : .3; puff(P.x + rand(-.3, .3), WL + .08, P.z + rand(-.3, .3), P.swim ? 3 : 2, 0xeef6ff, 1, .5); if (Math.random() < .5) waterSnd(P.swim ? .07 : .05); } }
+  if (dep > .1 && hs > .7 && !P.fallV) { SEA.splT -= dt; if (SEA.splT < 0) { SEA.splT = P.swim ? .5 : .3; puff(P.x + rand(-.3, .3), WL + .08, P.z + rand(-.3, .3), P.swim ? 3 : 2, 0xeef6ff, 1, .5); if (Math.random() < .5) waterSnd(P.swim ? .07 : .05); } }
   return dep > .1 ? lerp(1, .52, c01((dep - .1) / .9)) : 1;
 }
 function seaPose(P) {
@@ -1832,7 +1846,9 @@ function updateSea(dt) {
   SEA.foamA.offset.set(t * .004, Math.sin(t * .8) * .13); SEA.foamM.opacity = .64 + Math.sin(t * .8 + 1.3) * .2;
   { const p = (t / 6.5) % 1; SEA.foamB.offset.set(-t * .003, -.4 + p * .78); SEA.foamBM.opacity = Math.sin(Math.PI * p) * .5; }
   if (SEA.buoys) { const dm = SEA.dm || (SEA.dm = new THREE.Object3D()); SEA.buoyP.forEach(([x, z, k], i) => { dm.position.set(x, WL + .05 + Math.sin(t * 1.4 + k) * .09, z); dm.rotation.set(Math.sin(t * 1.1 + k) * .12, 0, Math.cos(t * .9 + k) * .12); dm.scale.setScalar(1); dm.updateMatrix(); SEA.buoys.setMatrixAt(i, dm.matrix); }); SEA.buoys.instanceMatrix.needsUpdate = true; }
-  if (SEA.ship) { SEA.ship.position.z = -500 + ((t * 3.2) % (WORLD + 1000)); SEA.ship.position.y = WL - .2 + Math.sin(t * .4) * .15; }
+  if (SEA.ship && !SEA.ships) { SEA.ships = [[SEA.ship, -330, 3.2, 0, 500]]; for (const [x, sp, off] of [[-860, -2.6, 900], [-1450, 2.9, 2300]]) { const o = SEA.ship.clone(); if (sp < 0) o.rotation.y = Math.PI; o.position.x = x; scene.add(o); SEA.ships.push([o, x, sp, off, 1800]); } }
+  if (SEA.ships) for (const [o, x, sp, off, R] of SEA.ships) { const u = (t * Math.abs(sp) + off) % (WORLD + 2 * R); o.position.z = sp > 0 ? -R + u : WORLD + R - u; o.position.y = WL - .2 + Math.sin(t * .4 + x) * .15; }
+  { const TL = 9000 / 260, wx = WORLD / 2 + Math.round((camera.position.x - WORLD / 2) / TL) * TL, wz = WORLD / 2 + Math.round((camera.position.z - WORLD / 2) / TL) * TL; SEA.water.position.x = wx; SEA.water.position.z = wz; if (SEA.floor) { SEA.floor.position.x = wx; SEA.floor.position.z = wz; } }
   // 보트 (정박 위치에 없으면 다시 띄움)
   if (!SEA.init) { SEA.init = true; for (const S of SEA.spots) spawnBoat(S); }
   for (const S of SEA.spots) {
@@ -1844,26 +1860,27 @@ function updateSea(dt) {
   }
   for (const c of cars) {
     const T = c.T; if (T.air) { c.wy = 0; continue; }
-    const g = groundAt(c.x, c.z), dep = WL - g, near = d2(c.x, c.z, P.x, P.z) < 120;
+    const g = baseGround(c.x, c.z), dep = WL - g, near = d2(c.x, c.z, P.x, P.z) < 120;
     if (T.boat) {
-      const bob = Math.sin(t * 1.3 + c.x * .07) * .05 + Math.sin(t * .8 + c.z * .05) * .035;
-      if (g > WL - .34) { // 얕은 곳 → 좌초
-        if (g > WL - .1 && c.lx != null) { c.x = c.lx; c.z = c.lz; if (c === P.car && c.speed > 5) { sfx.crash(); shake = .4; } c.vx *= -.15; c.vz *= -.15; }
+      const Y = T.yacht ? .5 : 1, bob = (Math.sin(t * 1.3 + c.x * .07) * .05 + Math.sin(t * .8 + c.z * .05) * .035) * Y;
+      const hl = T.len * .4, gb = T.len > 8 ? Math.max(g, baseGround(c.x + Math.sin(c.a) * hl, c.z + Math.cos(c.a) * hl), baseGround(c.x - Math.sin(c.a) * hl, c.z - Math.cos(c.a) * hl)) : g;
+      if (gb > WL - .34) { // 얕은 곳 → 좌초
+        if (gb > WL - .1 && c.lx != null) { c.x = c.lx; c.z = c.lz; if (c === P.car && c.speed > 5) { sfx.crash(); shake = .4; } c.vx *= -.15; c.vz *= -.15; }
         c.vx *= Math.pow(.04, dt); c.vz *= Math.pow(.04, dt);
       }
-      pierPush(c, 1.15);
+      pierPush(c, T.yacht ? T.wid * .52 : 1.15);
       const pl = c01(c.fwd / T.max);
-      c.wy = Math.max(WL - .14 + bob + pl * .1, g);
+      c.wy = Math.max(WL - (T.yacht ? .22 : .14) + bob + pl * (T.yacht ? .06 : .1), g);
       c.m.g.position.set(c.x, c.y + c.wy, c.z);
-      c.m.body.rotation.x = c.pitch - pl * .09 + Math.sin(t * 1.1 + c.x * .05) * .025; c.m.body.rotation.z = c.roll * 2 + Math.sin(t * .9 + c.z * .06) * .03;
-      if (near && c.speed > 2.5 && Math.random() < dt * (3 + c.speed * .8)) { const sx = c.x - Math.sin(c.a) * 2.8, sz = c.z - Math.cos(c.a) * 2.8; puff(sx + rand(-.5, .5), WL + .1, sz + rand(-.5, .5), 2, 0xf4faff, 1 + c.speed * .06, .8); if (c.speed > 9) puff(c.x + Math.sin(c.a) * 1.5 + Math.cos(c.a) * rand(-1.1, 1.1), WL + .15, c.z + Math.cos(c.a) * 1.5 - Math.sin(c.a) * rand(-1.1, 1.1), 1, 0xffffff, 2.2, .45); }
+      c.m.body.rotation.x = (c.pitch - pl * .09 + Math.sin(t * 1.1 + c.x * .05) * .025) * Y; c.m.body.rotation.z = (c.roll * 2 + Math.sin(t * .9 + c.z * .06) * .03) * Y;
+      if (near && c.speed > 2.5 && Math.random() < dt * (3 + c.speed * .8)) { const sx = c.x - Math.sin(c.a) * T.len * .53, sz = c.z - Math.cos(c.a) * T.len * .53; puff(sx + rand(-.5, .5), WL + .1, sz + rand(-.5, .5), 2, 0xf4faff, 1 + c.speed * .06, .8); if (c.speed > 9) puff(c.x + Math.sin(c.a) * 1.5 + Math.cos(c.a) * rand(-1.1, 1.1), WL + .15, c.z + Math.cos(c.a) * 1.5 - Math.sin(c.a) * rand(-1.1, 1.1), 1, 0xffffff, 2.2, .45); }
       c.lx = c.x; c.lz = c.z; continue;
     }
     if (c.wy == null) c.wy = g;
     if (c.sunk) { c.wy = lerp(c.wy, g - .15, Math.min(1, dt * .8)); c.vx *= Math.pow(.05, dt); c.vz *= Math.pow(.05, dt); c.m.g.position.y = c.y + c.wy; if (near && Math.random() < dt * 2.5) puff(c.x + rand(-1, 1), WL + .05, c.z + rand(-1, 1), 1, 0xdff2ff, .4, .6); continue; }
     // AI 차량은 모래사장 끝에서 멈춤
-    if (c !== P.car && c.driver && c.driver !== 'player' && !c.dead && c.lx != null && g < -.05 && groundAt(c.lx, c.lz) >= g) { c.x = c.lx; c.z = c.lz; c.vx *= -.2; c.vz *= -.2; } // AI 차량은 물가에서 멈춤
-    const g2 = groundAt(c.x, c.z); c.lx = c.x; c.lz = c.z;
+    if (c !== P.car && c.driver && c.driver !== 'player' && !c.dead && c.lx != null && g < -.05 && baseGround(c.lx, c.lz) >= g) { c.x = c.lx; c.z = c.lz; c.vx *= -.2; c.vz *= -.2; } // AI 차량은 물가에서 멈춤
+    const g2 = baseGround(c.x, c.z); c.lx = c.x; c.lz = c.z;
     const dep2 = WL - g2;
     if (dep2 > .04 && c.y < .5) {
       const f = Math.pow(.12, dt * Math.min(1.6, dep2 / .55)); c.vx *= f; c.vz *= f;
@@ -1887,7 +1904,7 @@ function updateSea(dt) {
       const hs = AC.createBufferSource(); hs.buffer = NOISEBUF; hs.loop = true; const bpf = AC.createBiquadFilter(); bpf.type = 'bandpass'; bpf.frequency.value = 2400; bpf.Q.value = .6; const hg = AC.createGain(); hg.gain.value = .22;
       s.connect(lp); lp.connect(sw); hs.connect(bpf); bpf.connect(hg); hg.connect(sw); SEA.g = AC.createGain(); SEA.g.gain.value = 0; sw.connect(SEA.g); SEA.g.connect(master); s.start(); hs.start(AC.currentTime, .7); lfo.start();
     }
-    const x = P.car ? P.car.x : P.x, z = P.car ? P.car.z : P.z, e = cityOut(x, z), dd = inBaseR(x, z) ? 99 : e > SHORE ? Math.max(0, e - SHORE - 30) : SHORE - e;
+    const x = P.car ? P.car.x : P.x, z = P.car ? P.car.z : P.z, e = cityOut(x, z), dd = inBaseR(x, z) ? 99 : e > SHORE ? Math.min(40, Math.max(0, e - SHORE - 30)) : SHORE - e;
     SEA.vol = muted || shopOpen ? 0 : .17 * c01(1 - dd / 85); SEA.g.gain.setTargetAtTime(SEA.vol, AC.currentTime, .4);
   }
 }
@@ -1895,6 +1912,212 @@ function mmSea(g, ox, oy, s) {
   const r = SHORE * s, W = WORLD * s, PI = Math.PI; g.fillStyle = '#d9c48f'; g.beginPath();
   g.moveTo(ox, oy - r); g.lineTo(ox + W, oy - r); g.arc(ox + W, oy, r, -PI / 2, 0); g.lineTo(ox + W + r, oy + W); g.arc(ox + W, oy + W, r, 0, PI / 2); g.lineTo(ox, oy + W + r); g.arc(ox, oy + W, r, PI / 2, PI); g.lineTo(ox - r, oy); g.arc(ox, oy, r, PI, 1.5 * PI); g.fill();
   g.fillStyle = '#8a6440'; g.fillRect(ox + PIER.x0 * s, oy + PIER.z0 * s, (PIER.x1 - PIER.x0) * s, 5 * s); g.fillRect(ox + PIER.ex0 * s, oy + PIER.ez0 * s, (PIER.x0 - PIER.ex0) * s, 18 * s);
+}
+
+// ================= 요트 =================
+function makeYachtMesh(color) {
+  const H = boatHull(), g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const SX = 2.15, SY = 2.3, SZ = 2.95;
+  const add = (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; body.add(o); return o; };
+  const wh = paint('#f6f6f3'), teak = new THREE.MeshLambertMaterial({ color: 0xa8764a }), cream = new THREE.MeshLambertMaterial({ color: new THREE.Color(0xe9e2d0).convertSRGBToLinear() }), gl = CARMAT.glass, ch = CARMAT.chrome, dk = CARMAT.dark;
+  const hull = add(H.hull, paint(color)); hull.scale.set(SX, SY, SZ); hull.receiveShadow = true;
+  add(H.deck, teak).scale.set(SX, SY, SZ);
+  add(H.rail, ch).scale.set(SX * .97, SY * .98, SZ * .97);
+  // 선체 창 (긴 띠)
+  for (const sd of [-1, 1]) { add(box(.06, .2, 3.4), gl, sd * 2.13, 1.02, 2.3, 0, sd * .05); add(box(.06, .14, 1.2), gl, sd * 2.2, 1.0, -.6); }
+  // 살롱 (옆에서 본 단면을 밀어낸 형태)
+  const sp = new THREE.Shape(); sp.moveTo(-4.6, 1.45); sp.lineTo(3.4, 1.45); sp.lineTo(1.6, 3.1); sp.lineTo(-3.9, 3.15); sp.lineTo(-4.6, 2.9); sp.closePath();
+  const sg = new THREE.ExtrudeGeometry(sp, { depth: 3.6, bevelEnabled: true, bevelSize: .1, bevelThickness: .1, bevelSegments: 2, curveSegments: 1 }); sg.rotateY(-Math.PI / 2); sg.translate(1.8, 0, 0);
+  add(sg, wh).receiveShadow = true;
+  add(box(3.88, .72, 5.4), gl, 0, 2.34, -1.0); // 옆 유리창
+  add(box(3.4, .05, 1.62), gl, 0, 2.42, 2.58, .74); // 앞 유리
+  add(box(3.92, .08, 7.2), dk, 0, 1.52, -.5); // 살롱 아래 몰딩
+  // 플라이브리지
+  add(box(1.3, .85, .5), wh, -.4, 3.62, .95); add(box(1.36, .06, .56), dk, -.4, 4.07, .95);
+  add(box(1.5, .34, .04), gl, -.4, 4.3, 1.22, -.45);
+  add(new THREE.TorusGeometry(.2, .03, 6, 16), dk, -.75, 4.05, .66, -1.0);
+  add(box(1.5, .32, .6), cream, -.3, 3.38, 0); add(box(1.5, .5, .12), cream, -.3, 3.7, -.3);
+  add(box(3.1, .34, .6), cream, 0, 3.36, -3.35); add(box(3.1, .45, .12), cream, 0, 3.64, -3.65);
+  for (const sd of [-1, 1]) add(box(.6, .34, 1.9), cream, sd * 1.25, 3.36, -2.25);
+  add(box(1.2, .5, .8), wh, .9, 3.45, -2.2); // 테이블
+  for (const sd of [-1, 1]) { const p = add(box(.16, 2.3, .3), wh, sd * 1.35, 4.25, -1.35); p.rotation.z = sd * .3; p.rotation.x = -.25; add(box(.05, .05, 5.3), ch, sd * 1.82, 3.75, -1.25); }
+  add(box(2.5, .26, .55), wh, 0, 5.32, -1.62); add(new THREE.CylinderGeometry(.34, .34, .24, 16), wh, 0, 5.58, -1.62);
+  add(new THREE.CylinderGeometry(.025, .025, 1.3, 5), dk, .8, 6.0, -1.62); add(new THREE.CylinderGeometry(.025, .025, 1.0, 5), dk, -.8, 5.9, -1.62);
+  add(box(3.66, .05, .05), ch, 0, 3.75, 1.4);
+  // 앞갑판 선베드 · 뒤 데크 · 스윔 플랫폼
+  add(box(2.5, .22, 1.9), cream, 0, 1.72, 4.6); add(box(2.5, .3, .25), cream, 0, 1.8, 3.65);
+  add(box(.3, .18, .5), dk, 0, 1.62, 7.6);
+  add(box(3.5, .4, .6), cream, 0, 1.72, -6.55); add(box(3.5, .45, .12), cream, 0, 2.05, -6.85);
+  add(box(4.1, .14, 1.3), teak, 0, .5, -8.0); add(box(1.0, .5, .1), ch, 1.3, .8, -8.45);
+  add(box(.1, .1, .5), LIGHT.r, 1.95, 1.75, 5.6); add(box(.1, .1, .5), makeBoatMesh.g || (makeBoatMesh.g = new THREE.MeshBasicMaterial({ color: 0x22ff66 })), -1.95, 1.75, 5.6);
+  return { g, body, wheels: [], fronts: [], seat: { x: -.4, y: 2.62, z: .0 } };
+}
+
+// ================= 항공모함 (아주 먼 바다) =================
+var CARR = { x: -2050, z: WORLD / 2, DH: 17.5, isl: { x0: 24, x1: 34, z0: 20.5, z1: 51.5, h: 18.5 }, deck: null, hullE: null, ladder: { x: 22.6, z: 128 }, spots: [], init: false, warned: false, radar: null };
+const carrHW = z => z < -80 ? 20 * Math.pow(c01((z + 170) / 90), .6) : z < 120 ? 20 : 20 - (z - 120) * .09; // 흘수선 반폭
+const _lin = (A, z) => { if (z <= A[0][0]) return A[0][1]; for (let i = 1; i < A.length; i++) if (z <= A[i][0]) { const [z0, w0] = A[i - 1], [z1, w1] = A[i]; return w0 + (w1 - w0) * (z - z0) / (z1 - z0); } return A[A.length - 1][1]; };
+const CDS = [[-170, 4], [-160, 14], [-145, 22], [-125, 29], [-100, 33], [150, 33], [166, 30]];
+const CDP = [[-170, 4], [-160, 14], [-145, 22], [-125, 28], [-90, 30], [-60, 38], [-30, 48], [40, 52], [80, 47], [120, 36], [150, 33], [166, 30]];
+function inPoly(P, x, z) { let ins = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) ins = !ins; } return ins; }
+function deckAt(x, z) { // 갑판 높이 (갑판 밖이면 0)
+  if (!CARR || !CARR.deck) return 0; const lx = x - CARR.x, lz = z - CARR.z;
+  if (lx < -53 || lx > 34 || lz < -170 || lz > 166) return 0;
+  return lx > -_lin(CDP, lz) && lx < _lin(CDS, lz) ? CARR.DH : 0;
+}
+const inIsl = (lx, lz, m = 0) => lx > CARR.isl.x0 - m && lx < CARR.isl.x1 + m && lz > CARR.isl.z0 - m && lz < CARR.isl.z1 + m;
+function carrTop(x, z) { const d = deckAt(x, z); return d && inIsl(x - CARR.x, z - CARR.z) ? d + CARR.isl.h : d; }
+function carrSolid(x, y, z, m = 0) {
+  if (!CARR || !CARR.hullE) return false; const lx = x - CARR.x, lz = z - CARR.z;
+  if (lx < -56 || lx > 37 || lz < -173 || lz > 169 || y > CARR.DH + CARR.isl.h + m) return false;
+  if (y > CARR.DH) return inIsl(lx, lz, m) && deckAt(x, z) > 0;
+  if (y > CARR.DH - 5) return deckAt(x, z) > 0;
+  if (y < -4) return false;
+  let best = -1e9; for (const E of CARR.hullE) { const s = (lx - E.x) * E.nx + (lz - E.z) * E.nz; if (s > best) best = s; } return best < m;
+}
+function carrPush(e, r) { // 선체(물속) · 함교(갑판 위) 충돌
+  if (!CARR || !CARR.hullE) return null; const lx = e.x - CARR.x, lz = e.z - CARR.z;
+  if ( lx < -60 - r || lx > 40 + r || lz < -175 - r || lz > 172 + r) return null;
+  const ey = (e.y || 0) + (e.wy || 0);
+  if (ey < CARR.DH - 2.5) {
+    let best = -1e9, bn = null; for (const E of CARR.hullE) { const s = (lx - E.x) * E.nx + (lz - E.z) * E.nz; if (s > best) { best = s; bn = E; } }
+    if (best >= r) return null; const k = r - best; e.x += bn.nx * k; e.z += bn.nz * k; return [bn.nx, bn.nz];
+  }
+  const I = CARR.isl; if (ey > CARR.DH + I.h || !inIsl(lx, lz, r)) return null;
+  const l = lx - (I.x0 - r), rr = I.x1 + r - lx, t = lz - (I.z0 - r), b = I.z1 + r - lz, m = Math.min(l, rr, t, b);
+  if (m === l) { e.x -= l; return [-1, 0]; } if (m === rr) { e.x += rr; return [1, 0]; } if (m === t) { e.z -= t; return [0, -1]; } e.z += b; return [0, 1];
+}
+const carrLadderD = (x, z) => Math.hypot(x - CARR.x - CARR.ladder.x, z - CARR.z - CARR.ladder.z);
+function carrBoard() {
+  const P = player; P.x = CARR.x + 30.5; P.z = CARR.z + CARR.ladder.z - 1; P.a = Math.PI; P.swim = false; P.wy = CARR.DH; P.y = 0; P.vy = 0; P.vx = P.vz = 0; P.fallV = 0; P.lpx = P.x; P.lpz = P.z;
+  toast('승선 사다리로 항공모함 갑판에 올라왔어요', '#9fe0ff');
+}
+(function buildCarrier() {
+  const LC = h => new THREE.Color(h).convertSRGBToLinear(), X0 = CARR.x, Z0 = CARR.z, DH = CARR.DH;
+  // 갑판 외곽선 (우현 → 선미 → 좌현 → 선수)
+  const N = 84, zs = [...Array(N + 1)].map((_, i) => -170 + 336 * i / N);
+  CARR.deck = zs.map(z => [_lin(CDS, z), z]).concat(zs.slice().reverse().map(z => [-_lin(CDP, z), z]));
+  // 흘수선 선체 (볼록 다각형) → 바깥쪽 법선이 있는 변 목록
+  const hz = [-170, -166, -160, -150, -138, -124, -108, -92, -80, 120, 140, 156, 166], hp = hz.map(z => [carrHW(z), z]).concat(hz.slice().reverse().map(z => [-carrHW(z), z]));
+  CARR.hullE = []; for (let i = 0; i < hp.length; i++) { const a = hp[i], b = hp[(i + 1) % hp.length], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); if (l < .01) continue; let nx = dz / l, nz = -dx / l; if (nx * (a[0] + b[0]) / 2 + nz * ((a[1] + b[1]) / 2 - 0) < 0) { nx = -nx; nz = -nz; } CARR.hullE.push({ x: a[0], z: a[1], nx, nz }); }
+  // 선체: 고리들을 이어 붙임 (면마다 색)
+  const ringPts = (wS, wP) => zs.map(z => [wS(z), z]).concat(zs.slice().reverse().map(z => [-wP(z), z]));
+  const hullTop = (z, dw) => Math.min(carrHW(z) * 1.22 + 1.2, dw - .6);
+  const RG = [
+    [ringPts(z => carrHW(z) * .97, z => carrHW(z) * .97), -3.9],
+    [ringPts(carrHW, carrHW), WL + .8],
+    [ringPts(z => hullTop(z, _lin(CDS, z)), z => hullTop(z, _lin(CDP, z))), DH - 5],
+    [CARR.deck, DH - 5], [CARR.deck, DH - .02],
+  ];
+  const BC = [LC(0x2a2c30), LC(0x737b83), LC(0x565c63), LC(0x6a7178)], pos = [], col = [];
+  for (let r = 0; r < RG.length - 1; r++) {
+    const [A, ya] = RG[r], [B, yb] = RG[r + 1], cc = BC[r], M = A.length;
+    for (let i = 0; i < M; i++) {
+      const j = (i + 1) % M, a0 = [A[i][0], ya, A[i][1]], a1 = [A[j][0], ya, A[j][1]], b0 = [B[i][0], yb, B[i][1]], b1 = [B[j][0], yb, B[j][1]];
+      for (const v of [a0, b0, a1, a1, b0, b1]) { pos.push(...v); col.push(cc.r, cc.g, cc.b); }
+    }
+  }
+  let hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); hg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  { // 바깥을 향하도록 감기 방향 확인
+    const p = hg.attributes.position.array, i = (Math.floor(N / 2) * 6 + 6 * (2 * N + 2)) * 3, a = new V3(p[i], p[i + 1], p[i + 2]), b = new V3(p[i + 3], p[i + 4], p[i + 5]), c = new V3(p[i + 6], p[i + 7], p[i + 8]);
+    const n = b.clone().sub(a).cross(c.clone().sub(a)); if (n.x * a.x + n.z * a.z < 0) for (let k = 0; k < p.length; k += 9) for (let q = 0; q < 3; q++) { const t = p[k + 3 + q]; p[k + 3 + q] = p[k + 6 + q]; p[k + 6 + q] = t; }
+  }
+  hg.computeVertexNormals();
+  const hullM = HQ ? stdM({ vertexColors: true, roughness: .72, metalness: .25, envMapIntensity: .5 }) : new THREE.MeshLambertMaterial({ vertexColors: true });
+  const grp = new THREE.Group(); grp.position.set(X0, 0, Z0); scene.add(grp); CARR.g = grp;
+  const hull = new THREE.Mesh(hg, hullM); hull.castShadow = hull.receiveShadow = true; grp.add(hull);
+  // 비행갑판 텍스처
+  const TW = 512, TH = 1536, TX = lx => (lx + 56) / 112 * TW, TY = lz => (lz + 170) / 340 * TH, PM = TW / 112;
+  const deckTex = canvasTex(TW, TH, (g) => {
+    g.fillStyle = '#46494d'; g.fillRect(0, 0, TW, TH);
+    for (let i = 0; i < 9000; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.07)'; g.fillRect(Math.random() * TW, Math.random() * TH, 1 + Math.random() * 3, 1 + Math.random() * 3); }
+    const line = (pts, c, w, dash) => { g.strokeStyle = c; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); pts.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo'](TX(x), TY(z))); g.stroke(); g.setLineDash([]); };
+    line(CARR.deck.concat([CARR.deck[0]]), '#e8e8e8', 2.2);
+    // 경사 착함 갑판
+    const A = [-4, 166], B = [-42, -40], dl = Math.hypot(B[0] - A[0], B[1] - A[1]), d = [(B[0] - A[0]) / dl, (B[1] - A[1]) / dl], n = [-d[1], d[0]];
+    const at = (s, o) => [A[0] + d[0] * s + n[0] * o, A[1] + d[1] * s + n[1] * o];
+    for (let s = 0; s < 70; s += 2.5) { g.fillStyle = `rgba(20,20,22,${.12 + Math.random() * .1})`; const [x, z] = at(s + rand(0, 40), rand(-3, 3)); g.fillRect(TX(x) - 2, TY(z) - 6, 4 + Math.random() * 3, 12 + Math.random() * 10); }
+    line([at(0, 0), at(dl, 0)], '#f2f2f2', 2.6, [26, 18]);
+    for (const o of [-11.5, 11.5]) line([at(0, o), at(dl, o)], '#f2f2f2', 1.8, [14, 10]);
+    line([at(10, 14.5), at(dl, 14.5)], '#d03a2e', 2);
+    for (const s of [36, 48, 60, 72]) line([at(s, -12), at(s, 12)], '#9b9b9b', 2.4);
+    for (let k = 0; k < 6; k++) line([at(1 + k * 1.2, -11.5), at(1 + k * 1.2, 11.5)], k % 2 ? '#f2f2f2' : '#d03a2e', 3);
+    // 캐터펄트
+    for (const cx of [-10, 10]) { line([[cx, -92], [cx, -166]], '#2c2e31', 3.2); line([[cx + 1.4, -92], [cx + 1.4, -160]], '#f2f2f2', 1.2, [10, 10]); }
+    // 유도선 · 승강기 · 헬기 착륙장
+    g.strokeStyle = '#e2b62a'; g.lineWidth = 2.4; line([[16, -150], [16, 150]], '#e2b62a', 2.4);
+    for (const z of [70, 90, 110]) { g.beginPath(); g.moveTo(TX(16), TY(z + 9)); g.quadraticCurveTo(TX(16), TY(z), TX(24), TY(z)); g.stroke(); }
+    for (const [x0, x1, z0, z1] of [[26, 34, -8, 10], [26, 34, 58, 76], [-48, -40, 70, 88]]) { g.strokeStyle = '#e2b62a'; g.lineWidth = 2; g.setLineDash([8, 6]); g.strokeRect(TX(x0), TY(z0), TX(x1) - TX(x0), TY(z1) - TY(z0)); g.setLineDash([]); }
+    g.strokeStyle = '#f2f2f2'; g.lineWidth = 2; g.beginPath(); g.arc(TX(21), TY(148), 6 * PM, 0, 7); g.stroke();
+    g.fillStyle = '#f2f2f2'; g.font = `900 ${Math.round(7 * PM)}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('H', TX(21), TY(148));
+    g.font = `900 ${Math.round(24 * PM)}px system-ui,sans-serif`; g.fillText('07', TX(2), TY(-128));
+  }, false, false);
+  const tri = THREE.ShapeUtils.triangulateShape(CARR.deck.map(([x, z]) => new THREE.Vector2(x, z)), []), dp = [], duv = [];
+  for (const t of tri) { const vs = t.map(k => CARR.deck[k]); const cr = (vs[1][0] - vs[0][0]) * (vs[2][1] - vs[0][1]) - (vs[1][1] - vs[0][1]) * (vs[2][0] - vs[0][0]); const o = cr < 0 ? [0, 1, 2] : [0, 2, 1]; for (const k of o) { const [x, z] = vs[k]; dp.push(x, DH, z); duv.push(TX(x) / TW, TY(z) / TH); } }
+  const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(dp, 3)); dg.setAttribute('uv', new THREE.Float32BufferAttribute(duv, 2)); dg.computeVertexNormals();
+  const deckM = HQ ? stdM({ map: deckTex, roughness: .92, metalness: .05, envMapIntensity: .35 }) : new THREE.MeshLambertMaterial({ map: deckTex });
+  const deck = new THREE.Mesh(dg, deckM); deck.receiveShadow = true; grp.add(deck);
+  // 함교 (아일랜드)
+  const grey = HQ ? stdM({ color: LC(0x7a8289), roughness: .7, metalness: .2, envMapIntensity: .5 }) : new THREE.MeshLambertMaterial({ color: LC(0x7a8289) });
+  const dark = new THREE.MeshLambertMaterial({ color: LC(0x24272b) }), win = new THREE.MeshLambertMaterial({ color: LC(0x15202a) });
+  const add = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; o.receiveShadow = true; grp.add(o); return o; };
+  const I = CARR.isl;
+  add(box(I.x1 - I.x0, 10, I.z1 - I.z0), grey, (I.x0 + I.x1) / 2, DH + 5, (I.z0 + I.z1) / 2);
+  add(box(8.4, 5, 19), grey, 28.8, DH + 12.5, 34);
+  add(box(8.8, 2.6, 13), grey, 28.8, DH + 16.3, 32);
+  add(box(9.0, 1.0, 13.2), win, 28.8, DH + 16.6, 32);
+  add(box(9.1, .25, 13.6), dark, 28.8, DH + 17.7, 32);
+  for (const [x, z, ry] of [[23.8, 30, -Math.PI / 2], [33.9, 30, Math.PI / 2], [28.8, 24.3, Math.PI]]) add(box(4.2, 3.6, .25), dark, x, DH + 12.6, z, 0, ry);
+  for (const z of [24, 31, 38, 45]) add(box(9.1, .5, 2.6), win, 29, DH + 3 + (z % 2), z);
+  add(new THREE.CylinderGeometry(.35, .5, 12, 8), grey, 29, DH + 24, 33);
+  add(box(.25, .25, 7), grey, 29, DH + 26, 33); add(box(.25, .25, 4.5), grey, 29, DH + 28.5, 33);
+  const radar = add(box(.25, 1.1, 4.2), dark, 29, DH + 30.6, 33); CARR.radar = radar;
+  const red = new THREE.MeshBasicMaterial({ color: 0xff2a2a }); add(new THREE.SphereGeometry(.35, 8, 6), red, 29, DH + 31.6, 33);
+  const num = new THREE.Mesh(new THREE.PlaneGeometry(6, 4.2), new THREE.MeshLambertMaterial({ map: canvasTex(256, 180, (g) => { g.fillStyle = '#7a8289'; g.fillRect(0, 0, 256, 180); g.fillStyle = '#f4f4f4'; g.font = '900 150px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('07', 128, 96); }) }));
+  num.position.set(I.x1 + .06, DH + 8, 36); num.rotation.y = Math.PI / 2; grp.add(num);
+  // 근접 방어 포탑 · 블라스트 디플렉터 · 선체 측면
+  const wht = new THREE.MeshLambertMaterial({ color: LC(0xe6e6e2) });
+  for (const [x, z] of [[-20, -152], [27, -142], [-28, 160], [27, 160]]) { add(new THREE.CylinderGeometry(1.3, 1.5, 1.4, 12), grey, x, DH + .7, z); add(new THREE.SphereGeometry(1.15, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), wht, x, DH + 1.4, z); add(new THREE.CylinderGeometry(.12, .12, 2.2, 6), dark, x, DH + 1.6, z + (z < 0 ? -1.4 : 1.4), Math.PI / 2); }
+  for (const x of [-10, 10]) add(box(10, .25, 3.4), grey, x, DH + 1.2, -84, -.9);
+  // 승선 사다리 (우현, 물 위 발판 → 선체 출입구)
+  const L = CARR.ladder; add(box(3.6, .3, 4.5), grey, L.x + .4, WL + .5, L.z);
+  const s0 = new V3(L.x + 1.6, WL + .6, L.z - 2), s1 = new V3(25.2, DH - 6.4, L.z - 18), sl = s0.distanceTo(s1);
+  for (const [ox, oy, w, h] of [[0, 0, 1.4, .14], [-.68, .9, .06, .06], [.68, .9, .06, .06]]) { const st = add(box(w, h, sl), oy ? CARR_RAIL() : grey, (s0.x + s1.x) / 2 + ox, (s0.y + s1.y) / 2 + oy, (s0.z + s1.z) / 2); st.lookAt(X0 + (s1.x + ox), s1.y + oy, Z0 + s1.z); }
+  add(box(.5, 2.2, 2.4), dark, 25.45, DH - 6.3, L.z - 19);
+  // 물결 (선체 주변 거품)
+  const fm = new THREE.Mesh(new THREE.RingGeometry(1, 1.06, 64, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .25, depthWrite: false })); fm.rotation.x = -Math.PI / 2; fm.scale.set(21.5, 168, 1); fm.position.set(0, WL + .04, -2); grp.add(fm);
+  CARR.slabs = [[-20.5, -4, -150, 20.5, DH, 166], [-46, DH - 5, -125, 33, DH, 150], [I.x0, DH, I.z0, I.x1, DH + I.h, I.z1]];
+  // 탑재기 정박 위치 (로컬 좌표)
+  CARR.spots = [
+    { type: 'jet', lx: 24, lz: 70, a: -2.5 }, { type: 'jet', lx: 24, lz: 90, a: -2.5 }, { type: 'jet', lx: 24, lz: 110, a: -2.5 },
+    { type: 'jet', lx: -10, lz: -98, a: Math.PI }, { type: 'jet', lx: 10, lz: -98, a: Math.PI },
+    { type: 'mheli', lx: 21, lz: 148, a: Math.PI },
+  ].map(S => Object.assign(S, { x: X0 + S.lx, z: Z0 + S.lz }));
+})();
+function CARR_RAIL() { return CARR_RAIL.m || (CARR_RAIL.m = new THREE.MeshLambertMaterial({ color: 0xd8dade })); }
+function carrSpawn(S) {
+  const c = makeCar(S.type, S.x, S.z, S.a, S.type === 'jet' ? '#8a939c' : '#6c757d'); c.keep = true; c.carrier = true; c.y = CARR.DH; c.wy = 0; S.c = c; syncCar(c); return c;
+}
+function updateCarrier(dt) {
+  const P = player, px = P.car ? P.car.x : P.x, pz = P.car ? P.car.z : P.z, dC = d2(px, pz, CARR.x, CARR.z);
+  if (CARR.radar && dC < 900) CARR.radar.rotation.y += dt * 1.4;
+  if (!CARR.init) { CARR.init = true; for (const S of CARR.spots) carrSpawn(S); }
+  if (dC < 520 && !CARR.warned) { CARR.warned = true; toast('항공모함 해룡 · 전투기·공격헬기를 훔칠 수 있어요 (수배 ★4)', '#9fd3ff'); toast('오른쪽 뒤편 승선 사다리로 헤엄치거나 보트로 다가가면 갑판에 올라가요', '#9fe0ff'); }
+  if (dC > 900) CARR.warned = false;
+  if (dC < 600) return;
+  for (const S of CARR.spots) {
+    const c = S.c, gone = !c || !cars.includes(c);
+    if (c && c === P.car) continue;
+    if (!gone && !c.dead && d2(c.x, c.z, S.x, S.z) < 20) continue;
+    if (!gone) { if (c.owned && !c.dead) c.keep = false; else removeCar(c); }
+    carrSpawn(S);
+  }
+}
+function groundAt(x, z) { return Math.max(baseGround(x, z), deckAt(x, z)); }
+function mmCarrier(g, ox, oy, s) {
+  if (!CARR.deck) return;
+  g.fillStyle = '#7d858c'; g.beginPath(); CARR.deck.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo'](ox + (CARR.x + x) * s, oy + (CARR.z + z) * s)); g.closePath(); g.fill();
+  const I = CARR.isl; g.fillStyle = '#3b4046'; g.fillRect(ox + (CARR.x + I.x0) * s, oy + (CARR.z + I.z0) * s, (I.x1 - I.x0) * s, (I.z1 - I.z0) * s);
 }
 
 // ================= 엔티티 =================
@@ -2675,6 +2898,7 @@ function castRay(o, d, tmin, tmax, skip = player.car) { // 가장 가까운 맞�
     if (slab(o.x, o.y, o.z, d.x, d.y, d.z, b.x0 - 1, 0, b.z0 - 1, b.x1 + 1, b.maxH + 3, b.z1 + 1) >= best.t) continue;
     for (const Rr of b.rects) { const t = slab(o.x, o.y, o.z, d.x, d.y, d.z, Rr.x0, 0, Rr.z0, Rr.x1, Rr.h, Rr.z1); if (t > tmin && t < best.t) best = { t, kind: 'wall' }; }
   }
+  if (CARR && CARR.slabs && Math.abs(o.x - CARR.x) < tmax + 200 && Math.abs(o.z - CARR.z) < tmax + 200) for (const [x0, y0, z0, x1, y1, z1] of CARR.slabs) { const t = slab(o.x, o.y, o.z, d.x, d.y, d.z, CARR.x + x0, y0, CARR.z + z0, CARR.x + x1, y1, CARR.z + z1); if (t > tmin && t < best.t) best = { t, kind: 'wall' }; }
   for (const c of cars) {
     if (c === skip) continue;
     const ca = Math.cos(c.a), sa = Math.sin(c.a), rx = o.x - c.x, rz = o.z - c.z;
@@ -2842,18 +3066,22 @@ function crashJet(c) { c.hitByP = c.hitByP || false; damageCar(c, 1e6, false); }
 function updateJet(c, dt, ctl) {
   const T = c.T;
   if (c.dead) {
-    if (c.y > 0) { c.y = Math.max(0, c.y - 30 * dt); c.x += Math.sin(c.a) * c.fwd * .6 * dt; c.z += Math.cos(c.a) * c.fwd * .6 * dt; c.jp = lerp(c.jp, -.5, dt); c.jr += dt * 2; if (Math.random() < dt * 20) puff(c.x, c.y + 1, c.z, 1, 0x333333, 1, 1.4); if (c.y === 0) { c.fwd = 0; c.jp = 0; puff(c.x, 1, c.z, 12, 0xff8a1e, 4, 1); } }
+    const ct0 = carrTop(c.x, c.z), fl0 = c.y > ct0 - 1.5 ? ct0 : 0;
+    if (c.y > fl0) { c.y = Math.max(fl0, c.y - 30 * dt); c.x += Math.sin(c.a) * c.fwd * .6 * dt; c.z += Math.cos(c.a) * c.fwd * .6 * dt; c.jp = lerp(c.jp, -.5, dt); c.jr += dt * 2; if (Math.random() < dt * 20) puff(c.x, c.y + 1, c.z, 1, 0x333333, 1, 1.4); if (c.y === fl0) { c.fwd = 0; c.jp = 0; puff(c.x, fl0 + 1, c.z, 12, 0xff8a1e, 4, 1); } }
     syncCar(c); return;
   }
   if (ctl.thrAbs !== undefined) c.thrt = lerp(c.thrt, ctl.thrAbs, Math.min(1, dt * 2)); else c.thrt = clamp(c.thrt + ctl.thr * dt * .7, 0, 1);
   let v = c.fwd;
   if (!c.air) {
     const tgt = ctl.brake ? 0 : c.thrt * T.max;
-    if (tgt > v) v = Math.min(tgt, v + T.acc * dt); else v = Math.max(tgt, v - (ctl.brake ? 22 : 5) * dt);
+    if (c.trap) { v = Math.max(0, v - 30 * dt); c.thrt = 0; if (v < .5) c.trap = false; } // 어레스팅 와이어
+    else if (tgt > v) v = Math.min(tgt, v + T.acc * (c.y > 5 ? 2.3 : 1) * dt); else v = Math.max(tgt, v - (ctl.brake ? 22 : 5) * dt); // 갑판 위: 캐터펄트
     const yd = angDiff(ctl.desYaw, c.a); c.a += clamp(yd * 2, -1, 1) * Math.min(1, v / 6) * .75 * dt;
     c.jp = lerp(c.jp, 0, dt * 4); c.jr = lerp(c.jr, 0, dt * 4);
-    c.x += Math.sin(c.a) * v * dt; c.z += Math.cos(c.a) * v * dt; c.y = 0;
-    if (v > T.lift && (ctl.desP > .04 || v > T.lift + 8)) { c.air = true; c.jp = .12; c.y = .3; }
+    c.x += Math.sin(c.a) * v * dt; c.z += Math.cos(c.a) * v * dt;
+    const gY = deckAt(c.x, c.z);
+    if (c.y > gY + 1.5) { c.air = true; c.jp = -.08; v = Math.max(v, 14); if (c === player.car) toast('갑판 끝에서 떨어지고 있어요! 기수를 올리세요', '#ffb03d'); } else c.y = gY;
+    if (!c.air && v > T.lift && (ctl.desP > .04 || v > T.lift + 8)) { c.air = true; c.jp = .12; c.y = gY + .3; c.trap = false; }
     const n = collide(c, 1.6); if (n) { if (v > 30) { crashJet(c); return; } v *= .4; }
   } else {
     const tgt = 30 + c.thrt * (T.max - 30);
@@ -2870,13 +3098,14 @@ function updateJet(c, dt, ctl) {
     if (c.y > 380) { c.y = 380; c.jp = Math.min(c.jp, 0); }
     const nx = c.x + Math.sin(c.a) * 6, nz = c.z + Math.cos(c.a) * 6;
     if (solidAt(c.x, c.y + 1, c.z) || solidAt(nx, c.y + 1 + Math.sin(c.jp) * 6, nz)) { crashJet(c); return; }
-    if (c.y <= .25) {
-      if (onLand(c.x, c.z) && c.jp > -.22 && v < T.land && Math.abs(c.jr) < .5) { c.air = false; c.y = 0; c.jp = 0; }
-      else { c.y = 0; crashJet(c); return; }
+    const gY = deckAt(c.x, c.z);
+    if (c.y <= gY + .25) {
+      if ((onLand(c.x, c.z) || gY > 0) && c.y > gY - 1.5 && c.jp > -.22 && v < T.land && Math.abs(c.jr) < (gY > 0 ? .75 : .5)) { c.air = false; c.y = gY; c.jp = 0; if (gY > 0) { c.trap = true; if (c === player.car) toast('착함 성공! 어레스팅 와이어에 걸렸어요', '#9fe0ff'); } }
+      else { c.y = c.y > gY - 1.5 ? gY : Math.max(0, c.y); crashJet(c); return; }
     }
   }
   c.fwd = v; c.speed = v; c.vx = Math.sin(c.a) * v * Math.cos(c.jp); c.vz = Math.cos(c.a) * v * Math.cos(c.jp);
-  c.m.gear.visible = c.y < 25; c.m.glow.visible = c.thrt > .15; c.m.glow.scale.setScalar(.5 + c.thrt * .45);
+  c.m.gear.visible = !c.air || c.y < 25 + deckAt(c.x, c.z); c.m.glow.visible = c.thrt > .15; c.m.glow.scale.setScalar(.5 + c.thrt * .45);
   syncCar(c);
 }
 function jetCannon(c, aimDir, byPlayer, target) {
@@ -2899,7 +3128,7 @@ function jetCannon(c, aimDir, byPlayer, target) {
 }
 
 // ================= 헬리콥터 =================
-function roofAt(x, z) { let h = 0; forNear(x, z, b => { for (const Rr of b.rects) if (x > Rr.x0 && x < Rr.x1 && z > Rr.z0 && z < Rr.z1 && Rr.h > h) h = Rr.h; return false; }); return h; }
+function roofAt(x, z) { let h = carrTop(x, z); forNear(x, z, b => { for (const Rr of b.rects) if (x > Rr.x0 && x < Rr.x1 && z > Rr.z0 && z < Rr.z1 && Rr.h > h) h = Rr.h; return false; }); return h; }
 function updateHeli(c, dt, ctl) {
   const T = c.T, m = c.m;
   if (c.dead) {
@@ -2987,7 +3216,7 @@ function heliAI(c, dt) {
 function bailChute(c) { // 비행 중 뛰어내리기
   const P = player, rx = -Math.cos(c.a), rz = Math.sin(c.a);
   c.driver = null; P.car = null; pModel.root.visible = true;
-  P.x = c.x - rx * 3; P.z = c.z - rz * 3; P.y = c.y; P.vy = 0; P.vx = c.vx * .5; P.vz = c.vz * .5; P.down = 0; P.a = c.a; P.chute = { open: false, t: 0 };
+  P.x = c.x - rx * 3; P.z = c.z - rz * 3; P.y = c.y; P.vy = 0; P.vx = c.vx * .5; P.vz = c.vz * .5; P.down = 0; P.a = c.a; P.chute = { open: false, t: 0 }; P.wy = 0; P.fallV = 0;
   if (!c.T.heli) c.thrt = .3;
   sfx.door(); toast(IS_TOUCH ? '[낙하산] 버튼으로 펼치기' : 'Space로 낙하산 펼치기', '#ffd23f'); cam.dist = 8; clampPitch();
 }
@@ -3002,8 +3231,9 @@ function updateChute(dt) {
   P.vx = lerp(P.vx, mx * hs, k); P.vz = lerp(P.vz, mz * hs, k); P.a += angDiff(cam.yaw, P.a) * Math.min(1, dt * 3);
   jumpPressed = punchPressed = false;
   P.x += P.vx * dt; P.z += P.vz * dt; P.y += P.vy * dt; collide(P, .33);
-  if (P.y <= 0) {
-    const hard = !C.open; P.y = 0; P.vy = 0; P.vx *= .3; P.vz *= .3; P.chute = null; clampPitch();
+  const glC = deckAt(P.x, P.z);
+  if (P.y <= glC) {
+    const hard = !C.open; P.y = 0; P.vy = 0; P.wy = glC || Math.max(WL, baseGround(P.x, P.z)); P.fallV = 0; P.lpx = P.x; P.lpz = P.z; P.vx *= .3; P.vz *= .3; P.chute = null; clampPitch();
     if (hard) { hurt(45); P.down = 2; sfx.hit(); } else toast('착지!', '#7dff9a');
   }
   P.mode = P.chute ? (C.open ? 'chute' : 'fall') : 'idle';
@@ -3503,7 +3733,7 @@ function tankAI(c, dt) {
   }
 }
 function jetAI(c, dt) {
-  const P = player, tgt = P.car || P, ty = (tgt.y || 0) + 1, J = c.jai;
+  const P = player, tgt = P.car || P, ty = (tgt === P ? P.y + Math.max(0, P.wy || 0) : tgt.y || 0) + 1, J = c.jai;
   const dx = tgt.x - c.x, dz = tgt.z - c.z, hd = Math.hypot(dx, dz), dy = ty - c.y;
   let desYaw = c.a, desP = 0, thr = .8;
   J.t -= dt;
@@ -3945,7 +4175,7 @@ function drawMini() {
   const W = mm.width, C = W / 2, sc = 1.15;
   const phi = Math.atan2(Math.cos(cam.yaw), Math.sin(cam.yaw)), th = -Math.PI / 2 - phi;
   mg.save(); mg.clearRect(0, 0, W, W); mg.beginPath(); mg.arc(C, C, C, 0, 7); mg.clip(); mg.fillStyle = '#2a7fb0'; mg.fillRect(0, 0, W, W);
-  mg.translate(C, C); mg.rotate(th); mg.scale(sc, sc); mmSea(mg, -player.x * MS, -player.z * MS, MS); mg.drawImage(mmBase, -player.x * MS, -player.z * MS);
+  mg.translate(C, C); mg.rotate(th); mg.scale(sc, sc); mmSea(mg, -player.x * MS, -player.z * MS, MS); mmCarrier(mg, -player.x * MS, -player.z * MS, MS); mg.drawImage(mmBase, -player.x * MS, -player.z * MS);
   if (gps) { mg.lineJoin = mg.lineCap = 'round'; mg.beginPath(); gps.pts.forEach(([x, z], i) => { const X = (x - player.x) * MS, Z = (z - player.z) * MS; i ? mg.lineTo(X, Z) : mg.moveTo(X, Z); }); mg.strokeStyle = 'rgba(0,0,0,.55)'; mg.lineWidth = 9 / sc; mg.stroke(); mg.strokeStyle = gps.col; mg.lineWidth = 5.5 / sc; mg.stroke(); }
   mg.restore();
   const dot = (x, z, col, r, clampEdge) => { let dx = (x - player.x) * MS * sc, dz = (z - player.z) * MS * sc; let rx = dx * Math.cos(th) - dz * Math.sin(th), ry = dx * Math.sin(th) + dz * Math.cos(th); const l = Math.hypot(rx, ry); if (l > C - 12) { if (!clampEdge) return; rx = rx / l * (C - 12); ry = ry / l * (C - 12); } mg.fillStyle = col; mg.strokeStyle = '#000'; mg.lineWidth = 3; mg.beginPath(); mg.arc(C + rx, C + ry, r, 0, 7); mg.fill(); mg.stroke(); };
@@ -3954,6 +4184,7 @@ function drawMini() {
   for (const S of SHOPS) dot(S.x, S.kind === 'mart' || S.kind === 'cloth' ? S.z + 6 : S.z - 8, S.col, 9, true);
   const fl = Math.floor(clock * 6) % 2;
   dot(WORLD + 150, 310, '#6b8f3a', 9, true);
+  if (d2(player.x, player.z, CARR.x, CARR.z) > 150) dot(CARR.x, CARR.z, '#a9c4dc', 9, true);
   for (const A of DEFS) dot(A.x, A.z, A.dead ? '#4a4a4a' : A.isSam ? '#ff3d6b' : '#ff9a3d', 4, false);
   for (const c of cars) if (c.T.mil && !c.dead && c !== player.car) dot(c.x, c.z, c.army ? '#ff6b3d' : '#b8d47a', c.T.air ? 6 : 5, !!c.army);
   for (const c of cars) if (c.police && !c.dead && c.siren) dot(c.x, c.z, fl ? '#ff2238' : '#2a6bff', 7, player.stars > 0);
@@ -4171,11 +4402,12 @@ function drawMap() {
   pin(HOSPITAL.x, HOSPITAL.z + 10, '#ff3344', '병원', 7, true);
   SHOPS.forEach((S, i) => pin(S.x, S.kind === 'mart' || S.kind === 'cloth' ? S.z + 6 : S.z - 8, S.col, S.short || S.name, 7, i % 2 === 1));
   pin(WORLD + 150, 310, '#6b8f3a', '군사 기지', 9);
+  { const x = 12 * u, z = CARR.z, lb = '◀ 항공모함 ' + (d2(player.x, player.z, CARR.x, CARR.z) / 1000).toFixed(1) + 'km'; g.fillStyle = '#a9c4dc'; g.strokeStyle = '#000'; g.lineWidth = 2 * u; g.beginPath(); g.arc(x, z, 7 * u, 0, 7); g.fill(); g.stroke(); g.font = `700 ${12 * u}px system-ui,sans-serif`; g.textAlign = 'left'; g.lineWidth = 3.5 * u; g.strokeText(lb, x + 10 * u, z + 4 * u); g.fillStyle = '#fff'; g.fillText(lb, x + 10 * u, z + 4 * u); }
   const ob = objective(); if (ob) pin(ob.x, ob.z, ob.col, '미션', 9); else for (const o of offers) pin(o.x, o.z, o.col, o.kind === 'race' ? '레이스' : '배달');
   for (const c of cars) if (c.police && c.siren && !c.dead) pin(c.x, c.z, '#2a6bff', '', 4);
   if (waypoint) pin(waypoint.x, waypoint.z, '#c86bff', '목적지', 9);
   const ha = player.car ? player.car.a : player.a;
-  g.save(); g.translate(player.x, player.z); g.rotate(Math.atan2(Math.cos(ha), Math.sin(ha))); g.scale(u * 1.2, u * 1.2);
+  g.save(); g.translate(clamp(player.x, 10 * u, MAPW - 10 * u), clamp(player.z, 10 * u, MAPH - 10 * u)); g.rotate(Math.atan2(Math.cos(ha), Math.sin(ha))); g.scale(u * 1.2, u * 1.2);
   g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 3; g.beginPath(); g.moveTo(14, 0); g.lineTo(-10, -10); g.lineTo(-4, 0); g.lineTo(-10, 10); g.closePath(); g.stroke(); g.fill(); g.restore();
 }
 mapc.addEventListener('pointerdown', e => {
@@ -4401,19 +4633,20 @@ function aiDrive(c, dt) {
 function enterOrExit() {
   if (player.car) {
     const c = player.car;
-    if (c.T.air && c.y > 6) { bailChute(c); return; }
+    if (c.T.air && c.y - deckAt(c.x, c.z) > 6) { bailChute(c); return; }
     if (c.T.air && (c.air || c.speed > 8)) { toast('착륙하고 멈춰야 내릴 수 있어요', '#aab'); return; }
     if (c.speed > 12) { toast('너무 빨라서 내릴 수 없어요', '#aab'); return; }
     const rx = -Math.cos(c.a), rz = Math.sin(c.a), off = (c.T.span || c.T.wid) / 2 + .6; // 차의 왼쪽(운전석) = -오른쪽
     let px = c.x - rx * off, pz = c.z - rz * off;
-    if (solidAt(px, 1, pz)) { px = c.x + rx * off; pz = c.z + rz * off; }
-    if (c.T.boat) { let best = null; for (const k of [off, off + .7, off + 1.4, off + 2.1, off + 2.8]) for (const sd of [-1, 1]) { const qx = c.x - sd * rx * k, qz = c.z - sd * rz * k; if (!best && groundAt(qx, qz) > WL) best = [qx, qz]; } if (best) { px = best[0]; pz = best[1]; } } // 보트: 가까운 부두·육지로 내림
-    player.x = px; player.z = pz; player.a = c.a; player.swim = false; player.wy = Math.max(WL, groundAt(px, pz)); c.driver = null; player.car = null; pModel.root.visible = true; sfx.door();
+    if (solidAt(px, c.y + 1, pz)) { px = c.x + rx * off; pz = c.z + rz * off; }
+    if (c.T.boat) { let best = null; for (const k of [0, .7, 1.4, 2.1, 2.8, 3.5, 4.2, 4.9].map(q => off + q)) for (const sd of [-1, 1]) { const qx = c.x - sd * rx * k, qz = c.z - sd * rz * k; if (!best && baseGround(qx, qz) > WL) best = [qx, qz]; } if (best) { px = best[0]; pz = best[1]; } } // 보트: 가까운 부두·육지로 내림
+    player.x = px; player.z = pz; player.a = c.a; player.swim = false; player.wy = Math.max(WL, c.y > CARR.DH - 3 && deckAt(px, pz) ? CARR.DH : baseGround(px, pz)); player.fallV = 0; player.lpx = px; player.lpz = pz; c.driver = null; player.car = null; pModel.root.visible = true; sfx.door();
+    if (c.T.boat && carrLadderD(c.x, c.z) < 16) carrBoard();
     if (c.T.air) { c.thrt = 0; c.fwd = 0; }
     cam.dist = 4.3; clampPitch(); return;
   }
   let best = null, bd = 99;
-  for (const c of cars) { if (c.dead || c.y > 2) continue; const d = d2(c.x, c.z, player.x, player.z), reach = c.T.air ? 5.5 : c.T.tank ? 4.8 : 4; if (d < reach && d < bd) { bd = d; best = c; } }
+  for (const c of cars) { if (c.dead || Math.abs(c.y - Math.max(0, player.wy || 0)) > 2.5) continue; const d = d2(c.x, c.z, player.x, player.z), reach = c.T.air ? 5.5 : c.T.tank ? 4.8 : c.T.yacht ? 7.5 : 4; if (d < reach && d < bd) { bd = d; best = c; } }
   { const tq = talkTarget(); if (tq && !tq.talkCd && (!best || ((tq.favor || tq.role) && d2(tq.x, tq.z, player.x, player.z) + 1 < bd))) { talkTo(tq); return; } }
   if (!best) {
     if (DISPLAY.some(d => d2(d.x, d.z, player.x, player.z) < 4.5)) toast('전시차예요 · 매장 입구에서 구매하세요', '#d9a8ff');
@@ -4528,7 +4761,7 @@ function updatePlayer(dt) {
   P.x += P.vx * dt; P.z += P.vz * dt;
   collide(P, .33);
   for (const c of cars) { // 차와 겹침 방지 (원 2개)
-    if (c.y > 2) continue;
+    if (Math.abs(c.y - Math.max(0, P.wy || 0)) > 2) continue;
     for (const kk of [c.T.len * .28, -c.T.len * .28]) { const cx = c.x + Math.sin(c.a) * kk, cz = c.z + Math.cos(c.a) * kk, dx = P.x - cx, dz = P.z - cz, d = Math.hypot(dx, dz), rr = c.T.wid * .55 + .3; if (d < rr && d > 1e-3) { P.x += dx / d * (rr - d); P.z += dz / d * (rr - d); } }
   }
   const hs = Math.hypot(P.vx, P.vz);
@@ -4581,7 +4814,7 @@ function update(dt) {
     if (c.T.air) { if (c.driver === 'army' && !c.dead) jetAI(c, dt); else updateJet(c, dt, { thrAbs: c.air ? .6 : 0, desYaw: c.a, desP: c.air ? (c.driver ? .1 : -.3) : 0, brake: !c.air }); continue; }
     if (c.driver === 'npc' && c.ai) aiDrive(c, dt); else if ((c.driver === 'police' || c.driver === 'army') && !c.dead) { policeDrive(c, dt); if (c.army && c.T.tank) tankAI(c, dt); } else updateCar(c, dt, 0, 0, true);
   }
-  updateShells(dt); updateGrenades(dt); updateMilx(dt); updateStreet(dt); updateCasings(dt); updateSea(dt);
+  updateShells(dt); updateGrenades(dt); updateMilx(dt); updateStreet(dt); updateCasings(dt); updateSea(dt); updateCarrier(dt);
   updateBase(dt);
   // 손상된 차: 연기 → 불 → 폭발
   for (const c of [...cars]) {
@@ -4654,7 +4887,7 @@ function update(dt) {
   updateWanted(dt);
   // 도보 플레이어 vs 차
   if (!P.car && P.down <= 0 && P.y < 1.5) for (const c of cars) {
-    if (c.y > 2) continue;
+    if (Math.abs(c.y - Math.max(0, P.wy || 0)) > 2) continue;
     const fx = Math.sin(c.a), fz = Math.cos(c.a), rx = P.x - c.x, rz = P.z - c.z;
     if (Math.abs(rx * fx + rz * fz) > c.T.len / 2 + .35 || Math.abs(rx * -fz + rz * fx) > c.T.wid / 2 + .35) continue;
     if (c.speed > 5) { P.down = 2.2; P.vx = c.vx * .8; P.vz = c.vz * .8; hurt(c.speed * 1.6); sfx.hit(); shake = .8; }
@@ -4693,7 +4926,7 @@ function update(dt) {
     const c = P.car; pModel.root.visible = true; pModel.root.position.set(c.x - Math.sin(c.a) * .25, c.y + (c.wy || 0) + .12, c.z - Math.cos(c.a) * .25); pModel.root.rotation.set(0, c.a, c.roll); pose(pModel, 'ride', 0);
   }
   if (P.car && P.car.T.boat && !P.car.dead) {
-    const c = P.car, b = c.m.body; pModel.root.visible = true; pModel.root.position.set(c.x - Math.sin(c.a) * .45, c.y + c.wy + b.position.y + .05, c.z - Math.cos(c.a) * .45); pModel.root.rotation.set(b.rotation.x, c.a, b.rotation.z); pose(pModel, 'ride', 0); pModel.L.hp.rotation.x = pModel.R.hp.rotation.x = -1.35; pModel.L.kn.rotation.x = pModel.R.kn.rotation.x = 1.45; pModel.L.sh.rotation.x = pModel.R.sh.rotation.x = -.85; pModel.torso.rotation.x = .1;
+    const c = P.car, b = c.m.body, st = c.m.seat || { x: 0, y: .05, z: -.45 }; pModel.root.visible = true; pModel.root.position.set(c.x + Math.cos(c.a) * st.x + Math.sin(c.a) * st.z, c.y + c.wy + b.position.y + st.y, c.z - Math.sin(c.a) * st.x + Math.cos(c.a) * st.z); pModel.root.rotation.set(b.rotation.x, c.a, b.rotation.z); pose(pModel, 'ride', 0); pModel.L.hp.rotation.x = pModel.R.hp.rotation.x = -1.35; pModel.L.kn.rotation.x = pModel.R.kn.rotation.x = 1.45; pModel.L.sh.rotation.x = pModel.R.sh.rotation.x = -.85; pModel.torso.rotation.x = .1;
   }
   if (!P.car) {
     pModel.root.position.set(P.x, P.down > 0 ? .16 : P.y, P.z); pModel.root.rotation.y = P.a; pModel.root.rotation.x = P.down > 0 ? -Math.PI / 2 : P.chute && !P.chute.open ? 1.25 : 0; pModel.root.rotation.z = 0;
@@ -4718,13 +4951,13 @@ function updateCamera(dt) {
   const aiming = !inCar && P.cur !== 'fist' && P.down <= 0 && !P.chute && !P.swim;
   const dress = !inCar && shopOpen === 'cloth';
   const VT = inCar ? P.car.T : null;
-  const wantDist = dress ? 3.6 : (inCar ? (VT.heli ? (cam.far ? 24 : 15) : VT.air ? (cam.far ? 32 : 19) : VT.tank ? (cam.far ? 16 : 11) : VT.bike ? (cam.far ? 9 : 5.5) : (cam.far ? 12 : 8)) : P.chute ? (cam.far ? 12 : 8) : (cam.far ? 7 : aiming ? 3.4 : 4.3)) * portrait;
+  const wantDist = dress ? 3.6 : (inCar ? (VT.heli ? (cam.far ? 24 : 15) : VT.air ? (cam.far ? 32 : 19) : VT.tank ? (cam.far ? 16 : 11) : VT.yacht ? (cam.far ? 28 : 19) : VT.bike ? (cam.far ? 9 : 5.5) : (cam.far ? 12 : 8)) : P.chute ? (cam.far ? 12 : 8) : (cam.far ? 7 : aiming ? 3.4 : 4.3)) * portrait;
   cam.dist = lerp(cam.dist, wantDist, dt * 3);
   if (inCar) {
     const c = P.car;
     if (clock - cam.lastLook > 1.2 && c.speed > 2 && !c.T.tank && !c.T.air) { const ha = c.fwd < -1 ? c.a + Math.PI : c.a; cam.yaw += angDiff(ha, cam.yaw) * Math.min(1, dt * 2.5); cam.pitch = lerp(cam.pitch, .2, dt * 2); }
   }
-  const h = dress ? 1.02 : inCar ? (VT.air ? P.car.y + 2.8 : VT.tank ? 3.3 : 1.6) : (P.chute ? P.y + 1.5 : P.down > 0 ? .6 + (P.wy || 0) : 1.55 + P.y * .6 + (P.swim ? P.wy - 1 : P.wy || 0) * .85);
+  const h = dress ? 1.02 : inCar ? (VT.air ? P.car.y + 2.8 : VT.tank ? 3.3 : VT.yacht ? 5.2 : 1.6) : (P.chute ? P.y + 1.5 : P.down > 0 ? .6 + (P.wy || 0) : 1.55 + P.y * .6 + (P.swim ? (P.wy - 1) * .85 : (P.wy || 0) < 0 ? P.wy * .85 : P.wy || 0));
   tgtV.set(P.x, h, P.z);
   const cp = Math.cos(cam.pitch), fx = Math.sin(cam.yaw) * cp, fy = -Math.sin(cam.pitch), fz = Math.cos(cam.yaw) * cp;
   const rx = -Math.cos(cam.yaw), rz = Math.sin(cam.yaw);
@@ -4787,7 +5020,7 @@ function updateHUD() {
   if (P.arrestT > 0) ht = '체포 중! 빨리 도망치세요';
   if (!ht && P.chute && !P.chute.open) ht = IS_TOUCH ? '[낙하산] 버튼으로 펼치기' : 'Space 낙하산 펼치기';
   let talkH = false;
-  if (!ht && !P.car && P.down <= 0 && !P.chute) { const tq = talkTarget(); if (tq) { const cd = cars.reduce((m, c) => c.dead || c.y > 2 || d2(c.x, c.z, P.x, P.z) > (c.T.air ? 5.5 : c.T.tank ? 4.8 : 4) ? m : Math.min(m, d2(c.x, c.z, P.x, P.z)), 99); if (cd > 90 || ((tq.favor || tq.role) && d2(tq.x, tq.z, P.x, P.z) + 1 < cd)) { ht = (IS_TOUCH ? '[대화] ' : '[F] ') + (tq.name && tq.role ? tq.name + ' · ' : '') + talkLabel(tq); talkH = true; } } }
+  if (!ht && !P.car && P.down <= 0 && !P.chute) { const tq = talkTarget(); if (tq) { const cd = cars.reduce((m, c) => c.dead || Math.abs(c.y - Math.max(0, P.wy || 0)) > 2.5 || d2(c.x, c.z, P.x, P.z) > (c.T.air ? 5.5 : c.T.tank ? 4.8 : c.T.yacht ? 7.5 : 4) ? m : Math.min(m, d2(c.x, c.z, P.x, P.z)), 99); if (cd > 90 || ((tq.favor || tq.role) && d2(tq.x, tq.z, P.x, P.z) + 1 < cd)) { ht = (IS_TOUCH ? '[대화] ' : '[F] ') + (tq.name && tq.role ? tq.name + ' · ' : '') + talkLabel(tq); talkH = true; } } }
   if (IS_TOUCH) { const tf = $('tF'), lb = talkH ? '대화' : '탑승'; if (tf.textContent !== lb) tf.textContent = lb; }
   if (!ht && !P.car && P.down <= 0 && !P.chute) { const near = cars.find(c => d2(c.x, c.z, P.x, P.z) < (c.T.air ? 5.5 : c.T.tank ? 4.8 : 4)); if (near && !near.dead && near.y < 2) ht = (IS_TOUCH ? '[탑승] ' : '[F] ') + near.T.name + (near.T.mil && !near.stolen ? ' 탈취 (수배 ★4)' : near.driver === 'npc' ? ' 빼앗기' : ' 타기'); }
   if (!ht) for (const S of SHOPS) if (d2(S.x, S.z, P.x, P.z) < 5) ht = P.car ? '차에서 내려 ' + S.name + ' 입구 원으로 걸어가세요' : S.name + ' 입구 · 원 안으로 들어가세요';
@@ -4856,7 +5089,7 @@ $('start').addEventListener('click', () => {
   toast(IS_TOUCH ? '미니맵을 누르면 큰 지도 · 목적지 설정' : 'M 지도 · R 라디오', '#d9a8ff');
 });
 requestAnimationFrame(loop);
-window.__g = { SEA, WL, SHORE, PIER, sandY, groundAt, seaDepth, onSand, cityOut, sinkCar, spawnBoat, updateSea, seaFoot, skidSnd, get skidG() { return skidG; }, get skidN() { return skidN; }, get peds() { return peds; }, GUNS, initAudio, summonCar, summonSpot, sigState, SIGLIGHTS, STREET, CAS, HOLES, wallNormal, aiDrive, get ECHO() { return ECHO; }, DEFS, SAMS, damageDef, destroyDef, restoreDef, LOCK, updateLock, FLARES, dropFlares, fireMissile, aiMissile, spawnArmyHeli, armyHeliAI, startMobil, artillery, ART, get mobil() { return mobil; }, get defKills() { return defKills; }, get fiveT() { return fiveT; }, set fiveT(v) { fiveT = v; }, SMK, GLW, DEB, SCR, explosionFx, tgtPos, playerMissile, pressMiss: () => { missPressed = true; }, pressFlare: () => { flarePressed = true; }, pitchFavor, get favorsDone() { return favorsDone; }, updateFavor, talkTo, talkTarget, get favor() { return favor; }, startFavor, endFavor, STALLS, SAYING, say, scare, spawnChat, dressKind, pedKind, kindOutfit, updateNPCs, npcState, GUARDS, AA, TOWERS, ARMORY, setScoped: v => { scoped = v; }, GREN, get scopeShown() { return scopeShown; }, updateEnvMap, CARSPEC, THUMBS, carThumb, skidM, GLOWPTS, GROUND_M, cityMesh, makeCarMesh, dressView, applyOutfit, SNACKS, CLOTH, renderShop, get clock() { return clock; }, pModel, updateHeli, heliAI, spawnPoliceHeli, roofAt, bailChute, bikeFall, get touchDown() { return touchDown; }, ENV, setTime: h => { ENV.tod = h / 24; }, setRain: v => { ENV.rain = ENV.rainTo = v; ENV.lock = true; }, updateEnv, openMap, closeMap, get mapOpen() { return mapOpen; }, get waypoint() { return waypoint; }, setWaypoint: (x, z) => { waypoint = x == null ? null : { x, z }; gps = null; gpsT = 0; }, get gps() { return gps; }, gpsRoute, gpsNext, updateGPS, radio, radioNext, STATIONS, saveGame, readSave, applySave, cityMesh, rainMesh, get POOL() { return POOL; }, BEAMMAT, player, get cars() { return cars; }, get peds() { return peds; }, get pickups() { return pickups; }, get mission() { return mission; }, get offers() { return offers; }, K, touch, starter, enterOrExit, cam, renderer, scene, camera, blocks, update, updateCamera, updateHUD, solidAt, knock, makePed, SHOPS, DISPLAY, DEALER, CT, WEAPONS, openShop, closeShop, buy, selectWeapon, cycleWeapon, fire, castRay, damageCar, explode, get shopOpen() { return shopOpen; }, crime, clearWanted, spawnPolice, busted, makeCop, clearLine, BASE, BASEB, SLOTS, spawnArmyTank, spawnArmyJet, launch, blast, updateJet, get shells() { return shells; }, makeCar, setFire: v => { fireHeld = v; }, get started() { return started; }, press: k => { if (k === 'f') fPressed = true; if (k === 'punch') punchPressed = true; if (k === 'jump') jumpPressed = true; } };
+window.__g = { CARR, deckAt, carrTop, carrSolid, carrPush, carrBoard, carrLadderD, updateCarrier, baseGround, makeYachtMesh, collide, SEA, WL, SHORE, PIER, sandY, groundAt, seaDepth, onSand, cityOut, sinkCar, spawnBoat, updateSea, seaFoot, skidSnd, get skidG() { return skidG; }, get skidN() { return skidN; }, get peds() { return peds; }, GUNS, initAudio, summonCar, summonSpot, sigState, SIGLIGHTS, STREET, CAS, HOLES, wallNormal, aiDrive, get ECHO() { return ECHO; }, DEFS, SAMS, damageDef, destroyDef, restoreDef, LOCK, updateLock, FLARES, dropFlares, fireMissile, aiMissile, spawnArmyHeli, armyHeliAI, startMobil, artillery, ART, get mobil() { return mobil; }, get defKills() { return defKills; }, get fiveT() { return fiveT; }, set fiveT(v) { fiveT = v; }, SMK, GLW, DEB, SCR, explosionFx, tgtPos, playerMissile, pressMiss: () => { missPressed = true; }, pressFlare: () => { flarePressed = true; }, pitchFavor, get favorsDone() { return favorsDone; }, updateFavor, talkTo, talkTarget, get favor() { return favor; }, startFavor, endFavor, STALLS, SAYING, say, scare, spawnChat, dressKind, pedKind, kindOutfit, updateNPCs, npcState, GUARDS, AA, TOWERS, ARMORY, setScoped: v => { scoped = v; }, GREN, get scopeShown() { return scopeShown; }, updateEnvMap, CARSPEC, THUMBS, carThumb, skidM, GLOWPTS, GROUND_M, cityMesh, makeCarMesh, dressView, applyOutfit, SNACKS, CLOTH, renderShop, get clock() { return clock; }, pModel, updateHeli, heliAI, spawnPoliceHeli, roofAt, bailChute, bikeFall, get touchDown() { return touchDown; }, ENV, setTime: h => { ENV.tod = h / 24; }, setRain: v => { ENV.rain = ENV.rainTo = v; ENV.lock = true; }, updateEnv, openMap, closeMap, get mapOpen() { return mapOpen; }, get waypoint() { return waypoint; }, setWaypoint: (x, z) => { waypoint = x == null ? null : { x, z }; gps = null; gpsT = 0; }, get gps() { return gps; }, gpsRoute, gpsNext, updateGPS, radio, radioNext, STATIONS, saveGame, readSave, applySave, cityMesh, rainMesh, get POOL() { return POOL; }, BEAMMAT, player, get cars() { return cars; }, get peds() { return peds; }, get pickups() { return pickups; }, get mission() { return mission; }, get offers() { return offers; }, K, touch, starter, enterOrExit, cam, renderer, scene, camera, blocks, update, updateCamera, updateHUD, solidAt, knock, makePed, SHOPS, DISPLAY, DEALER, CT, WEAPONS, openShop, closeShop, buy, selectWeapon, cycleWeapon, fire, castRay, damageCar, explode, get shopOpen() { return shopOpen; }, crime, clearWanted, spawnPolice, busted, makeCop, clearLine, BASE, BASEB, SLOTS, spawnArmyTank, spawnArmyJet, launch, blast, updateJet, get shells() { return shells; }, makeCar, setFire: v => { fireHeld = v; }, get started() { return started; }, press: k => { if (k === 'f') fPressed = true; if (k === 'punch') punchPressed = true; if (k === 'jump') jumpPressed = true; } };
 </script>
 </body>
 </html>
