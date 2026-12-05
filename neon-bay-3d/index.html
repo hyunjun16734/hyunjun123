@@ -34,6 +34,7 @@
   #mission{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--panel);
     padding:8px 18px;border-radius:12px;text-align:center;font-weight:700;font-size:15px;white-space:nowrap;max-width:calc(100vw - 230px);overflow:hidden;text-overflow:ellipsis}
   #mission small{display:block;color:var(--gold);font-size:17px;font-variant-numeric:tabular-nums}
+  #mission.mini{padding:3px 10px;font-size:12px;font-weight:700;border-radius:999px;opacity:.8}
   #compass{position:absolute;left:50%;top:calc(80px + env(safe-area-inset-top,0px));width:44px;height:44px;margin-left:-22px;display:none}
   #compass svg{width:100%;height:100%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
   #bubbles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -190,7 +191,8 @@
     #mission small{font-size:13px}
     #mwarn{top:calc(50px + env(safe-area-inset-top,0px));font-size:13px;padding:4px 10px}
     #radio{bottom:auto;top:calc(6px + env(safe-area-inset-top,0px));font-size:11px;padding:3px 10px}
-    #mission:not([hidden]) ~ #radio{display:none!important}
+    #mission:not([hidden]):not(.mini) ~ #radio{display:none!important}
+    #mission.mini ~ #radio{top:calc(32px + env(safe-area-inset-top,0px))}
     #speed{right:calc(184px + env(safe-area-inset-right,0px));bottom:calc(6px + env(safe-area-inset-bottom,0px))}
     #speed b{font-size:28px}
     #speed div{font-size:10px}
@@ -5059,8 +5061,12 @@ function updateHUD() {
     const tm = Math.max(0, Math.ceil(mission.time));
     ms.hidden = false; ms.innerHTML = `${mission.label}${mission.kind === 'race' ? ` (${mission.idx}/${mission.pts.length})` : ''} · ${Math.round(d2(ob.x, ob.z, P.x, P.z))}m<small>⏱ ${Math.floor(tm / 60)}:${String(tm % 60).padStart(2, '0')} · 보상 $${mission.reward}</small>`;
   } else if (favor) { ms.hidden = false; ms.innerHTML = favorHUD(); }
-  else if (offers.length) { ms.hidden = false; ms.innerHTML = '빛기둥으로 차를 몰고 가면 미션 시작<small style="color:#c9d3e8;font-size:13px">노랑 배달 · 하늘색 레이스</small>'; }
+  else if (offers.length) { // 평소엔 작은 칩 · 빛기둥 가까이 가면 설명
+    ms.hidden = false; const near = offers.some(o => d2(o.x, o.z, P.x, P.z) < 40), k = near ? 'n' : 'm';
+    if (ms.dataset.k !== k) { ms.dataset.k = k; ms.innerHTML = near ? '빛기둥 안으로 차를 몰고 들어가면 미션 시작' : '<b style="color:#ffd23f">●</b> 배달 <b style="color:#55e6ff">●</b> 레이스'; }
+  }
   else ms.hidden = true;
+  ms.classList.toggle('mini', !mission && !favor && offers.length > 0 && ms.dataset.k === 'm'); if (mission || favor) ms.dataset.k = '';
   const tgt = gpsNext() || ob || (offers.length ? offers.reduce((a, b) => d2(a.x, a.z, P.x, P.z) < d2(b.x, b.z, P.x, P.z) ? a : b) : null);
   if (tgt) { cp.style.display = 'block'; const h = Math.atan2(tgt.x - P.x, tgt.z - P.z); cp.style.transform = `rotate(${angDiff(cam.yaw, h) * 180 / Math.PI}deg)`; cp.querySelector('path').setAttribute('fill', tgt.col); } else cp.style.display = 'none';
   const hint = $('hint');
