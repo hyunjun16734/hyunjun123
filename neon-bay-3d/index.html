@@ -156,7 +156,7 @@
   #map header span{color:var(--muted);font-size:13px}
   #map button{font:inherit;font-weight:800;padding:7px 16px;border:0;border-radius:999px;cursor:pointer;color:#fff;background:#2a3358}
   #map button.pri{background:linear-gradient(90deg,var(--accent),var(--accent2))}
-  #mapc{touch-action:none;cursor:crosshair;border-radius:10px;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+  #mapc{touch-action:none;cursor:grab;border-radius:10px;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
   #wipe{margin-top:12px;font:inherit;font-size:13px;color:var(--muted);background:none;border:1px solid #4a5590;border-radius:999px;padding:5px 14px;cursor:pointer}
   @media (max-width:640px){
     #clock{right:calc(134px + env(safe-area-inset-right,0px));top:calc(16px + env(safe-area-inset-top,0px));width:auto;text-align:right;font-size:13px}
@@ -267,7 +267,7 @@
   </div>
 </div>
 <div id="map" hidden>
-  <header><b>지도</b><span>원하는 곳을 누르면 목적지 + GPS 경로가 표시돼요</span><button id="mapGarage" type="button">내 차고</button><button id="mapClear" type="button">목적지 지우기</button><button id="mapClose" class="pri" type="button">닫기</button></header>
+  <header><b>지도</b><span>휠·두 손가락으로 확대 · 끌어서 이동 · 누르면 목적지</span><button id="mapIn" type="button" aria-label="확대">＋</button><button id="mapOut" type="button" aria-label="축소">－</button><button id="mapMe" type="button">내 위치</button><button id="mapGarage" type="button">내 차고</button><button id="mapClear" type="button">목적지 지우기</button><button id="mapClose" class="pri" type="button">닫기</button></header>
   <canvas id="mapc"></canvas>
 </div>
 <div id="title">
@@ -3348,7 +3348,10 @@ const KM = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: '
 let fPressed = false, punchPressed = false, jumpPressed = false, started = false, fireHeld = false, shopOpen = null;
 const cam = { yaw: Math.PI, pitch: .22, dist: 4.3, far: false, lastLook: -9, x: 0, y: 0, z: 0 };
 addEventListener('keydown', e => {
-  if (mapOpen) { if (e.code === 'Escape' || (e.code === 'KeyM' && !e.repeat)) closeMap(); return; }
+  if (mapOpen) { if (e.code === 'Escape' || (e.code === 'KeyM' && !e.repeat)) closeMap();
+    else if (e.code === 'Equal' || e.code === 'NumpadAdd') mapZoomAt(MV.w / 2, MV.h / 2, 1.4); else if (e.code === 'Minus' || e.code === 'NumpadSubtract') mapZoomAt(MV.w / 2, MV.h / 2, 1 / 1.4);
+    else { const st = 80 / mapScale, mv = { ArrowLeft: [-st, 0], KeyA: [-st, 0], ArrowRight: [st, 0], KeyD: [st, 0], ArrowUp: [0, -st], KeyW: [0, -st], ArrowDown: [0, st], KeyS: [0, st] }[e.code]; if (mv) { MV.cx += mv[0]; MV.cz += mv[1]; mapClampView(); drawMap(); } }
+    return; }
   if (KM[e.code]) { if (e.code === 'Space' && !e.repeat) jumpPressed = true; K[KM[e.code]] = true; e.preventDefault(); }
   if (e.code === 'KeyF' && !e.repeat) fPressed = true;
   if (shopOpen) { if (e.code === 'Escape') closeShop(); return; }
@@ -4885,7 +4888,8 @@ function buildShops() {
 }
 // 미니맵
 const MS = .62, mmBase = document.createElement('canvas'); mmBase.width = Math.ceil(BASE.x1 * MS); mmBase.height = Math.ceil(WORLD * MS);
-(function () { const g = mmBase.getContext('2d'); g.fillStyle = '#5b5f6b'; g.fillRect(0, 0, WORLD * MS, WORLD * MS); g.fillStyle = '#7a7d74'; g.fillRect(BASE.x0 * MS, BASE.z0 * MS, (BASE.x1 - BASE.x0) * MS, (BASE.z1 - BASE.z0) * MS); g.fillStyle = '#34363a'; g.fillRect((WORLD + 200) * MS, 160 * MS, 30 * MS, 300 * MS); for (const R of BASEB.rects) { g.fillStyle = R.h > 2.5 ? '#4a5240' : '#6a6e63'; g.fillRect(R.x0 * MS, R.z0 * MS, Math.max(1, (R.x1 - R.x0) * MS), Math.max(1, (R.z1 - R.z0) * MS)); } for (const b of blocks) { if (b === BASEB) continue; g.fillStyle = b.type === 'park' ? '#3f7d3a' : '#2a2e3a'; g.fillRect(b.x0 * MS, b.z0 * MS, BLOCK * MS, BLOCK * MS); for (const R of b.rects) { g.fillStyle = R.hosp ? '#d33' : '#3a3f4e'; g.fillRect(R.x0 * MS, R.z0 * MS, (R.x1 - R.x0) * MS, (R.z1 - R.z0) * MS); } } })();
+function paintBase(cv, MS) { const g = cv.getContext('2d'); g.fillStyle = '#5b5f6b'; g.fillRect(0, 0, WORLD * MS, WORLD * MS); g.fillStyle = '#7a7d74'; g.fillRect(BASE.x0 * MS, BASE.z0 * MS, (BASE.x1 - BASE.x0) * MS, (BASE.z1 - BASE.z0) * MS); g.fillStyle = '#34363a'; g.fillRect((WORLD + 200) * MS, 160 * MS, 30 * MS, 300 * MS); for (const R of BASEB.rects) { g.fillStyle = R.h > 2.5 ? '#4a5240' : '#6a6e63'; g.fillRect(R.x0 * MS, R.z0 * MS, Math.max(1, (R.x1 - R.x0) * MS), Math.max(1, (R.z1 - R.z0) * MS)); } for (const b of blocks) { if (b === BASEB) continue; g.fillStyle = b.type === 'park' ? '#3f7d3a' : '#2a2e3a'; g.fillRect(b.x0 * MS, b.z0 * MS, BLOCK * MS, BLOCK * MS); for (const R of b.rects) { g.fillStyle = R.hosp ? '#d33' : '#3a3f4e'; g.fillRect(R.x0 * MS, R.z0 * MS, (R.x1 - R.x0) * MS, (R.z1 - R.z0) * MS); } } }
+paintBase(mmBase, MS);
 const mm = $('mini'), mg = mm.getContext('2d');
 function drawMini() {
   const W = mm.width, C = W / 2, sc = 1.15;
@@ -5115,21 +5119,37 @@ function gpsNext() {
   return null;
 }
 const mapEl = $('map'), mapc = $('mapc'), mapg = mapc.getContext('2d'), MAPW = BASE.x1, MAPH = AIR.z1 + 12;
-let mapScale = 1;
+let mapScale = 1, mapHi = null; const MV = { zoom: 1, cx: MAPW / 2, cz: MAPH / 2, ox: 0, oy: 0, w: 0, h: 0, fit: 1 };
+function mapClampView() { const hw = MV.w / 2 / (MV.fit * MV.zoom), hh = MV.h / 2 / (MV.fit * MV.zoom);
+  if (MV.zoom <= 1.001) { MV.cx = MAPW / 2; MV.cz = MAPH / 2; return; } // 가장자리도 화면 가운데까지 끌어올 수 있게
+  MV.cx = clamp(MV.cx, Math.min(hw * .35, MAPW / 2), Math.max(MAPW - hw * .35, MAPW / 2)); MV.cz = clamp(MV.cz, Math.min(hh * .35, MAPH / 2), Math.max(MAPH - hh * .35, MAPH / 2)); }
+function mapZoomAt(sx, sy, f) { const s0 = MV.fit * MV.zoom, wx = MV.cx + (sx - MV.w / 2) / s0, wz = MV.cz + (sy - MV.h / 2) / s0;
+  MV.zoom = clamp(MV.zoom * f, 1, 10); const s1 = MV.fit * MV.zoom; MV.cx = wx - (sx - MV.w / 2) / s1; MV.cz = wz - (sy - MV.h / 2) / s1; mapClampView(); drawMap(); }
+function mapFocusMe() { MV.cx = player.x; MV.cz = player.z; if (MV.zoom < 2.5) MV.zoom = 2.5; mapClampView(); drawMap(); }
 function openMap() {
   if (mapOpen || shopOpen || !started) return; mapOpen = true;
   for (const k in K) K[k] = false; fireHeld = false; touch.jx = touch.jy = 0; touch.active = false;
   if (document.pointerLockElement) document.exitPointerLock();
-  mapEl.hidden = false; drawMap();
+  mapEl.hidden = false; drawMap(); if (MV.zoom > 1) { MV.cx = player.x; MV.cz = player.z; mapClampView(); drawMap(); }
 }
 function closeMap() { if (!mapOpen) return; mapOpen = false; mapEl.hidden = true; }
 function drawMap() {
   const dpr = Math.min(devicePixelRatio || 1, 2), aw = Math.max(200, innerWidth - 24), ah = Math.max(150, innerHeight - 96);
-  mapScale = Math.min(aw / MAPW, ah / MAPH);
-  const cw = MAPW * mapScale, ch = MAPH * mapScale; mapc.style.width = cw + 'px'; mapc.style.height = ch + 'px'; mapc.width = Math.round(cw * dpr); mapc.height = Math.round(ch * dpr);
-  const g = mapg, k = mapScale * dpr, u = 1 / mapScale;
-  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#2a7fb0'; g.fillRect(0, 0, mapc.width, mapc.height); mmSea(g, 0, 0, k); g.drawImage(mmBase, 0, 0, mmBase.width / MS * k, mmBase.height / MS * k);
-  g.setTransform(k, 0, 0, k, 0, 0);
+  MV.fit = Math.min(aw / MAPW, ah / MAPH);
+  const cw = aw, ch = ah; MV.w = cw; MV.h = ch; mapClampView(); mapScale = MV.fit * MV.zoom;
+  if (mapc.style.width !== cw + 'px' || mapc.style.height !== ch + 'px' || mapc.width !== Math.round(cw * dpr)) { mapc.style.width = cw + 'px'; mapc.style.height = ch + 'px'; mapc.width = Math.round(cw * dpr); mapc.height = Math.round(ch * dpr); }
+  MV.ox = cw / 2 - MV.cx * mapScale; MV.oy = ch / 2 - MV.cz * mapScale;
+  const g = mapg, k = mapScale * dpr, u = 1 / mapScale, ox = MV.ox * dpr, oy = MV.oy * dpr;
+  let base = mmBase, bs = MS; if (mapScale > 1.1) { if (!mapHi) { mapHi = document.createElement('canvas'); mapHi.width = Math.ceil(BASE.x1 * 3); mapHi.height = Math.ceil(WORLD * 3); paintBase(mapHi, 3); } base = mapHi; bs = 3; }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#2a7fb0'; g.fillRect(0, 0, mapc.width, mapc.height); mmSea(g, ox, oy, k); g.imageSmoothingEnabled = mapScale < 2.5; g.drawImage(base, ox, oy, base.width / bs * k, base.height / bs * k); g.imageSmoothingEnabled = true;
+  g.setTransform(k, 0, 0, k, ox, oy);
+  if (MV.zoom >= 2.2) { // 확대하면 거리 이름
+    const vx0 = -MV.ox / mapScale, vz0 = -MV.oy / mapScale, vx1 = vx0 + cw / mapScale, vz1 = vz0 + ch / mapScale;
+    g.font = `700 ${11 * u}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3 * u; g.strokeStyle = 'rgba(0,0,0,.7)'; g.fillStyle = '#e8ecf4';
+    for (let q = 0; q <= N; q++) { const c = ic(q);
+      if (c > vx0 - 20 && c < vx1 + 20 && ST_NS[q]) for (let j = 0; j < N; j++) { const z = ic(j) + CELL / 2; if (j % 2 !== q % 2 || z < vz0 || z > vz1) continue; g.save(); g.translate(c, z); g.rotate(-Math.PI / 2); g.strokeText(ST_NS[q], 0, 0); g.fillText(ST_NS[q], 0, 0); g.restore(); }
+      if (c > vz0 - 20 && c < vz1 + 20 && ST_EW[q]) for (let j = 0; j < N; j++) { const x = ic(j) + CELL / 2; if (j % 2 === q % 2 || x < vx0 || x > vx1) continue; g.strokeText(ST_EW[q], x, c); g.fillText(ST_EW[q], x, c); } }
+    g.textBaseline = 'alphabetic'; }
   if (gps) { g.lineJoin = g.lineCap = 'round'; g.beginPath(); gps.pts.forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z)); g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 8 * u; g.stroke(); g.strokeStyle = gps.col; g.lineWidth = 4.5 * u; g.stroke(); }
   const pin = (x, z, col, label, r = 7, below = false) => {
     g.fillStyle = col; g.strokeStyle = '#000'; g.lineWidth = 2 * u; g.beginPath(); g.arc(x, z, r * u, 0, 7); g.fill(); g.stroke();
@@ -5149,11 +5169,22 @@ function drawMap() {
   g.save(); g.translate(clamp(player.x, 10 * u, MAPW - 10 * u), clamp(player.z, 10 * u, MAPH - 10 * u)); g.rotate(Math.atan2(Math.cos(ha), Math.sin(ha))); g.scale(u * 1.2, u * 1.2);
   g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 3; g.beginPath(); g.moveTo(14, 0); g.lineTo(-10, -10); g.lineTo(-4, 0); g.lineTo(-10, 10); g.closePath(); g.stroke(); g.fill(); g.restore();
 }
-mapc.addEventListener('pointerdown', e => {
-  e.preventDefault(); const r = mapc.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * MAPW, z = (e.clientY - r.top) / r.height * MAPH;
-  if (waypoint && d2(x, z, waypoint.x, waypoint.z) < 18) waypoint = null; else { waypoint = { x, z }; sfx.click(); }
-  gps = null; gpsT = 0; updateGPS(0); drawMap();
-});
+const MPT = new Map(); let mDrag = 0, mPinch = 0;
+const mapXY = e => { const r = mapc.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+function mapTap(sx, sy) { const x = (sx - MV.ox) / mapScale, z = (sy - MV.oy) / mapScale;
+  if (waypoint && Math.hypot(x - waypoint.x, z - waypoint.z) * mapScale < 16) waypoint = null; else { waypoint = { x: clamp(x, 0, MAPW), z: clamp(z, 0, MAPH) }; sfx.click(); }
+  gps = null; gpsT = 0; updateGPS(0); drawMap(); }
+mapc.addEventListener('pointerdown', e => { e.preventDefault(); try { mapc.setPointerCapture(e.pointerId); } catch (_) { } MPT.set(e.pointerId, mapXY(e)); if (MPT.size === 1) mDrag = 0; else { mDrag = 99; mPinch = 0; } mapc.style.cursor = 'grabbing'; });
+mapc.addEventListener('pointermove', e => { const q = MPT.get(e.pointerId); if (!q) return; const [x, y] = mapXY(e);
+  if (MPT.size === 1) { const dx = x - q[0], dy = y - q[1]; mDrag += Math.abs(dx) + Math.abs(dy); if (mDrag > 6 && MV.zoom > 1) { MV.cx -= dx / mapScale; MV.cz -= dy / mapScale; mapClampView(); drawMap(); } }
+  MPT.set(e.pointerId, [x, y]);
+  if (MPT.size === 2) { const [a, b] = [...MPT.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (mPinch > 0) mapZoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / mPinch); mPinch = d; } });
+const mapUp = e => { const q = MPT.get(e.pointerId); if (!q) return; MPT.delete(e.pointerId); if (e.type === 'pointerup' && MPT.size === 0 && mDrag <= 6) mapTap(q[0], q[1]); if (MPT.size < 2) mPinch = 0; if (!MPT.size) mapc.style.cursor = ''; };
+mapc.addEventListener('pointerup', mapUp); mapc.addEventListener('pointercancel', mapUp);
+mapc.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = mapXY(e); mapZoomAt(x, y, Math.exp(-clamp(e.deltaY, -300, 300) * .0022)); }, { passive: false });
+$('mapIn').addEventListener('click', () => mapZoomAt(MV.w / 2, MV.h / 2, 1.6));
+$('mapOut').addEventListener('click', () => mapZoomAt(MV.w / 2, MV.h / 2, 1 / 1.6));
+$('mapMe').addEventListener('click', mapFocusMe);
 $('mapClose').addEventListener('click', closeMap);
 $('mapClear').addEventListener('click', () => { waypoint = null; gps = null; updateGPS(0); drawMap(); });
 mm.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); openMap(); });
@@ -6987,7 +7018,7 @@ $('start').addEventListener('click', () => {
   toast(IS_TOUCH ? '미니맵을 누르면 큰 지도 · 목적지 설정' : 'M 지도 · R 장전/라디오', '#d9a8ff');
 });
 requestAnimationFrame(loop);
-window.__g = { liftGo, startBoard, seatOf, DOORS, set instantBoard(v) { INSTANT_BOARD = v; }, PLC, PLX, ANIM, ROOMS, AIR, placeAct, SWAMP, LAKE, waterK, swampK, inAirR, meshH, DEX, sunDir, LA, hillH, streetAt, districtOf, LANDMARKS, WAKES, setFace, pedFace, regionAt, BENCHES, lightning, toastQ, CARR, deckAt, carrTop, carrSolid, carrPush, carrBoard, carrLadderD, updateCarrier, baseGround, makeYachtMesh, collide, SEA, WL, SHORE, PIER, sandY, groundAt, seaDepth, onSand, cityOut, sinkCar, spawnBoat, updateSea, seaFoot, skidSnd, get skidG() { return skidG; }, get skidN() { return skidN; }, get peds() { return peds; }, GUNS, initAudio, summonCar, summonSpot, sigState, SIGLIGHTS, STREET, CAS, HOLES, wallNormal, aiDrive, get ECHO() { return ECHO; }, DEFS, SAMS, damageDef, destroyDef, restoreDef, LOCK, updateLock, FLARES, dropFlares, fireMissile, aiMissile, spawnArmyHeli, armyHeliAI, startMobil, artillery, ART, get mobil() { return mobil; }, get defKills() { return defKills; }, get fiveT() { return fiveT; }, set fiveT(v) { fiveT = v; }, SMK, GLW, DEB, SCR, explosionFx, tgtPos, playerMissile, pressMiss: () => { missPressed = true; }, pressFlare: () => { flarePressed = true; }, pitchFavor, get favorsDone() { return favorsDone; }, updateFavor, talkTo, talkTarget, get favor() { return favor; }, startFavor, endFavor, STALLS, SAYING, say, scare, spawnChat, dressKind, pedKind, kindOutfit, updateNPCs, npcState, GUARDS, AA, TOWERS, ARMORY, setScoped: v => { scoped = v; }, GREN, get scopeShown() { return scopeShown; }, updateEnvMap, CARSPEC, THUMBS, carThumb, skidM, GLOWPTS, GROUND_M, cityMesh, makeCarMesh, dressView, applyOutfit, SNACKS, CLOTH, renderShop, get clock() { return clock; }, pModel, updateHeli, heliAI, spawnPoliceHeli, roofAt, bailChute, bikeFall, get touchDown() { return touchDown; }, ENV, setTime: h => { ENV.tod = h / 24; }, setRain: v => { ENV.rain = ENV.rainTo = v; ENV.lock = true; }, updateEnv, openMap, closeMap, get mapOpen() { return mapOpen; }, get waypoint() { return waypoint; }, setWaypoint: (x, z) => { waypoint = x == null ? null : { x, z }; gps = null; gpsT = 0; }, get gps() { return gps; }, gpsRoute, gpsNext, updateGPS, radio, radioNext, STATIONS, saveGame, readSave, applySave, cityMesh, rainMesh, get POOL() { return POOL; }, BEAMMAT, player, get cars() { return cars; }, get peds() { return peds; }, get pickups() { return pickups; }, get mission() { return mission; }, get offers() { return offers; }, K, touch, starter, enterOrExit, cam, renderer, scene, camera, blocks, update, updateCamera, updateHUD, solidAt, knock, makePed, SHOPS, DISPLAY, DEALER, CT, WEAPONS, openShop, closeShop, buy, selectWeapon, cycleWeapon, fire, castRay, damageCar, explode, get shopOpen() { return shopOpen; }, crime, clearWanted, spawnPolice, busted, makeCop, clearLine, BASE, BASEB, SLOTS, spawnArmyTank, spawnArmyJet, launch, blast, updateJet, get shells() { return shells; }, makeCar, setFire: v => { fireHeld = v; }, get started() { return started; }, press: k => { if (k === 'f') fPressed = true; if (k === 'punch') punchPressed = true; if (k === 'jump') jumpPressed = true; } };
+window.__g = { MV, mapZoomAt, mapTap, get mapScale() { return mapScale; }, liftGo, startBoard, seatOf, DOORS, set instantBoard(v) { INSTANT_BOARD = v; }, PLC, PLX, ANIM, ROOMS, AIR, placeAct, SWAMP, LAKE, waterK, swampK, inAirR, meshH, DEX, sunDir, LA, hillH, streetAt, districtOf, LANDMARKS, WAKES, setFace, pedFace, regionAt, BENCHES, lightning, toastQ, CARR, deckAt, carrTop, carrSolid, carrPush, carrBoard, carrLadderD, updateCarrier, baseGround, makeYachtMesh, collide, SEA, WL, SHORE, PIER, sandY, groundAt, seaDepth, onSand, cityOut, sinkCar, spawnBoat, updateSea, seaFoot, skidSnd, get skidG() { return skidG; }, get skidN() { return skidN; }, get peds() { return peds; }, GUNS, initAudio, summonCar, summonSpot, sigState, SIGLIGHTS, STREET, CAS, HOLES, wallNormal, aiDrive, get ECHO() { return ECHO; }, DEFS, SAMS, damageDef, destroyDef, restoreDef, LOCK, updateLock, FLARES, dropFlares, fireMissile, aiMissile, spawnArmyHeli, armyHeliAI, startMobil, artillery, ART, get mobil() { return mobil; }, get defKills() { return defKills; }, get fiveT() { return fiveT; }, set fiveT(v) { fiveT = v; }, SMK, GLW, DEB, SCR, explosionFx, tgtPos, playerMissile, pressMiss: () => { missPressed = true; }, pressFlare: () => { flarePressed = true; }, pitchFavor, get favorsDone() { return favorsDone; }, updateFavor, talkTo, talkTarget, get favor() { return favor; }, startFavor, endFavor, STALLS, SAYING, say, scare, spawnChat, dressKind, pedKind, kindOutfit, updateNPCs, npcState, GUARDS, AA, TOWERS, ARMORY, setScoped: v => { scoped = v; }, GREN, get scopeShown() { return scopeShown; }, updateEnvMap, CARSPEC, THUMBS, carThumb, skidM, GLOWPTS, GROUND_M, cityMesh, makeCarMesh, dressView, applyOutfit, SNACKS, CLOTH, renderShop, get clock() { return clock; }, pModel, updateHeli, heliAI, spawnPoliceHeli, roofAt, bailChute, bikeFall, get touchDown() { return touchDown; }, ENV, setTime: h => { ENV.tod = h / 24; }, setRain: v => { ENV.rain = ENV.rainTo = v; ENV.lock = true; }, updateEnv, openMap, closeMap, get mapOpen() { return mapOpen; }, get waypoint() { return waypoint; }, setWaypoint: (x, z) => { waypoint = x == null ? null : { x, z }; gps = null; gpsT = 0; }, get gps() { return gps; }, gpsRoute, gpsNext, updateGPS, radio, radioNext, STATIONS, saveGame, readSave, applySave, cityMesh, rainMesh, get POOL() { return POOL; }, BEAMMAT, player, get cars() { return cars; }, get peds() { return peds; }, get pickups() { return pickups; }, get mission() { return mission; }, get offers() { return offers; }, K, touch, starter, enterOrExit, cam, renderer, scene, camera, blocks, update, updateCamera, updateHUD, solidAt, knock, makePed, SHOPS, DISPLAY, DEALER, CT, WEAPONS, openShop, closeShop, buy, selectWeapon, cycleWeapon, fire, castRay, damageCar, explode, get shopOpen() { return shopOpen; }, crime, clearWanted, spawnPolice, busted, makeCop, clearLine, BASE, BASEB, SLOTS, spawnArmyTank, spawnArmyJet, launch, blast, updateJet, get shells() { return shells; }, makeCar, setFire: v => { fireHeld = v; }, get started() { return started; }, press: k => { if (k === 'f') fPressed = true; if (k === 'punch') punchPressed = true; if (k === 'jump') jumpPressed = true; } };
 </script>
 </body>
 </html>
