@@ -12,6 +12,10 @@
     touch-action:none;user-select:none;-webkit-user-select:none}
   #c{position:fixed;inset:0;width:100%;height:100%;display:block}
   #hud{position:fixed;inset:0;pointer-events:none;z-index:2}
+  #fxv{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 58%,rgba(0,0,0,.34) 100%)}
+  #fxg{position:fixed;inset:0;pointer-events:none;z-index:1;mix-blend-mode:soft-light;opacity:0}
+  #fxd{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1}
+  #fxs{position:fixed;left:0;top:0;width:70vmax;height:70vmax;margin:-35vmax 0 0 -35vmax;pointer-events:none;z-index:1;border-radius:50%;background:radial-gradient(circle,rgba(255,246,222,.75) 0,rgba(255,226,170,.28) 9%,rgba(255,200,140,.08) 30%,rgba(255,200,140,0) 60%);mix-blend-mode:screen;opacity:0;will-change:transform,opacity}
   #money{position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));
     font-size:clamp(26px,5vw,38px);font-weight:900;color:var(--money);text-shadow:0 2px 0 #06210f,0 0 12px rgba(0,0,0,.5);font-variant-numeric:tabular-nums}
   #hpbar{position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:calc(62px + env(safe-area-inset-top,0px));width:min(200px,40vw);height:10px;border-radius:6px;background:rgba(0,0,0,.45);overflow:hidden}
@@ -219,6 +223,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="fxv"></div><div id="fxg"></div><canvas id="fxd"></canvas><div id="fxs"></div>
 <div id="hud">
   <div id="money">$0</div>
   <div id="hpbar"><i id="hp"></i></div>
@@ -666,6 +671,25 @@ if (winRM) { winRM.encoding = THREE.LinearEncoding; winRM.anisotropy = 1; }
 const cityMesh = new THREE.Mesh(gb.build(), IS_TOUCH ? new THREE.MeshLambertMaterial({ map: winTex, vertexColors: true, emissive: 0xffffff, emissiveMap: winEm, emissiveIntensity: 0 })
   : new THREE.MeshStandardMaterial({ map: winTex, vertexColors: true, emissive: 0xffffff, emissiveMap: winEm, emissiveIntensity: 0, roughnessMap: winRM, metalnessMap: winRM, roughness: 1, metalness: 1, envMapIntensity: .8 }));
 cityMesh.castShadow = true; cityMesh.receiveShadow = true; scene.add(cityMesh);
+// 바람: 나뭇잎·야자수 잎이 흔들림 (비·폭풍일수록 세게)
+const WINDU = { uT: { value: 0 }, uW: { value: .3 } };
+function addSway(m, k, base, fl) {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uT = WINDU.uT; sh.uniforms.uW = WINDU.uW; sh.uniforms.uK = { value: k }; sh.uniforms.uB = { value: base }; sh.uniforms.uF = { value: fl };
+    sh.vertexShader = 'uniform float uT, uW, uK, uB, uF;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec3 ip = vec3(0.0);
+      #ifdef USE_INSTANCING
+        ip = instanceMatrix[3].xyz;
+      #endif
+      float hg = max(0.0, position.y - uB), rr = length(position.xz);
+      float sw = sin(uT * 1.6 + ip.x * .31 + ip.z * .23) * .7 + sin(uT * 2.9 + ip.x * .77 - ip.z * .4) * .3;
+      float fl = sin(uT * 7.0 + position.x * 2.3 + position.z * 1.9 + ip.x) * .35;
+      transformed.x += (sw * hg * uK + fl * rr * uF) * uW;
+      transformed.z += (cos(uT * 1.3 + ip.z * .37) * .5 * hg * uK + fl * rr * uF * .6) * uW;
+      transformed.y += fl * rr * uF * uW * .5;`);
+  };
+  m.customProgramCacheKey = () => 'sway';
+}
 // 나무 / 가로등 (인스턴스)
 let LAMPMAT = null, POOL = null;
 (function props() {
@@ -680,7 +704,7 @@ let LAMPMAT = null, POOL = null;
     dummy.position.set(t.x, 3.3 * t.s, t.z); dummy.rotation.set(Math.random(), Math.random(), 0); dummy.scale.set(t.s, t.s * 1.1, t.s); dummy.updateMatrix(); crown.setMatrixAt(k, dummy.matrix);
     col.setHSL(.24 + Math.random() * .08, .45 + Math.random() * .2, .28 + Math.random() * .1); crown.setColorAt(k, col);
   });
-  trunk.castShadow = crown.castShadow = true; crown.receiveShadow = true; scene.add(trunk, crown);
+  trunk.castShadow = crown.castShadow = true; crown.receiveShadow = true; scene.add(trunk, crown); addSway(crown.material, .09, -1.6, .07);
   const pole = new THREE.InstancedMesh(new THREE.CylinderGeometry(.07, .1, 6, 6), new THREE.MeshLambertMaterial({ color: 0x3b3f46 }), lamps.length);
   const head = new THREE.InstancedMesh(new THREE.BoxGeometry(.5, .18, 1.4), new THREE.MeshLambertMaterial({ color: 0x3b3f46, emissive: 0x332a10 }), lamps.length);
   lamps.forEach((l, k) => {
@@ -1815,7 +1839,7 @@ const nearLadder = P => Math.abs(P.z - WORLD / 2) < 1.7 && P.x < PIER.ex0 + .4 &
     if (rnd() < .22) continue;
     const [x, z] = sideP(side, c, 6.5 + rnd() * 11); if (free(x, z, 5)) palms.push([x, z]);
   }
-  const trunkM = new THREE.MeshLambertMaterial({ color: 0x8a6d4c }), leafM = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+  const trunkM = new THREE.MeshLambertMaterial({ color: 0x8a6d4c }), leafM = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }); addSway(leafM, .03, 0, .12);
   const tI = new THREE.InstancedMesh(trunkG, trunkM, palms.length), lI = new THREE.InstancedMesh(leafG, leafM, palms.length), dm = new THREE.Object3D(), lc = new THREE.Color();
   palms.forEach(([x, z], i) => { dm.position.set(x, 0, z); dm.rotation.set(0, rnd() * 6.28, 0); dm.scale.setScalar(.85 + rnd() * .4); dm.updateMatrix(); tI.setMatrixAt(i, dm.matrix); lI.setMatrixAt(i, dm.matrix); lI.setColorAt(i, lc.setHSL(.27 + rnd() * .06, .5 + rnd() * .2, .2 + rnd() * .08)); SEA.obs.push({ x, z, r: .3 }); });
   tI.castShadow = lI.castShadow = true; scene.add(tI, lI);
@@ -2073,7 +2097,7 @@ const LA = { haze: [], wheel: null, gond: [], rimM: null, towerM: [], beacons: [
   if (palms.length && SEA.leafG) {
     const H = 11, tg = new THREE.CylinderGeometry(.13, .24, H, 7); tg.translate(0, H / 2, 0);
     const lg = SEA.leafG.clone(); lg.translate(-.95, H - 6.42 - .1, 0);
-    const tI = new THREE.InstancedMesh(tg, new THREE.MeshLambertMaterial({ color: 0x8a7458 }), palms.length), lI = new THREE.InstancedMesh(lg, new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), palms.length);
+    const tI = new THREE.InstancedMesh(tg, new THREE.MeshLambertMaterial({ color: 0x8a7458 }), palms.length), lI = new THREE.InstancedMesh(lg, new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), palms.length); addSway(lI.material, .02, 0, .12);
     const dm = new THREE.Object3D(), lc = new THREE.Color();
     palms.forEach((t, k) => { const sc = .75 + R() * .7; dm.position.set(t.x, 0, t.z); dm.rotation.set((R() - .5) * .05, R() * 6.28, (R() - .5) * .05); dm.scale.set(sc * .9, sc, sc * .9); dm.updateMatrix(); tI.setMatrixAt(k, dm.matrix); lI.setMatrixAt(k, dm.matrix); lI.setColorAt(k, lc.setHSL(.25 + R() * .07, .45 + R() * .2, .2 + R() * .08)); });
     tI.castShadow = lI.castShadow = true; scene.add(tI, lI);
@@ -3122,6 +3146,7 @@ function initAudio() {
     NOISEBUF = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const nd = NOISEBUF.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     const rs = AC.createBufferSource(); rs.buffer = NOISEBUF; rs.loop = true; const rf = AC.createBiquadFilter(); rf.type = 'highpass'; rf.frequency.value = 1100;
     rainG = AC.createGain(); rainG.gain.value = 0; rs.connect(rf); rf.connect(rainG); rainG.connect(master); rs.start();
+    initAmb();
   } catch (e) { AC = null; }
 }
 function beep(f, dur, type = 'square', vol = .05) { if (!AC || muted) return; const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, AC.currentTime); g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + dur); o.connect(g); g.connect(master); o.start(); o.stop(AC.currentTime + dur); }
@@ -3429,7 +3454,8 @@ function regionAt(x, z) {
 }
 let regCur = '', regCand = '', regT = 0, regShow = 0, faceT = 0;
 function updateRealism(dt) {
-  updateLA(dt);
+  updateLA(dt); updateAmb(dt); updateScreenFX(dt); updateBirds(dt); updateExhaust(dt);
+  { const E = ENV, tw = .28 + E.cloud * .15 + E.rain * .45 + (E.wx === 'storm' ? .55 : 0); WINDU.uW.value = lerp(WINDU.uW.value, tw, Math.min(1, dt * .5)); WINDU.uT.value += dt * (.8 + WINDU.uW.value * .7); }
   const P = player, E = ENV, cx = camera.position.x, cz = camera.position.z;
   // 지역 이름: 1.2초 머물면 표시
   { const r = regionAt(P.x, P.z); if (r !== regCand) { regCand = r; regT = 0; } regT += dt; if (regT > 1.2 && regCand !== regCur && started) { const first = !regCur; regCur = regCand; if (!first) { const el = $('area'); el.textContent = regCur; el.classList.add('on'); regShow = 3; } } if (regShow > 0) { regShow -= dt; if (regShow <= 0) $('area').classList.remove('on'); } }
@@ -5337,6 +5363,168 @@ function updatePlayer(dt) {
   P.mode = P.swim ? 'swim' : P.punchT > 0 ? 'punch' : P.y > 0 ? 'jump' : hs > 4.5 ? 'run' : hs > .4 ? 'walk' : 'idle';
 }
 
+// ================= 현실감: 환경음 · 화면 효과 · 새 떼 · 배기가스 =================
+const AMX = { evT: 3, step: 0, ok: false };
+function initAmb() {
+  const mk = (type, f, q, rate) => { const s = AC.createBufferSource(); s.buffer = NOISEBUF; s.loop = true; s.playbackRate.value = rate || 1; const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = f; if (q) fl.Q.value = q; const g = AC.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(master); s.start(AC.currentTime + Math.random() * .5); return { g, fl }; };
+  AMX.city = mk('lowpass', 300, 0, .7); AMX.wave = mk('lowpass', 600, 0, .8); AMX.wind = mk('bandpass', 500, .8, .9); AMX.road = mk('lowpass', 420, 0, 1.1);
+  const o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(); o.type = 'sawtooth'; o.frequency.value = 60; f.type = 'lowpass'; f.frequency.value = 520; g.gain.value = 0; o.connect(f); f.connect(g);
+  let out = g; if (AC.createStereoPanner) { const p = AC.createStereoPanner(); g.connect(p); out = p; AMX.pan = p; } out.connect(master); o.start(); AMX.pc = { o, g, f };
+  AMX.ok = true;
+}
+function amTone(f0, f1, dur, vol, type = 'sine', pan = 0, at = 0, lp = 0) {
+  if (!AC || muted) return; const t0 = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + Math.min(.025, dur * .3)); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(g); let out = g; if (lp) { const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; g.connect(f); out = f; }
+  if (AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); out.connect(p); p.connect(master); } else out.connect(master);
+  o.start(t0); o.stop(t0 + dur + .05);
+}
+function surfaceAt(x, z) {
+  if (z < -125 && hillH(x, z) > WL) return 'dirt';
+  if (onSand(x, z)) return 'sand';
+  const i = Math.floor((x - ROAD) / CELL), j = Math.floor((z - ROAD) / CELL), b = blockAt(i, j);
+  if (b && b.type === 'park') { const lx = x - b.x0, lz = z - b.z0; if (lx > SWK && lx < BLOCK - SWK && lz > SWK && lz < BLOCK - SWK) return 'grass'; }
+  return 'hard';
+}
+function updateAmb(dt) {
+  if (!AC || !AMX.ok) return;
+  const P = player, t = AC.currentTime, E = ENV, cp = camera.position, c = P.car, e = cityOut(P.x, P.z), inCity = e < .5;
+  const set = (p, v, tc = .4) => p.setTargetAtTime(v, t, tc);
+  const muff = c && !c.T.bike && !c.T.boat ? .55 : 1; // 차 안에서는 바깥 소리가 줄어듦
+  // 도시 소음: 근처 차량이 많을수록 · 밤엔 조용
+  let nc = 0, near = null, nd = 60; for (const q of cars) { if (q.dead || q === c || !q.driver || q.driver === 'player') continue; const d = d2(q.x, q.z, P.x, P.z); if (d < 80) nc++; if (d < nd && q.speed > 2 && Math.abs((q.y || 0) - (P.y || 0)) < 30) { nd = d; near = q; } }
+  set(AMX.city.g.gain, ((inCity ? .045 : .012 * c01(1 - e / 220)) + Math.min(.05, nc * .006)) * (1 - E.night * .45) * muff);
+  // 파도: 바닷가 가까이에서 밀려왔다 빠지는 소리
+  const prox = c01(1 - Math.abs(e - SHORE) / 70) + (P.z < -125 ? c01(1 - Math.abs(hillH(P.x, P.z) - WL) / 25) * .6 : 0), sw = .5 + .5 * Math.sin(t * .45 + Math.sin(t * .17) * 2);
+  set(AMX.wave.g.gain, c01(prox) * (.025 + .08 * sw * sw) * (1 + E.rain * .4) * muff, .25); set(AMX.wave.fl.frequency, 380 + sw * 800, .25);
+  // 바람: 높은 곳 · 폭풍 · 오토바이/비행기/낙하산 속도
+  const spd = c ? c.speed : Math.hypot(P.vx, P.vz), gust = .5 + .5 * Math.sin(t * .31 + Math.sin(t * .13) * 3);
+  const wv = .004 + c01((cp.y - 15) / 80) * .045 + WINDU.uW.value * .018 * (.6 + gust * .8) + (c && (c.T.bike || c.T.air) ? c01(spd / 60) * .08 : 0) + (P.chute ? .07 : 0);
+  set(AMX.wind.g.gain, wv, .3); set(AMX.wind.fl.frequency, 260 + gust * 520 + (c && c.T.air ? spd * 4 : 0), .3);
+  // 노면음 (타이어 굴러가는 소리)
+  const onGround = c && !c.T.air && !c.T.boat && !(c.y > .4);
+  set(AMX.road.g.gain, onGround ? c01(c.speed / 38) * .05 * (onSand(c.x, c.z) ? 1.6 : 1) * (E.wet > .3 ? 1.5 : 1) : 0, .15); if (onGround) set(AMX.road.fl.frequency, 220 + c.speed * 14 + (E.wet > .3 ? 900 : 0), .2);
+  // 지나가는 차: 가까워지면 높아지고 멀어지면 낮아짐 (도플러)
+  if (near) {
+    const dx = near.x - P.x, dz = near.z - P.z, d = Math.hypot(dx, dz) || 1, vr = -((near.vx || 0) * dx + (near.vz || 0) * dz) / d + (c ? ((c.vx || 0) * dx + (c.vz || 0) * dz) / d : 0);
+    const base = near.T.air ? 140 + near.speed * .6 : 34 + Math.min(near.speed, 40) * 2.4, f = base * (1 + clamp(vr, -60, 60) * 2.2 / 343);
+    set(AMX.pc.o.frequency, f, .08); set(AMX.pc.g.gain, Math.pow(c01(1 - d / 60), 2) * .06 * c01(near.speed / 8) * muff, .1); set(AMX.pc.f.frequency, 300 + c01(1 - d / 60) * 900, .1);
+    if (AMX.pan) set(AMX.pan.pan, clamp((dx * -Math.cos(cam.yaw) + dz * Math.sin(cam.yaw)) / d, -1, 1) * .8, .1);
+  } else set(AMX.pc.g.gain, 0, .2);
+  // 발소리 (바닥 재질마다 다름)
+  if (!c && !P.swim && !P.chute && !(P.y > .05) && P.down <= 0) {
+    const hs = Math.hypot(P.vx, P.vz), stp = Math.floor(P.ph / Math.PI);
+    if (hs > .5 && stp !== AMX.step) { const v = hs > 4.5 ? 1.35 : 1, sf = surfaceAt(P.x, P.z);
+      if (sf === 'sand') noise(.1, .05 * v, 800); else if (sf === 'dirt') noise(.08, .055 * v, 1300); else if (sf === 'grass') noise(.07, .04 * v, 2200);
+      else { noise(.035, .065 * v, 2900); if (E.wet > .3) noise(.06, .03 * v, 5200); } }
+    AMX.step = stp;
+  }
+  // 가끔 들리는 소리: 새 · 갈매기 · 귀뚜라미 · 먼 사이렌 · 경적 · 개 짖는 소리
+  AMX.evT -= dt;
+  if (AMX.evT <= 0) {
+    AMX.evT = rand(2.5, 6.5); const day = sunDir.y > .06, pan = rand(-.8, .8), dry = E.rain < .3, sf = surfaceAt(P.x, P.z), r = Math.random();
+    const nature = sf !== 'hard' || P.z < -125 || !inCity, nearSea = c01(1 - Math.abs(e - SHORE) / 70) > .2;
+    if (day && dry && nearSea && r < .45) { for (let k = 0; k < 2 + Math.floor(Math.random() * 2); k++) amTone(1500, 950, .28, .014 * muff, 'sawtooth', pan, k * .34, 2600); }
+    else if (day && dry && (nature || r < .35)) { const n = 2 + Math.floor(Math.random() * 4), f = rand(2600, 4200); for (let k = 0; k < n; k++) amTone(f * rand(.9, 1.15), f * rand(1.2, 1.6), rand(.06, .12), .01 * muff, 'sine', pan, k * rand(.1, .18)); }
+    else if (!day && dry && (nature || r < .4)) { for (let k = 0; k < 6; k++) amTone(4300, 4200, .04, .006 * muff, 'sine', pan, k * .07 + (k > 2 ? .25 : 0)); }
+    if (inCity && Math.random() < .16 && P.stars === 0) { for (let k = 0; k < 6; k++) amTone(k % 2 ? 960 : 720, k % 2 ? 980 : 730, .44, .007 * muff, 'sawtooth', pan, k * .45, 1100); }
+    else if (inCity && day && Math.random() < .22) { amTone(410, 405, .32, .009 * muff, 'square', -pan, 0, 1600); amTone(510, 505, .32, .007 * muff, 'square', -pan, 0, 1600); }
+    else if (inCity && Math.random() < .1) { const b = () => { noise(.11, .03 * muff, 700); }; b(); setTimeout(b, 230); }
+  }
+}
+
+// 화면: 빗방울 · 눈부심 · 시간대 색감
+const FXD = { cv: null, g: null, drops: [], w: 0, h: 0, clear: true }, FXS = { el: null, op: 0, occ: false, occT: 0 }, FXG = { el: null, t: 0, s: '' };
+const _sv = new V3(), _cd = new V3();
+function updateScreenFX(dt) {
+  const E = ENV;
+  // 빗방울: 카메라 렌즈에 맺혔다가 흘러내림
+  if (!FXD.cv) { FXD.cv = $('fxd'); FXD.g = FXD.cv.getContext('2d'); }
+  const W = Math.round(innerWidth / 2), H = Math.round(innerHeight / 2); if (FXD.w !== W || FXD.h !== H) { FXD.w = FXD.cv.width = W; FXD.h = FXD.cv.height = H; }
+  const under = player.car && player.car.T.air ? 0 : 1, rate = E.rain > .25 ? E.rain * (cam.pitch < .1 ? 18 : 9) * under : 0;
+  if (rate > 0 && FXD.drops.length < (IS_TOUCH ? 35 : 70) && Math.random() < rate * dt) FXD.drops.push({ x: Math.random() * W, y: Math.random() * H, r: 2 + Math.random() * Math.random() * 9, life: 2 + Math.random() * 3, a: 0, vy: 0 });
+  if (FXD.drops.length || !FXD.clear) {
+    const g = FXD.g; g.clearRect(0, 0, W, H); FXD.clear = !FXD.drops.length;
+    for (let i = FXD.drops.length - 1; i >= 0; i--) {
+      const d = FXD.drops[i]; d.life -= dt; d.a = Math.min(1, d.a + dt * 6) * Math.min(1, d.life / .8);
+      if (d.r > 6) { d.vy = Math.min(40, d.vy + dt * 30); d.y += d.vy * dt; }
+      if (d.life <= 0 || d.y > H + 10) { FXD.drops.splice(i, 1); continue; }
+      g.globalAlpha = d.a * .8; g.fillStyle = 'rgba(205,220,240,.16)'; g.beginPath(); g.ellipse(d.x, d.y, d.r * .85, d.r, 0, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(30,40,55,.32)'; g.lineWidth = 1; g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.65)'; g.beginPath(); g.arc(d.x - d.r * .3, d.y - d.r * .35, Math.max(.6, d.r * .2), 0, 7); g.fill();
+      if (d.vy > 5) { g.globalAlpha = d.a * .25; g.fillStyle = 'rgba(205,220,240,.5)'; g.fillRect(d.x - d.r * .25, d.y - d.r * 3, d.r * .5, d.r * 2.2); }
+    }
+    g.globalAlpha = 1;
+  }
+  // 햇빛 눈부심: 해를 바라보면 화면이 번짐 (건물에 가리면 사라짐)
+  if (!FXS.el) FXS.el = $('fxs');
+  let want = 0;
+  if (sunDir.y > .02 && E.fog < .5) {
+    camera.getWorldDirection(_cd); const facing = _cd.dot(sunDir);
+    if (facing > .55) {
+      _sv.copy(camera.position).addScaledVector(sunDir, 500).project(camera);
+      if (_sv.z < 1 && Math.abs(_sv.x) < 1.4 && Math.abs(_sv.y) < 1.4) {
+        FXS.occT -= dt; if (FXS.occT <= 0) { FXS.occT = .2; FXS.occ = false; const o = camera.position; for (let s = 4; s < 260; s += 5) if (solidAt(o.x + sunDir.x * s, o.y + sunDir.y * s, o.z + sunDir.z * s)) { FXS.occ = true; break; } }
+        if (!FXS.occ) want = c01((facing - .55) / .4) * (1 - Math.max(E.cloud * .9, E.rain)) * c01(sunDir.y * 6) * (.55 + .45 * c01(1 - sunDir.y * 2));
+        FXS.el.style.transform = `translate(${(_sv.x * .5 + .5) * innerWidth}px,${(-_sv.y * .5 + .5) * innerHeight}px)`;
+      }
+    }
+  }
+  FXS.op = lerp(FXS.op, want, Math.min(1, dt * 6)); const so = FXS.op.toFixed(2); if (FXS.el.style.opacity !== so) FXS.el.style.opacity = so;
+  // 색감: 낮엔 따뜻한 햇빛 · 해 질 녘 주황 · 밤엔 푸른빛 · 흐리면 회색
+  FXG.t -= dt; if (FXG.t <= 0 && !IS_TOUCH) {
+    FXG.t = .25; if (!FXG.el) FXG.el = $('fxg');
+    const el = sunDir.y, gold = c01(1 - Math.abs(el - .08) / .14) * (1 - E.cloud * .7) * (1 - E.rain), nt = E.night, gr = Math.max(E.rain, E.fog * .8, E.cloud * .5);
+    let r = 255, gg = 236, b = 210, a = .16;
+    r = lerp(r, 255, gold); gg = lerp(gg, 160, gold); b = lerp(b, 80, gold); a = lerp(a, .42, gold);
+    r = lerp(r, 60, nt); gg = lerp(gg, 85, nt); b = lerp(b, 170, nt); a = lerp(a, .4, nt);
+    r = lerp(r, 140, gr * (1 - nt)); gg = lerp(gg, 155, gr * (1 - nt)); b = lerp(b, 175, gr * (1 - nt)); a = lerp(a, .3, gr * (1 - nt));
+    const st = `rgb(${r | 0},${gg | 0},${b | 0})|${a.toFixed(2)}`; if (st !== FXG.s) { FXG.s = st; FXG.el.style.background = `rgb(${r | 0},${gg | 0},${b | 0})`; FXG.el.style.opacity = a.toFixed(2); }
+  }
+}
+
+// 새 떼 (갈매기·비둘기): 낮에 하늘을 돌며 날갯짓
+const BIRDS = { m: null, fl: [] };
+(function birdsBuild() {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, .18, 0, 0, -.14, -.55, .02, -.08, .55, .02, -.08, 0, -.02, -.3], 3)); g.setIndex([0, 2, 1, 0, 1, 3, 1, 2, 4, 1, 4, 3]); g.computeVertexNormals();
+  const m = new THREE.MeshBasicMaterial({ color: 0x2e3238, side: THREE.DoubleSide });
+  m.onBeforeCompile = sh => { sh.uniforms.uT = WINDU.uT; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    vec3 ip = vec3(0.0);
+    #ifdef USE_INSTANCING
+      ip = instanceMatrix[3].xyz;
+    #endif
+    transformed.y += abs(position.x) * sin(uT * 9.0 + ip.x * 1.7 + ip.z * 1.3) * .9;`); };
+  m.customProgramCacheKey = () => 'bird';
+  const R = mulberry32(77), FL = [[-45, WORLD * .35, 34, 70, .12, 9], [-40, WORLD * .7, 28, 55, -.15, 7], [300, 260, 55, 120, .08, 10], [470, 120, 48, 90, -.1, 8]], n = FL.reduce((a, f) => a + f[5], 0);
+  const I = new THREE.InstancedMesh(g, m, n); I.frustumCulled = false; scene.add(I); BIRDS.m = I;
+  let k = 0; for (const [x, z, y, r, w, cnt] of FL) { const f = { x, z, y, r, w, ph: R() * 6.28, b: [] }; for (let i = 0; i < cnt; i++) f.b.push({ k: k++, ox: (R() - .5) * 14, oy: (R() - .5) * 5, oz: (R() - .5) * 14, p: R() * 6.28, s: 1.1 + R() * .6 }); BIRDS.fl.push(f); }
+})();
+const _bd = new THREE.Object3D();
+function updateBirds(dt) {
+  const show = ENV.night < .55 && ENV.rain < .5 && ENV.fog < .6; BIRDS.m.visible = show; if (!show) return;
+  const t = clock;
+  for (const f of BIRDS.fl) {
+    f.ph += f.w * dt; const cx = f.x + Math.cos(f.ph) * f.r, cz = f.z + Math.sin(f.ph) * f.r, hd = Math.atan2(-Math.sin(f.ph) * f.w, Math.cos(f.ph) * f.w);
+    for (const b of f.b) {
+      const ox = b.ox + Math.sin(t * .7 + b.p) * 3, oz = b.oz + Math.cos(t * .6 + b.p) * 3, oy = b.oy + Math.sin(t * .9 + b.p) * 1.5;
+      _bd.position.set(cx + ox, f.y + oy, cz + oz); _bd.rotation.set(0, hd, Math.sin(t * .8 + b.p) * .25); _bd.scale.setScalar(b.s); _bd.updateMatrix(); BIRDS.m.setMatrixAt(b.k, _bd.matrix);
+    }
+  }
+  BIRDS.m.instanceMatrix.needsUpdate = true;
+}
+// 배기가스 · 젖은 도로 물보라
+function updateExhaust(dt) {
+  const cp = camera.position, wet = ENV.wet > .35 || ENV.rain > .35;
+  for (const c of cars) {
+    if (c.dead || c.T.air || c.T.boat || c.y > .5 || d2(c.x, c.z, cp.x, cp.z) > 45) continue;
+    const sa = Math.sin(c.a), ca = Math.cos(c.a), L = (c.T.len || 4.4) * .5;
+    if (c === player.car && !c.T.tank && (c.thrIn || 0) > .3 && c.speed < 12 && Math.random() < dt * 9) puff(c.x - sa * L + ca * .5, .38 + (c.wy || 0), c.z - ca * L - sa * .5, 1, 0x9a9a9a, .55, .7);
+    if (c.driver && c.speed < .5 && ENV.night > .5 && Math.random() < dt * 1.2) puff(c.x - sa * L + ca * .5, .38 + (c.wy || 0), c.z - ca * L - sa * .5, 1, 0xd9dde2, .45, 1.1); // 추운 밤 공회전 김
+    if (wet && c.speed > 12 && Math.random() < dt * c.speed * .25) for (const sd of [-1, 1]) puff(c.x - sa * L * .7 + ca * sd * .8, .25 + (c.wy || 0), c.z - ca * L * .7 - sa * sd * .8, 1, 0xdfe6ee, .9 + c.speed * .02, .45);
+  }
+}
+
 // ================= 메인 루프 =================
 let clock = 0, shake = 0, spawnT = 0;
 function update(dt) {
@@ -5522,6 +5710,8 @@ function updateCamera(dt) {
   for (let s = .15; s <= cam.dist + .3; s += .15) { const x = tgtV.x - fx * s + rx * sh, y = tgtV.y - fy * s, z = tgtV.z - fz * s + rz * sh; if (solidAt(x, y, z, .3)) { dist = Math.max(.15, s - .3); break; } }
   cam.cur = dist = Math.min(dist, (cam.cur || dist) + dt * 6); // 벽에서 벗어날 때 부드럽게
   tmpV.set(tgtV.x - fx * dist + rx * sh, Math.max(.35, tgtV.y - fy * dist), tgtV.z - fz * dist + rz * sh);
+  if (!inCar && !P.swim && !P.chute && !(P.y > .05) && !dress && !scoped) { const hsp = Math.hypot(P.vx, P.vz); if (hsp > .4) { const k = Math.min(1, hsp / 6); tmpV.y += (Math.abs(Math.sin(P.ph)) - .5) * .07 * k; tmpV.x += Math.sin(P.ph) * rx * .035 * k; tmpV.z += Math.sin(P.ph) * rz * .035 * k; } } // 걸음에 따라 시점이 살짝 흔들림
+  if (inCar && !VT.air && !VT.boat && P.car.speed > 22) { const v = (P.car.speed - 22) / 30 * (onSand(P.car.x, P.car.z) ? 3 : 1); tmpV.y += (Math.random() - .5) * .018 * v; tmpV.x += (Math.random() - .5) * .012 * v; } // 고속 노면 진동
   if (shake > 0) { tmpV.x += (Math.random() - .5) * shake * .4; tmpV.y += (Math.random() - .5) * shake * .4; shake = Math.max(0, shake - dt * 3); }
   camera.position.copy(tmpV);
   camera.lookAt(tgtV.x + rx * sh + fx * 2, tgtV.y + fy * 2 + .1, tgtV.z + rz * sh + fz * 2);
@@ -5648,7 +5838,7 @@ $('start').addEventListener('click', () => {
   toast(IS_TOUCH ? '미니맵을 누르면 큰 지도 · 목적지 설정' : 'M 지도 · R 장전/라디오', '#d9a8ff');
 });
 requestAnimationFrame(loop);
-window.__g = { LA, hillH, streetAt, districtOf, LANDMARKS, WAKES, setFace, pedFace, regionAt, BENCHES, lightning, toastQ, CARR, deckAt, carrTop, carrSolid, carrPush, carrBoard, carrLadderD, updateCarrier, baseGround, makeYachtMesh, collide, SEA, WL, SHORE, PIER, sandY, groundAt, seaDepth, onSand, cityOut, sinkCar, spawnBoat, updateSea, seaFoot, skidSnd, get skidG() { return skidG; }, get skidN() { return skidN; }, get peds() { return peds; }, GUNS, initAudio, summonCar, summonSpot, sigState, SIGLIGHTS, STREET, CAS, HOLES, wallNormal, aiDrive, get ECHO() { return ECHO; }, DEFS, SAMS, damageDef, destroyDef, restoreDef, LOCK, updateLock, FLARES, dropFlares, fireMissile, aiMissile, spawnArmyHeli, armyHeliAI, startMobil, artillery, ART, get mobil() { return mobil; }, get defKills() { return defKills; }, get fiveT() { return fiveT; }, set fiveT(v) { fiveT = v; }, SMK, GLW, DEB, SCR, explosionFx, tgtPos, playerMissile, pressMiss: () => { missPressed = true; }, pressFlare: () => { flarePressed = true; }, pitchFavor, get favorsDone() { return favorsDone; }, updateFavor, talkTo, talkTarget, get favor() { return favor; }, startFavor, endFavor, STALLS, SAYING, say, scare, spawnChat, dressKind, pedKind, kindOutfit, updateNPCs, npcState, GUARDS, AA, TOWERS, ARMORY, setScoped: v => { scoped = v; }, GREN, get scopeShown() { return scopeShown; }, updateEnvMap, CARSPEC, THUMBS, carThumb, skidM, GLOWPTS, GROUND_M, cityMesh, makeCarMesh, dressView, applyOutfit, SNACKS, CLOTH, renderShop, get clock() { return clock; }, pModel, updateHeli, heliAI, spawnPoliceHeli, roofAt, bailChute, bikeFall, get touchDown() { return touchDown; }, ENV, setTime: h => { ENV.tod = h / 24; }, setRain: v => { ENV.rain = ENV.rainTo = v; ENV.lock = true; }, updateEnv, openMap, closeMap, get mapOpen() { return mapOpen; }, get waypoint() { return waypoint; }, setWaypoint: (x, z) => { waypoint = x == null ? null : { x, z }; gps = null; gpsT = 0; }, get gps() { return gps; }, gpsRoute, gpsNext, updateGPS, radio, radioNext, STATIONS, saveGame, readSave, applySave, cityMesh, rainMesh, get POOL() { return POOL; }, BEAMMAT, player, get cars() { return cars; }, get peds() { return peds; }, get pickups() { return pickups; }, get mission() { return mission; }, get offers() { return offers; }, K, touch, starter, enterOrExit, cam, renderer, scene, camera, blocks, update, updateCamera, updateHUD, solidAt, knock, makePed, SHOPS, DISPLAY, DEALER, CT, WEAPONS, openShop, closeShop, buy, selectWeapon, cycleWeapon, fire, castRay, damageCar, explode, get shopOpen() { return shopOpen; }, crime, clearWanted, spawnPolice, busted, makeCop, clearLine, BASE, BASEB, SLOTS, spawnArmyTank, spawnArmyJet, launch, blast, updateJet, get shells() { return shells; }, makeCar, setFire: v => { fireHeld = v; }, get started() { return started; }, press: k => { if (k === 'f') fPressed = true; if (k === 'punch') punchPressed = true; if (k === 'jump') jumpPressed = true; } };
+window.__g = { sunDir, LA, hillH, streetAt, districtOf, LANDMARKS, WAKES, setFace, pedFace, regionAt, BENCHES, lightning, toastQ, CARR, deckAt, carrTop, carrSolid, carrPush, carrBoard, carrLadderD, updateCarrier, baseGround, makeYachtMesh, collide, SEA, WL, SHORE, PIER, sandY, groundAt, seaDepth, onSand, cityOut, sinkCar, spawnBoat, updateSea, seaFoot, skidSnd, get skidG() { return skidG; }, get skidN() { return skidN; }, get peds() { return peds; }, GUNS, initAudio, summonCar, summonSpot, sigState, SIGLIGHTS, STREET, CAS, HOLES, wallNormal, aiDrive, get ECHO() { return ECHO; }, DEFS, SAMS, damageDef, destroyDef, restoreDef, LOCK, updateLock, FLARES, dropFlares, fireMissile, aiMissile, spawnArmyHeli, armyHeliAI, startMobil, artillery, ART, get mobil() { return mobil; }, get defKills() { return defKills; }, get fiveT() { return fiveT; }, set fiveT(v) { fiveT = v; }, SMK, GLW, DEB, SCR, explosionFx, tgtPos, playerMissile, pressMiss: () => { missPressed = true; }, pressFlare: () => { flarePressed = true; }, pitchFavor, get favorsDone() { return favorsDone; }, updateFavor, talkTo, talkTarget, get favor() { return favor; }, startFavor, endFavor, STALLS, SAYING, say, scare, spawnChat, dressKind, pedKind, kindOutfit, updateNPCs, npcState, GUARDS, AA, TOWERS, ARMORY, setScoped: v => { scoped = v; }, GREN, get scopeShown() { return scopeShown; }, updateEnvMap, CARSPEC, THUMBS, carThumb, skidM, GLOWPTS, GROUND_M, cityMesh, makeCarMesh, dressView, applyOutfit, SNACKS, CLOTH, renderShop, get clock() { return clock; }, pModel, updateHeli, heliAI, spawnPoliceHeli, roofAt, bailChute, bikeFall, get touchDown() { return touchDown; }, ENV, setTime: h => { ENV.tod = h / 24; }, setRain: v => { ENV.rain = ENV.rainTo = v; ENV.lock = true; }, updateEnv, openMap, closeMap, get mapOpen() { return mapOpen; }, get waypoint() { return waypoint; }, setWaypoint: (x, z) => { waypoint = x == null ? null : { x, z }; gps = null; gpsT = 0; }, get gps() { return gps; }, gpsRoute, gpsNext, updateGPS, radio, radioNext, STATIONS, saveGame, readSave, applySave, cityMesh, rainMesh, get POOL() { return POOL; }, BEAMMAT, player, get cars() { return cars; }, get peds() { return peds; }, get pickups() { return pickups; }, get mission() { return mission; }, get offers() { return offers; }, K, touch, starter, enterOrExit, cam, renderer, scene, camera, blocks, update, updateCamera, updateHUD, solidAt, knock, makePed, SHOPS, DISPLAY, DEALER, CT, WEAPONS, openShop, closeShop, buy, selectWeapon, cycleWeapon, fire, castRay, damageCar, explode, get shopOpen() { return shopOpen; }, crime, clearWanted, spawnPolice, busted, makeCop, clearLine, BASE, BASEB, SLOTS, spawnArmyTank, spawnArmyJet, launch, blast, updateJet, get shells() { return shells; }, makeCar, setFire: v => { fireHeld = v; }, get started() { return started; }, press: k => { if (k === 'f') fPressed = true; if (k === 'punch') punchPressed = true; if (k === 'jump') jumpPressed = true; } };
 </script>
 </body>
 </html>
