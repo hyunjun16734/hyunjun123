@@ -6238,6 +6238,13 @@ function floorTex(kind) {
     }
   }, true);
 }
+// 움직이지 않는 실내 소품은 재질별로 한 덩어리로 합침 (그리기 횟수 줄이기)
+function mergeStatic(g, skip) {
+  const by = new Map();
+  for (const o of [...g.children]) { if (!o.isMesh || o === skip || o.material.map || o.material.transparent || o.renderOrder || o.material.isMeshStandardMaterial) continue;
+    o.updateMatrix(); let e = by.get(o.material); if (!e) by.set(o.material, e = { l: [], sh: false }); e.l.push([o.geometry, o.matrix.clone()]); e.sh = e.sh || o.castShadow; g.remove(o); }
+  for (const [m, e] of by) { const M = new THREE.Mesh(mergeGeos(e.l), m); M.castShadow = e.sh; M.receiveShadow = true; g.add(M); }
+}
 // ── 걸어 들어가는 가게 실내: 카운터 · 진열대 · 직원 ──
 function buildInteriors() {
   const SH = k => SHOPS.find(S => S.kind === k);
@@ -6361,6 +6368,7 @@ function buildInteriors() {
     for (const x of [R.x0 + 6, R.x1 - 12]) for (let r = 0; r < 3; r++) { const z = R.z0 + 4 + r * 2.4; boxAt(x, 0, z, x + 6, .45, z + .6, W('#3a4a5a'), g); boxAt(x, .45, z + .5, x + 6, .95, z + .6, W('#3a4a5a'), g); R.b.rects.push({ x0: x, z0: z, x1: x + 6, z1: z + .6, h: .5 }); }
     for (const x of [R.x0 + 2, R.x1 - 2]) plant(g, x, R.z0 + 2, 1.2);
   } }
+  for (const R of ROOMS) if (R.g) mergeStatic(R.g, R.floorMesh);
 }
 
 function buildReal() {
