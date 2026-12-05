@@ -559,7 +559,7 @@ for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const red = new THREE.Color('#c62835'); gb.box(fr.x0 + 1, 3.3, fr.z1, fr.x1 - 1, 3.6, fr.z1 + 1.6, red, red, false);
     b.rects.push({ ...bk, z0: bk.z0 + 9 });
     const fcx = (fr.x0 + fr.x1) / 2, mcx = (mt.x0 + mt.x1) / 2, ccx = (cl.x0 + cl.x1) / 2;
-    roomShell(b, { kind: 'gun', x0: fr.x0, z0: fr.z0, x1: fr.x1, z1: fr.z1, h: 7.5, door: ['S', fcx, 3], wall: '#3b3f4a', inWall: '#4a4e58', floor: '#2a2c31', roof: '#2b2e35', lintel: 2.9, flt: 'club' });
+    roomShell(b, { kind: 'gun', x0: fr.x0, z0: fr.z0, x1: fr.x1, z1: fr.z1, h: 7.5, door: ['S', fcx, 3], wall: '#3b3f4a', inWall: '#4a4e58', floor: '#2a2c31', roof: '#2b2e35', lintel: 2.9, flt: 'wood' });
     roomShell(b, { kind: 'mart', x0: mt.x0, z0: mt.z0, x1: mt.x1, z1: mt.z1, h: 6, door: ['N', mcx, 2.6], wall: '#2a5a46', inWall: '#eef3ef', floor: '#e8ece8', roof: '#2b2e35', lintel: 2.7, glass: true, flt: 'marble' });
     roomShell(b, { kind: 'cloth', x0: cl.x0, z0: cl.z0, x1: cl.x1, z1: cl.z1, h: 6, door: ['N', ccx, 2.6], wall: '#5a2a52', inWall: '#f3ece6', floor: '#d8cbbd', roof: '#2b2e35', lintel: 2.7, glass: true, flt: 'wood' });
     SHOPS.push({ kind: 'gun', name: '타깃 총포상', col: '#ff3b5c', x: (fr.x0 + fr.x1) / 2, z: fr.z0 + 3.6, room: 1, sign: 'GUN SHOP · 총포상', signBg: '#14161c', signFg: '#ff4f5e', signX: (fr.x0 + fr.x1) / 2, signY: 5.7, signZ: fr.z1 + .06, signW: fr.x1 - fr.x0 - 4, front: fr });
@@ -5668,8 +5668,23 @@ function buildRoom(R, g) {
   if (R.inWall) { const iw = new THREE.MeshLambertMaterial({ color: R.inWall }), e = .36, H = R.h - .02; R.inM.push(iw); iw.emissive = iw.color.clone(); iw.emissiveIntensity = 0; // 실내 벽지 (바깥 벽과 다른 색)
     for (const w of R.walls) { const vert = w.x1 - w.x0 < w.z1 - w.z0, isDoorSide = !vert && ((ds === 'N' && w.z0 < R.z0 + .1) || (ds === 'S' && w.z1 > R.z1 - .1)); if (isDoorSide && R.glass) continue;
       const o = vert ? (w.x0 < R.x0 + .1 ? boxAt(w.x1, 0, w.z0, w.x1 + .02, H, w.z1, iw, g) : boxAt(w.x0 - .02, 0, w.z0, w.x0, H, w.z1, iw, g)) : (w.z0 < R.z0 + .1 ? boxAt(w.x0, 0, w.z1, w.x1, H, w.z1 + .02, iw, g) : boxAt(w.x0, 0, w.z0 - .02, w.x1, H, w.z0, iw, g)); o.receiveShadow = true; } }
-  const roof = new THREE.Group(); g.add(roof); R.roof = roof;
+  const roof = new THREE.Group(); g.add(roof); R.roof = roof; R.ceil = true;
   boxAt(R.x0 - .2, R.h, R.z0 - .2, R.x1 + .2, R.h + .4, R.z1 + .2, rm, roof).castShadow = true;
+  const cm = new THREE.MeshLambertMaterial({ color: R.kind === 'club' ? '#121016' : '#f4f2ee' }); cm.emissive = cm.color.clone(); cm.emissiveIntensity = 0; R.inM.push(cm); // 천장 (안쪽 면)
+  boxAt(R.x0 + .35, R.h - .06, R.z0 + .35, R.x1 - .35, R.h - .01, R.z1 - .35, cm, roof);
+  if (R.kind !== 'club') { const lm = glowM(R.kind === 'food' ? '#ffe2b0' : '#fff4dc'), pg = new THREE.PlaneGeometry(1.2, 1.2).rotateX(Math.PI / 2), sx = R.x1 - R.x0 > 30 ? 6 : 4.5;
+    for (let x = R.x0 + 2.6; x < R.x1 - 1.4; x += sx) for (let z = R.z0 + 2.2; z < R.z1 - 1.2; z += 4.5) { const m = new THREE.Mesh(pg, lm); m.position.set(x, R.h - .075, z); roof.add(m); } }
+  // 문: 다가가면 안쪽으로 열리고, 멀어지면 닫힘
+  { const DH = R.lintel - .02, two = dw >= 2.8, lw = two ? dw / 2 : dw, zc = ds === 'N' ? R.z0 + .175 : R.z1 - .175, inSign = ds === 'N' ? 1 : -1;
+    const frameM = mat(R.glass ? '#2b2e35' : R.kind === 'gun' || R.kind === 'police' ? '#3a3d44' : '#6a4a30'), panM = R.glass ? new THREE.MeshPhongMaterial({ color: 0xbfe6ff, transparent: true, opacity: .32, shininess: 140, specular: 0xffffff, depthWrite: false }) : frameM;
+    R.leaves = [];
+    for (let q = 0; q < (two ? 2 : 1); q++) { const left = q === 0, hx = left ? dc - dw / 2 : dc + dw / 2, dir = left ? 1 : -1, piv = new THREE.Group(); piv.position.set(hx, 0, zc); g.add(piv);
+      const add = (x0, y0, x1, y1, m, t = .06) => { const o = new THREE.Mesh(box(Math.abs(x1 - x0), y1 - y0, t), m); o.position.set(dir * (x0 + x1) / 2, (y0 + y1) / 2, 0); piv.add(o); return o; };
+      if (R.glass) { add(0, 0, .08, DH, frameM, .08); add(lw - .08, 0, lw, DH, frameM, .08); add(0, 0, lw, .12, frameM, .08); add(0, DH - .1, lw, DH, frameM, .08); add(.08, .12, lw - .08, DH - .1, panM, .03).renderOrder = 2; }
+      else { add(0, 0, lw, DH, panM, .07); for (const y of [.5, 1.35]) add(.15, y, lw - .15, y + .5, mat('#000000'), .075).material = frameM; }
+      add(lw - .25, 1.0, lw - .1, 1.08, mat('#c9ced6'), .14); // 손잡이
+      R.leaves.push({ piv, sgn: dir * inSign }); }
+    R.doorC = [dc, ds === 'N' ? R.z0 : R.z1]; R.doorA = 0; }
   R.inM.unshift(wm, fm); for (const m of [wm, fm]) { m.emissive = m.color.clone(); m.emissiveIntensity = 0; }
 }
 
@@ -6083,7 +6098,9 @@ function updatePlaces(dt) {
   for (const G of PLX.groups) G.g.visible = d2(G.x, G.z, cp.x, cp.z) < G.far + cp.y * 1.5;
   // 실내: 들어가면 지붕을 숨기고 실내를 밝게
   let inR = null; if (!P.car) for (const R of ROOMS) if (P.x > R.x0 + .3 && P.x < R.x1 - .3 && P.z > R.z0 + .3 && P.z < R.z1 - .3) inR = R;
-  for (const R of ROOMS) { if (!R.roof) continue; R.roof.visible = R.ceil || R !== inR; for (const m of R.inM) m.emissiveIntensity = (R === inR ? (R.ceil ? .42 : .28) : 0) + E.night * .22; }
+  for (const R of ROOMS) { if (!R.roof) continue; R.roof.visible = true; for (const m of R.inM) m.emissiveIntensity = (R === inR ? .42 : 0) + E.night * .22;
+    if (R.leaves) { const [dx, dz] = R.doorC; let near = !P.car && Math.abs(P.x - dx) < 2.6 && Math.abs(P.z - dz) < 2.4; if (!near && P.car && Math.abs(P.car.x - dx) < 3 && Math.abs(P.car.z - dz) < 3) near = true;
+      const was = R.doorA; R.doorA += clamp((near ? 1.35 : 0) - R.doorA, -dt * 3.2, dt * 3.2); if (R.doorA !== was) { for (const L of R.leaves) L.piv.rotation.y = L.sgn * R.doorA; if (was === 0 && near && d2(dx, dz, cp.x, cp.z) < 40) beep(420, .05, 'sine', .02); } } }
   if (inR && inR !== PLX.lastRoom && started) { const S = SHOPS.find(q => q.room && q.x > inR.x0 && q.x < inR.x1 && q.z > inR.z0 && q.z < inR.z1); if (S && !PLX.hinted[S.kind]) { PLX.hinted[S.kind] = 1; toast(`${S.short || S.name} 안이에요 · 카운터 앞으로 가면 이용할 수 있어요`, S.col); } }
   PLX.lastRoom = inR;
   PLX.inRoom = inR;
@@ -6218,8 +6235,6 @@ function floorTex(kind) {
 function buildInteriors() {
   const SH = k => SHOPS.find(S => S.kind === k);
   const make = k => { const R = ROOMS.find(q => q.kind === k); if (!R || R.g) return null; const g = plGroup((R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2, 170); buildRoom(R, g); R.g = g;
-    if (R.ceil) { const lm = glowM('#fff4dc'), pg = new THREE.PlaneGeometry(1.3, 1.3).rotateX(Math.PI / 2); // 천장 조명
-      for (let x = R.x0 + 3; x < R.x1 - 1.5; x += 5) for (let z = R.z0 + 2.2; z < R.z1 - 1.2; z += 4.5) { const m = new THREE.Mesh(pg, lm); m.position.set(x, R.h - .03, z); R.roof.add(m); } }
     return R; };
   const desk = (R, x0, z0, x1, z1, h, c, top) => { boxAt(x0, 0, z0, x1, h, z1, mat(c), R.g).castShadow = true; if (top) boxAt(x0 - .06, h, z0 - .06, x1 + .06, h + .07, z1 + .06, mat(top), R.g); R.b.rects.push({ x0, z0, x1, z1, h }); };
   const PROD = ['#ff4f5e', '#ffd23f', '#3d8bff', '#2fd28a', '#ff8a3d', '#c04dff', '#ffffff', '#7a5a3a'];
