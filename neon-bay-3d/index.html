@@ -4621,7 +4621,7 @@ function applyOutfit(o) {
   h.root.position.copy(old.position); h.root.rotation.copy(old.rotation); h.root.visible = old.visible;
   scene.remove(old); scene.add(h.root);
   for (const k in GUNS) h.R.el.add(GUNS[k]);
-  h.root.add(chuteM);
+  h.root.add(chuteM); if (window.__pbar) h.root.add(window.__pbar);
   Object.assign(pModel, h);
 }
 function bars(rows) { return '<div class="bars">' + rows.map(([n, v]) => `<span>${n}</span><i style="width:${Math.round(clamp(v, .05, 1) * 100)}%"></i>`).join('') + '</div>'; }
@@ -5569,7 +5569,7 @@ function buildRoom(R, g) {
   const wm = new THREE.MeshLambertMaterial({ color: R.wall }), fm = new THREE.MeshLambertMaterial({ color: R.floor }), rm = mat(R.roof);
   for (const w of R.walls) { const o = boxAt(w.x0, 0, w.z0, w.x1, R.h, w.z1, wm, g); o.castShadow = o.receiveShadow = true; }
   const [, dc, dw] = R.door; boxAt(dc - dw / 2, R.lintel, R.z1 - .35, dc + dw / 2, R.h, R.z1, wm, g);
-  boxAt(R.x0 + .35, 0, R.z0 + .35, R.x1 - .35, .045, R.z1 - .35, fm, g).receiveShadow = true;
+  (R.floorMesh = boxAt(R.x0 + .35, 0, R.z0 + .35, R.x1 - .35, .045, R.z1 - .35, fm, g)).receiveShadow = true;
   const roof = new THREE.Group(); g.add(roof); R.roof = roof;
   boxAt(R.x0 - .2, R.h, R.z0 - .2, R.x1 + .2, R.h + .4, R.z1 + .2, rm, roof).castShadow = true;
   R.inM = [wm, fm]; for (const m of R.inM) { m.emissive = m.color.clone(); m.emissiveIntensity = 0; }
@@ -5675,7 +5675,7 @@ function buildPlaces() {
     for (const s of [-1, 1]) boxAt(X + 23 + s * 1.6 - .08, 0, Z + 24 - .08, X + 23 + s * 1.6 + .08, 2.6, Z + 24 + .08, mat('#888'), g);
     P3(AG.cyl, mat('#888'), g, X + 23, 2.6, Z + 24, .04, 3.3, .04, 0, 0, Math.PI / 2);
   }
-  PLX.pbar = mkBarbell(); PLX.pbar.visible = false; pModel.root.add(PLX.pbar);
+  PLX.pbar = mkBarbell(); PLX.pbar.visible = false; pModel.root.add(PLX.pbar); window.__pbar = PLX.pbar;
   // 경찰서: 순찰차 · 국기 · 경찰관
   if (T('police')) { const b = T('police'), X = b.x0, Z = b.z0, g = plGroup(X + 23, Z + 23);
     for (const [px, pz] of PLC.police.cars) { const m = makeCarMesh('police', '#f5f6fa'); m.g.position.set(px, 0, pz); m.g.rotation.y = Math.PI; if (m.beam) m.g.remove(m.beam); g.add(m.g); }
@@ -5726,6 +5726,7 @@ function buildPlaces() {
   }
   buildNature();
   buildWildlife();
+  buildReal();
 }
 function mkJet() {
   const g = new THREE.Group(), w = mat('#f4f6f8'), bl = mat('#1d5fa8'), dk = mat('#2a3340'), gr = mat('#c2c8ce');
@@ -6018,6 +6019,7 @@ function updatePlaces(dt) {
   if (PLX.pbar) { const on = !!(P.act && P.act.kind === 'lift' && !P.car); PLX.pbar.visible = on; if (on) { const k = .5 - .5 * Math.cos(P.ph); PLX.pbar.position.set(0, 1.5 + k * .62, .06); } }
   PLX.seenT -= dt; if (PLX.seenT <= 0 && started) { PLX.seenT = .5; checkSeen(); }
   updateWildlife(dt);
+  updateReal(dt);
 }
 function gymDone() { const P = player; P.str = Math.min(10, (P.str || 0) + 1); saveGame(); sfx.win(); toast(`운동 끝! 근력 Lv.${P.str} · 달리기 속도 +${Math.round((runMul() - 1) * 100)}%`, '#ff9a8a'); }
 
@@ -6093,6 +6095,88 @@ function placeAct(a, arg) {
     P.x = 180 + Math.random() * 260; P.z = 180 + Math.random() * 260; P.y = 400; P.vy = 0; P.vx = P.vz = 0; P.down = 0; P.a = 0; P.chute = { open: false, t: 0 }; P.wy = 0; P.fallV = 0; P.act = null;
     cam.pitch = .55; bigMsg('스카이다이빙!', (IS_TOUCH ? '점프 버튼' : 'Space') + '으로 낙하산을 펴세요', '#7fd0ff'); return 'closed'; }
   return false;
+}
+
+// ================= 진짜처럼: 실내 바닥 재질 · 동물 소리 · 숲/습지 소리 · 물살 · 안개 · 반딧불 · 조명 =================
+const RL = { flies: null, fliesD: [], mist: [], lights: [], strobe: [], murT: 0, envT: 0, wakeT: 0, halos: [] };
+const shadeHex = (hex, v) => { const c = new THREE.Color(hex); c.offsetHSL(0, 0, v); return '#' + c.getHexString(); };
+function floorTex(kind) {
+  return canvasTex(512, 512, (c, W, H) => {
+    if (kind === 'marble') { // 광택 대리석 타일
+      const n = 4, s = W / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { c.fillStyle = shadeHex((i + j) % 2 ? '#ebe6dc' : '#dcd5c8', (Math.random() - .5) * .03); c.fillRect(i * s, j * s, s, s); }
+      c.lineWidth = 1.2; for (let q = 0; q < 26; q++) { c.strokeStyle = `rgba(120,110,100,${.08 + Math.random() * .12})`; c.beginPath(); let x = Math.random() * W, y = Math.random() * H; c.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (Math.random() - .3) * 70; y += (Math.random() - .5) * 50; c.lineTo(x, y); } c.stroke(); }
+      c.strokeStyle = 'rgba(90,85,78,.55)'; c.lineWidth = 2; for (let i = 0; i <= n; i++) { c.beginPath(); c.moveTo(i * s, 0); c.lineTo(i * s, H); c.moveTo(0, i * s); c.lineTo(W, i * s); c.stroke(); }
+    } else if (kind === 'wood') { // 나무 마루
+      const rows = 8, h = H / rows; for (let r = 0; r < rows; r++) { let x = -Math.random() * 200; while (x < W) { const w = 160 + Math.random() * 180; c.fillStyle = shadeHex('#7a5a3c', (Math.random() - .5) * .12); c.fillRect(x, r * h, w, h); for (let g = 0; g < 7; g++) { c.strokeStyle = `rgba(40,25,12,${.08 + Math.random() * .1})`; c.beginPath(); const y = r * h + Math.random() * h; c.moveTo(x, y); c.bezierCurveTo(x + w * .3, y + 3, x + w * .6, y - 3, x + w, y); c.stroke(); } c.fillStyle = 'rgba(20,12,6,.6)'; c.fillRect(x, r * h, 2, h); x += w; } c.fillStyle = 'rgba(20,12,6,.55)'; c.fillRect(0, r * h, W, 2); }
+    } else { // 클럽: 검은 광택 바닥
+      c.fillStyle = '#0d0b10'; c.fillRect(0, 0, W, H); for (let q = 0; q < 2500; q++) { c.fillStyle = `rgba(255,255,255,${Math.random() * .05})`; c.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5); }
+    }
+  }, true);
+}
+function buildReal() {
+  // 실내 바닥: 반사되는 재질
+  for (const R of ROOMS) { if (!R.floorMesh) continue; const k = R.kind === 'mall' ? 'marble' : R.kind === 'food' ? 'wood' : 'club', t = floorTex(k), w = R.x1 - R.x0, d = R.z1 - R.z0;
+    t.repeat.set(w / (k === 'marble' ? 6 : 4), d / (k === 'marble' ? 6 : 4));
+    const m = new THREE.MeshStandardMaterial({ map: t, color: k === 'marble' ? 0xc4beb4 : 0xffffff, roughness: k === 'marble' ? .3 : k === 'wood' ? .5 : .12, metalness: k === 'club' ? .3 : 0, envMapIntensity: k === 'wood' ? .35 : k === 'marble' ? .45 : .9 });
+    m.emissive = new THREE.Color(k === 'marble' ? '#6a655c' : k === 'wood' ? '#5a4030' : '#111'); m.emissiveIntensity = 0; R.floorMesh.material = m; R.inM[1] = m; }
+  // 정비소 캐노피 조명
+  if (PLC.gas) { const b = PLC.gas.b, X = b.x0, Z = b.z0; for (const [x, z] of [[X + 16, Z + 23], [X + 30, Z + 23], [X + 16, Z + 29], [X + 30, Z + 29]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(4, 1.2).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x777777 })); m.position.set(x, 4.97, z); scene.add(m); RL.lights.push(m); } }
+  // 경기장 조명탑 빛 번짐
+  const halo = canvasTex(128, 128, (c, W) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,250,225,1)'); g.addColorStop(.25, 'rgba(255,245,210,.45)'); g.addColorStop(1, 'rgba(255,240,200,0)'); c.fillStyle = g; c.fillRect(0, 0, W, W); });
+  if (PLC.stadium && PLC.stadium.lamps) for (const L of PLC.stadium.lamps) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); s.position.copy(L.position); s.scale.set(16, 16, 1); scene.add(s); RL.halos.push(s); }
+  // 이륙하는 여객기: 날개 끝 항법등 · 섬광등
+  if (PLX.plane) for (const [x, c] of [[-15.6, '#ff2a2a'], [15.6, '#2aff5a'], [0, '#ffffff']]) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); s.position.set(x, x ? 2.2 : 10.6, x ? -3.5 : -20); s.scale.set(3, 3, 1); PLX.plane.g.add(s); RL.strobe.push(s); }
+  // 습지 물안개
+  const fogT = canvasTex(128, 128, (c, W) => { const g = c.createRadialGradient(64, 64, 4, 64, 64, 64); g.addColorStop(0, 'rgba(235,240,235,.55)'); g.addColorStop(1, 'rgba(235,240,235,0)'); c.fillStyle = g; c.fillRect(0, 0, W, W); });
+  for (let q = 0; q < 14; q++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: fogT, transparent: true, depthWrite: false, opacity: 0, fog: true })); const x = SWAMP.x0 + 30 + Math.random() * (SWAMP.x1 - SWAMP.x0 - 60), z = SWAMP.z0 + 25 + Math.random() * (SWAMP.z1 - SWAMP.z0 - 40); s.position.set(x, 1.2 + Math.random(), z); s.scale.set(26 + Math.random() * 18, 5 + Math.random() * 2, 1); s.renderOrder = 3; scene.add(s); RL.mist.push({ s, x, z, ph: Math.random() * 6 }); }
+  // 반딧불 (습지 · 저수지 숲가)
+  { const n = 160, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+    for (let q = 0; q < n; q++) { const sw = q < 100, x = sw ? SWAMP.x0 + 20 + Math.random() * (SWAMP.x1 - SWAMP.x0 - 40) : LAKE.x - 70 + Math.random() * 140, z = sw ? SWAMP.z0 + 15 + Math.random() * (SWAMP.z1 - SWAMP.z0 - 25) : LAKE.z - 70 + Math.random() * 140; RL.fliesD.push({ x, z, y: Math.max(WL, hillH(x, z)) + .6 + Math.random() * 1.8, ph: Math.random() * 20, sp: .3 + Math.random() * .5 }); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    RL.flies = new THREE.Points(g, new THREE.PointsMaterial({ size: .22, vertexColors: true, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, map: halo, sizeAttenuation: true })); RL.flies.frustumCulled = false; scene.add(RL.flies); }
+}
+// 소리 (다른 소리처럼 합성음 · 좌우 위치)
+function panOf(x, z) { const P = player, dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz) || 1; return clamp((dx * -Math.cos(cam.yaw) + dz * Math.sin(cam.yaw)) / d, -1, 1) * .8; }
+function animalCall(kind, v, pan) {
+  if (kind === 'pig') { amTone(190, 120, .17, v, 'sawtooth', pan, 0, 800); amTone(170, 110, .14, v * .8, 'sawtooth', pan, .22, 800); }
+  else if (kind === 'flamingo' || kind === 'egret') { for (let k = 0; k < 3; k++) amTone(560 - k * 30, 430, .12, v * .6, 'square', pan, k * .16, 1500); }
+  else if (kind === 'gull') { amTone(1500, 900, .32, v * .45, 'triangle', pan); amTone(1600, 1000, .26, v * .4, 'triangle', pan, .38); amTone(1650, 1100, .2, v * .35, 'triangle', pan, .7); }
+  else if (kind === 'gator') { noise(.7, v * .5, 2800); amTone(75, 52, .8, v, 'sawtooth', pan, 0, 220); }
+  else if (kind === 'pelican') amTone(320, 260, .25, v * .4, 'sawtooth', pan, 0, 700);
+  else if (kind === 'dolphin') { amTone(2600, 4800, .22, v * .35, 'sine', pan); amTone(4800, 3000, .18, v * .3, 'sine', pan, .25); for (let k = 0; k < 5; k++) amTone(3200, 3000, .015, v * .4, 'square', pan, .5 + k * .05, 5000); }
+}
+function updateReal(dt) {
+  const P = player, E = ENV, cp = camera.position, night = E.night > .5, hr = E.tod * 24, snd = AC && !muted && started;
+  for (const m of RL.lights) m.material.color.set(E.night > .25 ? '#fffaf0' : '#777');
+  for (const s of RL.halos) s.material.opacity = E.night > .3 ? .9 : 0;
+  { RL.strobe.forEach((s, i) => { s.material.opacity = i < 2 ? .9 : (clock % 1.2 < .08 ? 1 : 0); }); }
+  // 물안개: 새벽 · 밤에 짙게
+  const mk = c01(1 - Math.abs(hr - 6.5) / 3.5) * .8 + E.night * .4 + E.fog * .3;
+  for (const M of RL.mist) { M.s.material.opacity = Math.min(.32, mk * .32) * (.6 + .4 * Math.sin(clock * .2 + M.ph)); M.s.position.x = M.x + Math.sin(clock * .05 + M.ph) * 8; M.s.visible = M.s.material.opacity > .02; }
+  // 반딧불: 밤에만
+  if (RL.flies) { const on = E.night > .55 && d2(cp.x, cp.z, (SWAMP.x0 + LAKE.x) / 2, -250) < 700; RL.flies.visible = on;
+    if (on) { const pa = RL.flies.geometry.attributes.position, ca = RL.flies.geometry.attributes.color; RL.fliesD.forEach((F, q) => { const t = clock * F.sp + F.ph; pa.setXYZ(q, F.x + Math.sin(t * .7) * 2.5, F.y + Math.sin(t * 1.3) * .5, F.z + Math.cos(t * .5) * 2.5); const b = Math.max(0, Math.sin(t * 2.2)) ** 6; ca.setXYZ(q, b * .8, b, b * .25); }); pa.needsUpdate = ca.needsUpdate = true; } }
+  // 상어 지느러미 · 돌고래 물살
+  RL.wakeT -= dt; if (RL.wakeT <= 0) { RL.wakeT = .14;
+    for (const K of ANIM.sharks) if (K.M.g.visible && d2(K.x, K.z, cp.x, cp.z) < 160) wakeAt(K.x - Math.sin(K.a) * .4, K.z - Math.cos(K.a) * .4, -Math.sin(K.a) * .4, -Math.cos(K.a) * .4, .55, K.st === 'hunt' ? .8 : .45, 2.5);
+    for (const D of ANIM.dol) if (D.M.g.visible && D.j < 0 && d2(D.x, D.z, cp.x, cp.z) < 160) wakeAt(D.x, D.z, 0, 0, .7, .3, 2); }
+  if (!snd) return;
+  // 동물 울음
+  for (const A of ANIM.list) { if (A.kind === 'snake' || !A.M.g.visible) continue; const d = d2(A.x, A.z, P.x, P.z); if (d > 32) continue; A.callT = (A.callT == null ? rand(1, 9) : A.callT) - dt; if (A.callT <= 0) { A.callT = rand(6, 16); animalCall(A.kind, .07 * (1 - d / 32) + .01, panOf(A.x, A.z)); } }
+  for (const D of ANIM.dol) { const d = d2(D.x, D.z, P.x, P.z); if (d < 45 && Math.random() < dt * .25) animalCall('dolphin', .06 * (1 - d / 45) * (P.swim ? 1.6 : 1), panOf(D.x, D.z)); }
+  // 자연의 소리
+  RL.envT -= dt; if (RL.envT <= 0) { RL.envT = .35;
+    const swamp = swampK(P.x, P.z) > .2 || d2(P.x, P.z, (SWAMP.x0 + SWAMP.x1) / 2, (SWAMP.z0 + SWAMP.z1) / 2) < 140, forest = P.z < -125 && P.x > 620 && hillH(P.x, P.z) > 2, lake = P.z < -125 && waterK(P.x, P.z) > .2;
+    const rp = () => (Math.random() - .5) * 1.6;
+    if ((swamp || lake) && night) { if (Math.random() < .55) { const f = 120 + Math.random() * 60, p = rp(); for (let k = 0; k < 3; k++) amTone(f, f * .8, .07, .035, 'square', p, k * .11, 500); } if (Math.random() < .6) for (let k = 0; k < 6; k++) amTone(4400, 4300, .03, .01, 'sine', rp(), k * .045); }
+    else if (swamp && Math.random() < .2) amTone(230, 210, 1.2, .012, 'sawtooth', rp(), 0, 900); // 날벌레
+    if ((forest || lake) && !night && Math.random() < .3) { const b = 2600 + Math.random() * 1600, p = rp(); for (let k = 0; k < 2 + Math.floor(Math.random() * 4); k++) amTone(b + Math.random() * 600, b + 900, .07, .022, 'sine', p, k * .12); }
+    if (forest && night && Math.random() < .06) { const p = rp(); amTone(390, 350, .32, .04, 'sine', p); amTone(370, 330, .45, .04, 'sine', p, .45); }
+    // 실내 웅성거림 · 고기 굽는 소리
+    const IR = PLX.inRoom; if (IR && (IR.kind === 'mall' || IR.kind === 'food')) { noise(.8, .02, 700); if (IR.kind === 'food') { noise(.6, .012, 6000); if (Math.random() < .15) amTone(3100, 3000, .06, .02, 'sine', rp()); } }
+    // 동물원 아이들 · 관람객
+    if (PLC.zoo && d2(P.x, P.z, PLC.zoo.b.x0 + 23, PLC.zoo.b.z0 + 23) < 40 && !night && Math.random() < .25) noise(.5, .012, 1200);
+  }
 }
 
 // ================= 현실감: 환경음 · 화면 효과 · 새 떼 · 배기가스 =================
