@@ -30,7 +30,7 @@
   #mwarn span{font-weight:600;font-size:13px;opacity:.95}
   #busted{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 0 rgba(255,40,60,0);transition:box-shadow .3s}
   #toasts{position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:calc(118px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:6px;align-items:flex-start}
-  #toasts div{background:var(--panel);padding:4px 10px;border-radius:7px;font-weight:700;font-size:14px;transition:opacity .4s}
+  #toasts div{background:rgba(10,14,30,.55);padding:3px 9px;border-radius:7px;font-weight:700;font-size:13px;transition:opacity .4s;max-width:min(360px,46vw)}
   #mission{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--panel);
     padding:8px 18px;border-radius:12px;text-align:center;font-weight:700;font-size:15px;white-space:nowrap;max-width:calc(100vw - 230px);overflow:hidden;text-overflow:ellipsis}
   #mission small{display:block;color:var(--gold);font-size:17px;font-variant-numeric:tabular-nums}
@@ -158,7 +158,7 @@
     #mission{top:calc(136px + env(safe-area-inset-top,0px));max-width:calc(100vw - 32px);font-size:13px;white-space:normal}
     #mission small{font-size:15px}
     #toasts{top:calc(206px + env(safe-area-inset-top,0px))}
-    #toasts div{font-size:13px}
+    #toasts div{font-size:12px}
     #compass{left:auto;right:calc(48px + env(safe-area-inset-right,0px));top:calc(84px + env(safe-area-inset-top,0px));margin:0;width:36px;height:36px}
     #speed{bottom:calc(230px + env(safe-area-inset-bottom,0px))}
     #speed b{font-size:40px}
@@ -182,7 +182,7 @@
     #arbar{top:calc(48px + env(safe-area-inset-top,0px));width:min(150px,30vw);height:5px}
     #wanted{top:calc(56px + env(safe-area-inset-top,0px));font-size:17px}
     #toasts{top:calc(78px + env(safe-area-inset-top,0px));gap:4px;max-width:44vw}
-    #toasts div{font-size:11px;padding:3px 8px;white-space:normal}
+    #toasts div{font-size:10.5px;padding:2px 7px;white-space:normal;max-width:40vw}
     #mini{width:84px;height:84px;top:calc(8px + env(safe-area-inset-top,0px));right:max(8px,env(safe-area-inset-right,0px))}
     #clock{right:calc(100px + env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));width:auto;text-align:right;font-size:12px}
     #clock small{font-size:10px}
@@ -2911,7 +2911,17 @@ if (IS_TOUCH) {
 
 // ================= HUD =================
 const toastEl = $('toasts');
-function toast(text, col = '#fff') { const d = document.createElement('div'); d.textContent = text; d.style.color = col; toastEl.appendChild(d); while (toastEl.children.length > 4) toastEl.firstChild.remove(); setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 450); }, 2800); }
+const toastQ = [];
+function toast(text, col = '#fff') { // 알림: 한 번에 2개까지 · 짧게 · 같은 문구 반복 안 함
+  if ([...toastEl.children].some(d => d.textContent === text && d.style.opacity !== '0') || toastQ.some(q => q[0] === text)) return;
+  toastQ.push([text, col]); while (toastQ.length > 3) toastQ.shift(); pumpToast();
+}
+function pumpToast() {
+  while (toastQ.length && [...toastEl.children].filter(d => d.style.opacity !== '0').length < 2) {
+    const [text, col] = toastQ.shift(), d = document.createElement('div'); d.textContent = text; d.style.color = col; toastEl.appendChild(d);
+    setTimeout(() => { d.style.opacity = '0'; setTimeout(() => { d.remove(); pumpToast(); }, 400); }, 2300 + Math.min(1200, text.length * 25));
+  }
+}
 let bigT = 0;
 function bigMsg(t, s, col) { $('bigT').textContent = t; $('bigT').style.color = col; $('bigS').textContent = s; $('big').style.display = 'block'; bigT = 2.4; }
 // ================= 무기 동작 =================
@@ -5143,7 +5153,7 @@ $('start').addEventListener('click', () => {
   toast(IS_TOUCH ? '미니맵을 누르면 큰 지도 · 목적지 설정' : 'M 지도 · R 라디오', '#d9a8ff');
 });
 requestAnimationFrame(loop);
-window.__g = { CARR, deckAt, carrTop, carrSolid, carrPush, carrBoard, carrLadderD, updateCarrier, baseGround, makeYachtMesh, collide, SEA, WL, SHORE, PIER, sandY, groundAt, seaDepth, onSand, cityOut, sinkCar, spawnBoat, updateSea, seaFoot, skidSnd, get skidG() { return skidG; }, get skidN() { return skidN; }, get peds() { return peds; }, GUNS, initAudio, summonCar, summonSpot, sigState, SIGLIGHTS, STREET, CAS, HOLES, wallNormal, aiDrive, get ECHO() { return ECHO; }, DEFS, SAMS, damageDef, destroyDef, restoreDef, LOCK, updateLock, FLARES, dropFlares, fireMissile, aiMissile, spawnArmyHeli, armyHeliAI, startMobil, artillery, ART, get mobil() { return mobil; }, get defKills() { return defKills; }, get fiveT() { return fiveT; }, set fiveT(v) { fiveT = v; }, SMK, GLW, DEB, SCR, explosionFx, tgtPos, playerMissile, pressMiss: () => { missPressed = true; }, pressFlare: () => { flarePressed = true; }, pitchFavor, get favorsDone() { return favorsDone; }, updateFavor, talkTo, talkTarget, get favor() { return favor; }, startFavor, endFavor, STALLS, SAYING, say, scare, spawnChat, dressKind, pedKind, kindOutfit, updateNPCs, npcState, GUARDS, AA, TOWERS, ARMORY, setScoped: v => { scoped = v; }, GREN, get scopeShown() { return scopeShown; }, updateEnvMap, CARSPEC, THUMBS, carThumb, skidM, GLOWPTS, GROUND_M, cityMesh, makeCarMesh, dressView, applyOutfit, SNACKS, CLOTH, renderShop, get clock() { return clock; }, pModel, updateHeli, heliAI, spawnPoliceHeli, roofAt, bailChute, bikeFall, get touchDown() { return touchDown; }, ENV, setTime: h => { ENV.tod = h / 24; }, setRain: v => { ENV.rain = ENV.rainTo = v; ENV.lock = true; }, updateEnv, openMap, closeMap, get mapOpen() { return mapOpen; }, get waypoint() { return waypoint; }, setWaypoint: (x, z) => { waypoint = x == null ? null : { x, z }; gps = null; gpsT = 0; }, get gps() { return gps; }, gpsRoute, gpsNext, updateGPS, radio, radioNext, STATIONS, saveGame, readSave, applySave, cityMesh, rainMesh, get POOL() { return POOL; }, BEAMMAT, player, get cars() { return cars; }, get peds() { return peds; }, get pickups() { return pickups; }, get mission() { return mission; }, get offers() { return offers; }, K, touch, starter, enterOrExit, cam, renderer, scene, camera, blocks, update, updateCamera, updateHUD, solidAt, knock, makePed, SHOPS, DISPLAY, DEALER, CT, WEAPONS, openShop, closeShop, buy, selectWeapon, cycleWeapon, fire, castRay, damageCar, explode, get shopOpen() { return shopOpen; }, crime, clearWanted, spawnPolice, busted, makeCop, clearLine, BASE, BASEB, SLOTS, spawnArmyTank, spawnArmyJet, launch, blast, updateJet, get shells() { return shells; }, makeCar, setFire: v => { fireHeld = v; }, get started() { return started; }, press: k => { if (k === 'f') fPressed = true; if (k === 'punch') punchPressed = true; if (k === 'jump') jumpPressed = true; } };
+window.__g = { toastQ, CARR, deckAt, carrTop, carrSolid, carrPush, carrBoard, carrLadderD, updateCarrier, baseGround, makeYachtMesh, collide, SEA, WL, SHORE, PIER, sandY, groundAt, seaDepth, onSand, cityOut, sinkCar, spawnBoat, updateSea, seaFoot, skidSnd, get skidG() { return skidG; }, get skidN() { return skidN; }, get peds() { return peds; }, GUNS, initAudio, summonCar, summonSpot, sigState, SIGLIGHTS, STREET, CAS, HOLES, wallNormal, aiDrive, get ECHO() { return ECHO; }, DEFS, SAMS, damageDef, destroyDef, restoreDef, LOCK, updateLock, FLARES, dropFlares, fireMissile, aiMissile, spawnArmyHeli, armyHeliAI, startMobil, artillery, ART, get mobil() { return mobil; }, get defKills() { return defKills; }, get fiveT() { return fiveT; }, set fiveT(v) { fiveT = v; }, SMK, GLW, DEB, SCR, explosionFx, tgtPos, playerMissile, pressMiss: () => { missPressed = true; }, pressFlare: () => { flarePressed = true; }, pitchFavor, get favorsDone() { return favorsDone; }, updateFavor, talkTo, talkTarget, get favor() { return favor; }, startFavor, endFavor, STALLS, SAYING, say, scare, spawnChat, dressKind, pedKind, kindOutfit, updateNPCs, npcState, GUARDS, AA, TOWERS, ARMORY, setScoped: v => { scoped = v; }, GREN, get scopeShown() { return scopeShown; }, updateEnvMap, CARSPEC, THUMBS, carThumb, skidM, GLOWPTS, GROUND_M, cityMesh, makeCarMesh, dressView, applyOutfit, SNACKS, CLOTH, renderShop, get clock() { return clock; }, pModel, updateHeli, heliAI, spawnPoliceHeli, roofAt, bailChute, bikeFall, get touchDown() { return touchDown; }, ENV, setTime: h => { ENV.tod = h / 24; }, setRain: v => { ENV.rain = ENV.rainTo = v; ENV.lock = true; }, updateEnv, openMap, closeMap, get mapOpen() { return mapOpen; }, get waypoint() { return waypoint; }, setWaypoint: (x, z) => { waypoint = x == null ? null : { x, z }; gps = null; gpsT = 0; }, get gps() { return gps; }, gpsRoute, gpsNext, updateGPS, radio, radioNext, STATIONS, saveGame, readSave, applySave, cityMesh, rainMesh, get POOL() { return POOL; }, BEAMMAT, player, get cars() { return cars; }, get peds() { return peds; }, get pickups() { return pickups; }, get mission() { return mission; }, get offers() { return offers; }, K, touch, starter, enterOrExit, cam, renderer, scene, camera, blocks, update, updateCamera, updateHUD, solidAt, knock, makePed, SHOPS, DISPLAY, DEALER, CT, WEAPONS, openShop, closeShop, buy, selectWeapon, cycleWeapon, fire, castRay, damageCar, explode, get shopOpen() { return shopOpen; }, crime, clearWanted, spawnPolice, busted, makeCop, clearLine, BASE, BASEB, SLOTS, spawnArmyTank, spawnArmyJet, launch, blast, updateJet, get shells() { return shells; }, makeCar, setFire: v => { fireHeld = v; }, get started() { return started; }, press: k => { if (k === 'f') fPressed = true; if (k === 'punch') punchPressed = true; if (k === 'jump') jumpPressed = true; } };
 </script>
 </body>
 </html>
