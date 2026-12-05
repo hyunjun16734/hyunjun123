@@ -32,6 +32,9 @@
   #lock b{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;font:800 12px system-ui,sans-serif;color:#ff3d3d;letter-spacing:.12em;text-shadow:0 1px 2px #000}
   #mwarn{position:absolute;left:50%;top:calc(124px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:rgba(200,24,36,.9);color:#fff;font:800 16px system-ui,sans-serif;padding:7px 16px;border-radius:9px;display:none;pointer-events:none;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.4)}
   #mwarn span{font-weight:600;font-size:13px;opacity:.95}
+  #mwarn em{font-style:normal;font-variant-numeric:tabular-nums;font-size:19px;font-weight:900;margin-left:10px}
+  #mwarn em small{font-size:12px;font-weight:700;opacity:.9;margin-left:5px}
+  #mwarn i{display:inline-block;font-style:normal;margin-left:10px;font-size:15px}
   #busted{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 0 rgba(255,40,60,0);transition:box-shadow .3s}
   #toasts{position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:calc(118px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:6px;align-items:flex-start}
   #toasts div{background:rgba(10,14,30,.55);padding:3px 9px;border-radius:7px;font-weight:700;font-size:13px;transition:opacity .4s;max-width:min(360px,46vw)}
@@ -245,7 +248,7 @@
   <div id="cross"></div>
   <div id="scope"></div>
   <div id="lock"><b></b></div>
-  <div id="mwarn"><b>⚠ 미사일 경보</b><span></span></div>
+  <div id="mwarn"><b>⚠ 미사일 경보</b><i id="mwArrow">▲</i><em id="mwDist"></em><span></span></div>
 </div>
 <div id="touch">
   <div id="look"></div>
@@ -4280,9 +4283,14 @@ function updateLock(dt, on, o, dir, maxD, cone) {
 // 미사일 경보
 let mwarnT = 0;
 function updateMissileWarn(dt) {
-  const el = $('mwarn'); let nd = 1e9;
-  const tp = tgtPos('P'); for (const s of shells) if (s.target === 'P') nd = Math.min(nd, s.p.distanceTo(tp));
+  const el = $('mwarn'); let nd = 1e9, ns = null, cnt = 0;
+  const tp = tgtPos('P'); for (const s of shells) if (s.target === 'P') { cnt++; const d = s.p.distanceTo(tp); if (d < nd) { nd = d; ns = s; } }
   if (nd < 1e9) {
+    { const dx = ns.p.x - tp.x, dz = ns.p.z - tp.z, fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), ang = Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz); // 미사일 방향 (화면 기준)
+      const closing = (ns.speed || 60) + (player.car ? Math.abs(player.car.fwd || player.car.speed || 0) * Math.cos(ang) : 0), eta = nd / Math.max(15, closing);
+      $('mwArrow').style.transform = `rotate(${ang.toFixed(2)}rad)`;
+      $('mwDist').innerHTML = `${Math.round(nd)}m<small>${eta < 30 ? '약 ' + eta.toFixed(1) + '초' : ''}${cnt > 1 ? ' · ' + cnt + '발' : ''}</small>`;
+      el.style.background = nd < 120 ? 'rgba(235,10,20,.95)' : nd < 300 ? 'rgba(210,40,30,.9)' : 'rgba(170,40,50,.85)'; }
     el.style.display = 'block'; el.style.opacity = Math.floor(clock * 6) % 2 ? 1 : .55; document.body.classList.add('mw');
     const c = player.car; el.lastChild.textContent = c && (c.T.air || c.T.tank) ? (IS_TOUCH ? (c.T.air ? ' · [플레어]' : ' · [연막]') : (c.T.air ? ' · X 플레어' : ' · X 연막')) : ' · 건물 뒤로 피하세요';
     mwarnT -= dt; if (mwarnT <= 0) { mwarnT = nd < 250 ? .16 : .4; beep(1300, .07, 'square', .04); }
@@ -4955,7 +4963,9 @@ function updateEnv(dt) {
   _ec.copy(ENVC.fogRain).multiplyScalar(lerp(.16, 1, day)); scene.fog.color.lerp(_ec, R * .7);
   scene.fog.near = lerp(70, 24, R); scene.fog.far = lerp(430, 175, R);
   { const up = clamp((camera.position.y - 18) / 70, 0, 1) * (1 - R); scene.fog.near *= 1 + up * 1.5; scene.fog.far *= 1 + up * 1.6; } // 높은 곳(언덕·비행기)에서는 멀리까지 보임
-  if (E.fog > 0) { scene.fog.near = lerp(scene.fog.near, 5, E.fog); scene.fog.far = lerp(scene.fog.far, 72, E.fog); _ec.setRGB(.72, .75, .78).multiplyScalar(lerp(.12, 1, day)); scene.fog.color.lerp(_ec, E.fog * .85); }
+  const hiK = c01((camera.position.y - 28) / 70); // 비행기·헬기로 높이 올라가면 시야가 트임
+  if (E.fog > 0) { const ef = E.fog * (1 - hiK); scene.fog.near = lerp(scene.fog.near, 5, ef); scene.fog.far = lerp(scene.fog.far, 72, ef); _ec.setRGB(.72, .75, .78).multiplyScalar(lerp(.12, 1, day)); scene.fog.color.lerp(_ec, ef * .85); }
+  if (hiK > 0) { scene.fog.near = Math.max(scene.fog.near, lerp(scene.fog.near, 240, hiK)); scene.fog.far = Math.max(scene.fog.far, lerp(scene.fog.far, 1250, hiK)); }
   if (E.flash > 0) { _ec.setRGB(.75, .8, 1); scene.fog.color.lerp(_ec, E.flash * .6); }
   const sk = window.__sky.material.color; sk.setRGB(lerp(.07, 1, day), lerp(.09, 1, day), lerp(.2, 1, day));
   _ec.setRGB(1, .62, .46); sk.lerp(_ec, dusk * .55); _ec.setRGB(.5, .54, .6).multiplyScalar(lerp(.2, 1, day)); sk.lerp(_ec, Math.max(R * .75, E.cloud * .62, E.fog * .8));
@@ -6876,7 +6886,7 @@ function updateCamera(dt) {
     const c = P.car;
     if (clock - cam.lastLook > 1.2 && c.speed > 2 && !c.T.tank && !c.T.air) { const ha = c.fwd < -1 ? c.a + Math.PI : c.a; cam.yaw += angDiff(ha, cam.yaw) * Math.min(1, dt * 2.5); cam.pitch = lerp(cam.pitch, .2, dt * 2); }
   }
-  const h = dress ? 1.02 : inCar ? (VT.air ? P.car.y + 2.8 : VT.tank ? 3.3 : VT.yacht ? 5.2 : 1.6) : (P.chute ? P.y + 1.5 : P.down > 0 ? .6 + (P.wy || 0) : 1.55 + P.y * .6 + (P.swim ? (P.wy - 1) * .85 : (P.wy || 0) < 0 ? P.wy * .85 : P.wy || 0));
+  const h = dress ? 1.02 : inCar ? (VT.air ? P.car.y + (VT.heli ? 3.4 : 4.6) : VT.tank ? 3.3 : VT.yacht ? 5.2 : 1.6) : (P.chute ? P.y + 1.5 : P.down > 0 ? .6 + (P.wy || 0) : 1.55 + P.y * .6 + (P.swim ? (P.wy - 1) * .85 : (P.wy || 0) < 0 ? P.wy * .85 : P.wy || 0));
   tgtV.set(P.x, h, P.z);
   const cp = Math.cos(cam.pitch), fx = Math.sin(cam.yaw) * cp, fy = -Math.sin(cam.pitch), fz = Math.cos(cam.yaw) * cp;
   const rx = -Math.cos(cam.yaw), rz = Math.sin(cam.yaw);
@@ -6951,7 +6961,7 @@ function updateHUD() {
   if (!ht && !P.car && P.down <= 0 && !P.chute) { const tq = talkTarget(); if (tq) { const cd = cars.reduce((m, c) => c.dead || Math.abs(c.y - Math.max(0, P.wy || 0)) > 2.5 || d2(c.x, c.z, P.x, P.z) > (c.T.air ? 5.5 : c.T.tank ? 4.8 : c.T.yacht ? 7.5 : 4) ? m : Math.min(m, d2(c.x, c.z, P.x, P.z)), 99); if (cd > 90 || ((tq.favor || tq.role) && d2(tq.x, tq.z, P.x, P.z) + 1 < cd)) { ht = (IS_TOUCH ? '[대화] ' : '[F] ') + (tq.name && tq.role ? tq.name + ' · ' : '') + talkLabel(tq); talkH = true; } } }
   if (IS_TOUCH) { const tf = $('tF'), lb = talkH ? '대화' : '탑승'; if (tf.textContent !== lb) tf.textContent = lb; }
   if (!ht && !P.car && P.down <= 0 && !P.chute) { const near = cars.find(c => d2(c.x, c.z, P.x, P.z) < (c.T.air ? 5.5 : c.T.tank ? 4.8 : 4)); if (near && !near.dead && near.y < 2) ht = (IS_TOUCH ? '[탑승] ' : '[F] ') + near.T.name + (near.T.mil && !near.stolen ? ' 탈취 (수배 ★4)' : near.driver === 'npc' ? ' 빼앗기' : ' 타기'); }
-  if (!ht) for (const S of SHOPS) if (d2(S.x, S.z, P.x, P.z) < 5) ht = S.drive ? (P.car ? S.name + ' · 노란 칸 안에 차를 세우세요' : S.name + ' · 차를 타고 노란 칸으로 들어오세요') : P.car ? '차에서 내려 ' + S.name + ' 안으로 걸어 들어가세요' : S.kind === 'hroom' ? S.name + ' · 침대 옆으로 가면 잘 수 있어요' : S.room ? S.name + ' · 안쪽 카운터(직원) 앞으로 가세요' : S.name + ' · 입구로 걸어 들어가세요';
+  if (!ht && !(P.car && (P.car.y || 0) > 4)) for (const S of SHOPS) if (d2(S.x, S.z, P.x, P.z) < 5) ht = S.drive ? (P.car ? S.name + ' · 노란 칸 안에 차를 세우세요' : S.name + ' · 차를 타고 노란 칸으로 들어오세요') : P.car ? '차에서 내려 ' + S.name + ' 안으로 걸어 들어가세요' : S.kind === 'hroom' ? S.name + ' · 침대 옆으로 가면 잘 수 있어요' : S.room ? S.name + ' · 안쪽 카운터(직원) 앞으로 가세요' : S.name + ' · 입구로 걸어 들어가세요';
   hint.style.display = ht ? 'block' : 'none'; hint.textContent = ht;
   const hh = ENV.tod * 24, wx = ENV.wx === 'storm' && ENV.rain > .35 ? '뇌우' : ENV.rain > .35 ? '비' : ENV.fog > .5 ? '안개' : ENV.cloud > .5 ? '흐림' : ENV.night > .6 ? '맑은 밤' : '맑음';
   let ck = String(Math.floor(hh)).padStart(2, '0') + ':' + String(Math.floor((hh % 1) * 6) * 10).padStart(2, '0') + ' · ' + wx;
