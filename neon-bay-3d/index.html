@@ -1023,6 +1023,13 @@ function pose(h, mode, ph, amt = 1, extra = 0) {
   L.hp.rotation.x = lhip; R.hp.rotation.x = rhip; L.kn.rotation.x = lkn; R.kn.rotation.x = rkn;
   L.sh.rotation.x = lsh; R.sh.rotation.x = rsh; L.sh.rotation.z = lz; R.sh.rotation.z = rz; L.el.rotation.x = lel; R.el.rotation.x = rel;
 }
+// 동작 사이를 부드럽게: 관절 각도가 순간이동하지 않고 이어짐 (자세가 바뀔 땐 천천히, 같은 동작 중엔 빠르게 따라감)
+function smoothPose(h, dt, key) {
+  const S = h._ps || (h._ps = { v: [], key, t: 0 }); if (S.key !== key) { S.t = /punch|fight|hit|jump|down/.test(key + S.key) ? 0 : .32; S.key = key; } S.t = Math.max(0, S.t - dt);
+  const k = 1 - Math.exp(-dt * (S.t > 0 ? 6.5 : 32)), L = h.L, R = h.R, J = [h.hips.position, h.torso.rotation, h.head.rotation, L.hp.rotation, R.hp.rotation, L.kn.rotation, R.kn.rotation, L.sh.rotation, R.sh.rotation, L.el.rotation, R.el.rotation];
+  let i = 0; for (const o of J) for (const a of ['x', 'y', 'z']) { if (o === h.hips.position && a !== 'y') continue; const v = o[a]; if (S.v[i] === undefined || S.snap) S.v[i] = v; else { S.v[i] += (v - S.v[i]) * k; o[a] = S.v[i]; } i++; }
+  S.snap = false;
+}
 const SKINS = ['#f1c9a5', '#e0ac85', '#b07a55', '#7a4e33', '#f5dcc4', '#c8946c'];
 const HAIRS = ['#1c1410', '#3a2618', '#6b4426', '#b08850', '#d8c08a', '#2a2a2a', '#8a3a24'];
 const SHIRTS = ['#e04f5f', '#3f7fd8', '#f2c14e', '#2fa37c', '#ffffff', '#222831', '#8e5bd6', '#ff8a3d', '#5fc3e4', '#c2c2c2', '#d94f9c', '#4f6b3a'];
@@ -6685,6 +6692,7 @@ function update(dt) {
   for (const p of gone) removePed(p);
   updateNPCs(dt);
   updateRealism(dt);
+  { const cp = camera.position; for (const p of peds) if (p.h.root.visible && Math.abs(p.x - cp.x) < 45 && Math.abs(p.z - cp.z) < 45) { if ((p.state === 'walk' || p.state === 'pause' || p.state === 'wait' || p.state === 'idle') && !P.car) { const dx = P.x - p.x, dz = P.z - p.z; if (dx * dx + dz * dz < 30) { const t = angDiff(Math.atan2(dx, dz), p.a); if (Math.abs(t) < 1.9) p.h.head.rotation.y = clamp(t, -1.1, 1.1) * .8; } } smoothPose(p.h, dt, p.state); } }
   updateWanted(dt);
   // 도보 플레이어 vs 차
   if (!P.car && P.down <= 0 && P.y < 1.5) for (const c of cars) {
@@ -6744,6 +6752,8 @@ function update(dt) {
   }
   for (const k in GUNS) GUNS[k].visible = !P.car && P.cur === k && !P.swim && !P.act;
   updateDoors(dt); updateSeatModel();
+  if (!P.car && !P.enter && P.cur === 'fist' && P.down <= 0 && !P.swim && !P.act && !shopOpen) pModel.head.rotation.y = clamp(angDiff(cam.yaw, P.a), -1.1, 1.1) * .55;
+  smoothPose(pModel, dt, (P.car ? 'car' : P.enter ? 'enter' + P.enter.ph : P.exitA ? 'exit' : P.mode) + (P.cur !== 'fist' ? 'a' : ''));
   // 사운드
   if (AC) { const t = AC.currentTime; engG.gain.setTargetAtTime(P.car && !muted ? .045 : 0, t, .1); if (P.car) { const r = engRpm(P.car), on = (P.car.thrIn || 0) > 0; eng.frequency.setTargetAtTime(32 + r * 120, t, .05); engF.frequency.setTargetAtTime(220 + r * 1300 + (on ? 500 : 0), t, .08); engG.gain.setTargetAtTime(muted ? 0 : .032 + (on ? .022 : 0) + r * .012, t, .1); } }
   if (bigT > 0) { bigT -= dt; if (bigT <= 0) $('big').style.display = 'none'; }
