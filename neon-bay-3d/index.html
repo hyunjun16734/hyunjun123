@@ -368,8 +368,9 @@ const starPts = (() => {
 })();
 
 // ================= 도시 =================
-const N = 10, ROAD = 14, BLOCK = 46, CELL = BLOCK + ROAD, WORLD = N * CELL + ROAD, LANE = 3.4, SWK = 4;
+const N = 13, ROAD = 14, BLOCK = 46, CELL = BLOCK + ROAD, WORLD = N * CELL + ROAD, LANE = 3.4, SWK = 4;
 const ic = k => k * CELL + ROAD / 2;
+const LG = k => Math.round(k * 9 / (N - 1)), RS = k => Math.round(k * (N - 1) / 9); // 원래 10×10 배치 ↔ 넓어진 격자
 const DX = [1, 0, -1, 0], DZ = [0, 1, 0, -1];
 const RX = d => -DZ[d], RZ = d => DX[d]; // 진행방향 기준 오른쪽
 const inB = (ix, iz) => ix >= 0 && iz >= 0 && ix <= N && iz <= N;
@@ -481,6 +482,11 @@ class GeoBuilder {
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.setIndex(this.idx); g.computeBoundingSphere(); return g;
   }
+  buildTiles(T) { // 넓은 도시: 구역별로 나눠서 화면 밖 구역은 그리지 않음
+    const groups = new Map(), P = this.p;
+    for (let q = 0; q < P.length / 12; q++) { const b = q * 12, k = Math.floor((P[b] + P[b + 6]) / 2 / T) + ',' + Math.floor((P[b + 2] + P[b + 8]) / 2 / T); let G = groups.get(k); if (!G) groups.set(k, G = []); G.push(q); }
+    return [...groups.values()].map(qs => { const o = new GeoBuilder(); for (const q of qs) { const v = q * 4; o.p.push(...this.p.slice(v * 3, v * 3 + 12)); o.n.push(...this.n.slice(v * 3, v * 3 + 12)); o.c.push(...this.c.slice(v * 3, v * 3 + 12)); o.uv.push(...this.uv.slice(v * 2, v * 2 + 8)); const nb = o.p.length / 3 - 4; o.idx.push(nb, nb + 1, nb + 2, nb, nb + 2, nb + 3); } return o.build(); });
+  }
 }
 const srand = mulberry32(5150);
 const blocks = [], trees = [], lamps = [];
@@ -497,6 +503,7 @@ const DIST = { // 로스앤젤레스 동네마다 다른 거리 풍경
   mid: { name: '미드시티', pal: null, hMax: 26, palm: .6 },
 };
 function districtOf(i, j) {
+  i = LG(i); j = LG(j);
   if (i >= 8 && j >= 3 && j <= 7) return 'dtla';
   if (i <= 1) return j <= 6 ? 'sm' : 'venice';
   if (j <= 1 && i >= 4 && i <= 7) return 'hwood';
@@ -508,8 +515,8 @@ function districtOf(i, j) {
   return 'mid';
 }
 // 거리 이름 (북→남 / 서→동)
-const ST_EW = ['Hollywood Blvd', 'Sunset Blvd', 'Santa Monica Blvd', 'Melrose Ave', 'Beverly Blvd', '3rd St', 'Wilshire Blvd', 'Olympic Blvd', 'Pico Blvd', 'Venice Blvd', 'Washington Blvd'];
-const ST_NS = ['Lincoln Blvd', 'Sepulveda Blvd', 'Robertson Blvd', 'La Cienega Blvd', 'Fairfax Ave', 'La Brea Ave', 'Highland Ave', 'Western Ave', 'Vermont Ave', 'Figueroa St', 'Alameda St'];
+const ST_EW = ['Franklin Ave', 'Hollywood Blvd', 'Sunset Blvd', 'Santa Monica Blvd', 'Melrose Ave', 'Beverly Blvd', '3rd St', 'Wilshire Blvd', 'Olympic Blvd', 'Pico Blvd', 'Venice Blvd', 'Washington Blvd', 'Jefferson Blvd', 'Exposition Blvd'];
+const ST_NS = ['Ocean Ave', 'Lincoln Blvd', 'Bundy Dr', 'Sepulveda Blvd', 'Robertson Blvd', 'La Cienega Blvd', 'Fairfax Ave', 'La Brea Ave', 'Highland Ave', 'Western Ave', 'Vermont Ave', 'Figueroa St', 'Alameda St', 'Central Ave'];
 function streetAt(x, z) {
   if (x < -2 || z < -2 || x > WORLD + 2 || z > WORLD + 2) return '';
   const kx = clamp(Math.round((x - ROAD / 2) / CELL), 0, N), kz = clamp(Math.round((z - ROAD / 2) / CELL), 0, N);
@@ -517,11 +524,12 @@ function streetAt(x, z) {
 }
 const LANDMARKS = [], PALMR = mulberry32(4242);
 const FACADES = ['#e9dccb', '#c8d3dd', '#d9c3ae', '#b5c3c9', '#e6e4df', '#c9b8a2', '#a8b9cc', '#dccab4', '#c2c9b4', '#e0c9c9', '#9fb0b8'];
-const HOSP = [4, 5], GUN_B = [4, 4], DEAL_B = [5, 4];
+const HOSP = [4, 5].map(RS), GUN_B = [4, 4].map(RS), DEAL_B = [5, 4].map(RS);
 const SHOPS = [];
 let DEALER = null;
 // ── 특별한 장소: 블록 하나를 통째로 쓰는 건물들 ──
 const SPECIAL = { '0,4': 'hotel', '6,6': 'apt', '2,4': 'mall', '7,5': 'food', '5,0': 'club', '3,6': 'gas', '3,3': 'salon', '1,7': 'gym', '4,3': 'police', '9,1': 'stadium', '8,0': 'zoo' };
+for (const k of Object.keys(SPECIAL)) { const v = SPECIAL[k]; delete SPECIAL[k]; SPECIAL[k.split(',').map(n => RS(+n)).join(',')] = v; } // 넓어진 격자에 비율대로
 const PLACE_REGION = { zoo: '선셋 동물원', stadium: '엘리시안 볼파크', mall: '팔메라 몰', club: '네온 펄스 클럽', gym: '아이언 비치 짐' };
 const GHOST = { box() { } }, ROOMS = [], PLC = {}, DRESS = { cloth: 1, salon: 1 };
 const pinZ = S => S.room ? S.z : S.kind === 'mart' || S.kind === 'cloth' ? S.z + 6 : S.z - 8;
@@ -538,8 +546,8 @@ for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   const dc = Math.hypot(i - (N - 1) / 2, j - (N - 1) / 2) / (N / 2);
   const r = srand();
   const isH = i === HOSP[0] && j === HOSP[1], isG = i === GUN_B[0] && j === GUN_B[1], isD = i === DEAL_B[0] && j === DEAL_B[1];
-  const DS0 = DIST[districtOf(i, j)], LMK = i === 9 && j === 5 ? 'cyl' : i === 8 && j === 4 ? 'spire' : null; // 다운타운 랜드마크 빌딩
-  let type = isD ? 'dealer' : r < .12 && !isH && !isG && !LMK ? 'park' : 'city';
+  const DS0 = DIST[districtOf(i, j)], LMK = i === RS(9) && j === RS(5) ? 'cyl' : i === RS(8) && j === RS(4) ? 'spire' : null; // 다운타운 랜드마크 빌딩
+  let type = isD ? 'dealer' : r < .12 && !isH && !isG && !LMK && !SPECIAL[i + ',' + j] ? 'park' : 'city';
   const b = { i, j, x0, z0, x1: x0 + BLOCK, z1: z0 + BLOCK, type, rects: [], circles: [] };
   // 가로수, 가로등
   if (!isG && !isD) for (const o of [9, 23, 37]) {
@@ -820,9 +828,10 @@ const winRM = IS_TOUCH ? null : canvasTex(256, 256, (g) => { // G = 거칠기, B
   g.fillStyle = 'rgb(0,30,150)'; for (const [x, y] of WIN_RECTS) g.fillRect(x / 4, y / 4, 21, 41);
 }, true);
 if (winRM) { winRM.encoding = THREE.LinearEncoding; winRM.anisotropy = 1; }
-const cityMesh = new THREE.Mesh(gb.build(), IS_TOUCH ? new THREE.MeshLambertMaterial({ map: winTex, vertexColors: true, emissive: 0xffffff, emissiveMap: winEm, emissiveIntensity: 0 })
+const cityTiles = gb.buildTiles(160), cityMesh = new THREE.Mesh(cityTiles[0], IS_TOUCH ? new THREE.MeshLambertMaterial({ map: winTex, vertexColors: true, emissive: 0xffffff, emissiveMap: winEm, emissiveIntensity: 0 })
   : new THREE.MeshStandardMaterial({ map: winTex, vertexColors: true, emissive: 0xffffff, emissiveMap: winEm, emissiveIntensity: 0, roughnessMap: winRM, metalnessMap: winRM, roughness: 1, metalness: 1, envMapIntensity: .8 }));
 cityMesh.castShadow = true; cityMesh.receiveShadow = true; scene.add(cityMesh);
+for (const tg of cityTiles.slice(1)) { const m = new THREE.Mesh(tg, cityMesh.material); m.castShadow = m.receiveShadow = true; scene.add(m); } // 같은 재질 공유
 // 바람: 나뭇잎·야자수 잎이 흔들림 (비·폭풍일수록 세게)
 const WINDU = { uT: { value: 0 }, uW: { value: .3 } };
 function addSway(m, k, base, fl) {
@@ -6032,7 +6041,7 @@ function buildWildlife() {
   for (const x of [-32, -52, -74]) addAnimal('pelican', x, PIER.z0 + .4, { static: true, ground: () => pierTop(x) });
   for (let q = 0; q < 6; q++) addAnimal('gull', -14 + R() * 8, 80 + R() * 440, { area: { x0: -20, z0: 60, x1: -6, z1: WORLD - 60 } });
   // 바다: 돌고래 떼 · 상어
-  for (const [cx, cz] of [[-150, 430], [250, -75], [700, 575], [-140, 130]]) for (let q = 0; q < 3; q++) { const D = mkDolphin(); scene.add(D.g); ANIM.dol.push({ M: D, cx, cz, r: 24 + q * 6, ang: R() * 6.28, sp: .16 + R() * .05, jt: 2 + R() * 6, j: -1, x: cx, z: cz }); }
+  for (const [cx, cz] of [[-150, 430], [250, -75], [WORLD + 90, 575], [-140, 130]]) for (let q = 0; q < 3; q++) { const D = mkDolphin(); scene.add(D.g); ANIM.dol.push({ M: D, cx, cz, r: 24 + q * 6, ang: R() * 6.28, sp: .16 + R() * .05, jt: 2 + R() * 6, j: -1, x: cx, z: cz }); }
   for (const [cx, cz] of [[-200, 250], [-180, 560], [520, -85]]) { const K = mkShark(); scene.add(K.g); ANIM.sharks.push({ M: K, cx, cz, x: cx + 30, z: cz, a: 0, ang: R() * 6.28, st: 'cruise', cd: 0, t: 0 }); }
   // 물고기 떼 (피어 아래 · 저수지 · 습지)
   { const fg = mergeGeos([[new THREE.ConeGeometry(.07, .3, 5), M4(0, 0, .03, Math.PI / 2)], [new THREE.ConeGeometry(.06, .1, 3), M4(0, 0, -.16, -Math.PI / 2, 0, 0, 1, 1, .5)]]);
