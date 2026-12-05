@@ -517,6 +517,18 @@ const FACADES = ['#e9dccb', '#c8d3dd', '#d9c3ae', '#b5c3c9', '#e6e4df', '#c9b8a2
 const HOSP = [4, 5], GUN_B = [4, 4], DEAL_B = [5, 4];
 const SHOPS = [];
 let DEALER = null;
+// ── 특별한 장소: 블록 하나를 통째로 쓰는 건물들 ──
+const SPECIAL = { '0,4': 'hotel', '6,6': 'apt', '2,4': 'mall', '7,5': 'food', '5,0': 'club', '3,6': 'gas', '3,3': 'salon', '1,7': 'gym', '4,3': 'police', '9,1': 'stadium', '8,0': 'zoo' };
+const PLACE_REGION = { zoo: '선셋 동물원', stadium: '엘리시안 볼파크', mall: '팔메라 몰', club: '네온 펄스 클럽', gym: '아이언 비치 짐' };
+const GHOST = { box() { } }, ROOMS = [], PLC = {}, DRESS = { cloth: 1, salon: 1 };
+const pinZ = S => S.kind === 'mart' || S.kind === 'cloth' ? S.z + 6 : S.z - 8;
+// 공항: 도시 남쪽 바다 위 매립지 (둑길로 연결)
+const AIR = { x0: 30, x1: 590, z0: WORLD + 62, z1: WORLD + 240 }; AIR.rz0 = AIR.z0 + 120; AIR.rz1 = AIR.z0 + 150;
+const AIRB = { i: -1, j: -1, x0: AIR.x0, z0: AIR.z0, x1: AIR.x1, z1: AIR.z1, type: 'air', rects: [], circles: [] };
+const inAirR = (x, z) => (x >= AIR.x0 && x <= AIR.x1 && z >= AIR.z0 && z <= AIR.z1) || (x >= 299.4 && x <= 314.6 && z > WORLD + 8 && z <= AIR.z0 + 1);
+// 자연 지형의 충돌물 (숲 나무 등): 40m 격자
+const NATG = new Map(), NATS = 40;
+function natCirc(C) { const k = Math.floor(C.x / NATS) + ',' + Math.floor(C.z / NATS); let c = NATG.get(k); if (!c) NATG.set(k, c = { i: -1, j: -1, type: 'nat', rects: [], circles: [] }); c.circles.push(C); }
 const gb = new GeoBuilder();
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   const x0 = ROAD + i * CELL, z0 = ROAD + j * CELL;
@@ -529,7 +541,7 @@ for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   // 가로수, 가로등
   if (!isG && !isD) for (const o of [9, 23, 37]) {
     for (const [tx, tz] of [[x0 + o, z0 + 1.6], [x0 + o, z0 + BLOCK - 1.6], [x0 + 1.6, z0 + o], [x0 + BLOCK - 1.6, z0 + o]]) {
-      if (srand() < .75) { trees.push({ x: tx, z: tz, s: .8 + srand() * .4, palm: PALMR() < DS0.palm }); b.circles.push({ x: tx, z: tz, r: .3 }); }
+      if (srand() < .75) { const T0 = { x: tx, z: tz, s: .8 + srand() * .4, palm: PALMR() < DS0.palm }; if (!(SPECIAL[i + ',' + j] && o === 23)) { trees.push(T0); b.circles.push({ x: tx, z: tz, r: .3 }); } }
     }
   }
   for (const [lx, lz] of [[x0 + .9, z0 + .9], [x0 + BLOCK - .9, z0 + BLOCK - .9]]) { lamps.push({ x: lx, z: lz }); b.circles.push({ x: lx, z: lz, r: .2 }); }
@@ -564,6 +576,7 @@ for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     SHOPS.push({ kind: 'car', name: '네온 모터스', col: '#b46bff', x: x0 + BLOCK / 2, z: b.z1 - 2.2, sign: 'NEON MOTORS · 자동차 매장', signBg: '#1a1030', signFg: '#d9a8ff', signX: (sr.x0 + sr.x1) / 2, signY: 10.8, signZ: sr.z1 + .45, signW: 22 });
   } else if (type === 'city') {
     const ix = x0 + SWK, iz = z0 + SWK, S = BLOCK - 2 * SWK, gap = 3;
+    const SPK = SPECIAL[i + ',' + j], G = SPK ? GHOST : gb;
     const s = srand();
     let rects;
     if (isH || LMK || s < .2) rects = [[0, 0, 1, 1]];
@@ -582,22 +595,23 @@ for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const wall = new THREE.Color(pick(DS.pal || FACADES)); wall.offsetHSL(0, 0, (srand() - .5) * .08);
       const roof = new THREE.Color(0x6d6a66).lerp(wall, .25);
       if (isH) { wall.set('#f4f6f8'); roof.set('#e8ecef'); h = 24; }
-      if (LMK === 'spire') { wall.set('#6f86a0'); roof.set('#4a5868'); gb.box(bx, 0, bz, bx + bw, 120, bz + bd, wall, roof); gb.box(bx + 4, 120, bz + 4, bx + bw - 4, 146, bz + bd - 4, wall, roof); gb.box(bx + 8, 146, bz + 8, bx + bw - 8, 160, bz + bd - 8, wall, roof); LANDMARKS.push({ kind: 'spire', x: bx + bw / 2, z: bz + bd / 2, h }); }
+      if (LMK === 'spire') { wall.set('#6f86a0'); roof.set('#4a5868'); G.box(bx, 0, bz, bx + bw, 120, bz + bd, wall, roof); G.box(bx + 4, 120, bz + 4, bx + bw - 4, 146, bz + bd - 4, wall, roof); G.box(bx + 8, 146, bz + 8, bx + bw - 8, 160, bz + bd - 8, wall, roof); LANDMARKS.push({ kind: 'spire', x: bx + bw / 2, z: bz + bd / 2, h }); }
       else if (LMK === 'cyl') LANDMARKS.push({ kind: 'cyl', x: bx + bw / 2, z: bz + bd / 2, r: bw / 2, h });
-      else gb.box(bx, 0, bz, bx + bw, h, bz + bd, wall, roof);
+      else G.box(bx, 0, bz, bx + bw, h, bz + bd, wall, roof);
       // 1층 상가 띠
-      if (!isH && srand() < .6 && !LMK) { const band = new THREE.Color(pick(['#3b4a5c', '#5a3b3b', '#2f4b3f', '#4b3f2f'])); gb.box(bx - .15, 3.6, bz - .15, bx + bw + .15, 4.1, bz + bd + .15, band, band, false); }
+      if (!isH && srand() < .6 && !LMK) { const band = new THREE.Color(pick(['#3b4a5c', '#5a3b3b', '#2f4b3f', '#4b3f2f'])); G.box(bx - .15, 3.6, bz - .15, bx + bw + .15, 4.1, bz + bd + .15, band, band, false); }
       // 옥상 소품
       const nd = Math.floor(srand() * 3);
-      for (let k = 0; k < nd; k++) { const w = 2 + srand() * 3, d = 2 + srand() * 3, px = bx + 1 + srand() * Math.max(.1, bw - w - 2), pz = bz + 1 + srand() * Math.max(.1, bd - d - 2); const c = new THREE.Color(0x8d8b88), th = h + 1 + srand() * 1.5; if (!LMK) gb.box(px, h, pz, px + w, th, pz + d, c, c.clone().multiplyScalar(.85), false); }
+      for (let k = 0; k < nd; k++) { const w = 2 + srand() * 3, d = 2 + srand() * 3, px = bx + 1 + srand() * Math.max(.1, bw - w - 2), pz = bz + 1 + srand() * Math.max(.1, bd - d - 2); const c = new THREE.Color(0x8d8b88), th = h + 1 + srand() * 1.5; if (!LMK) G.box(px, h, pz, px + w, th, pz + d, c, c.clone().multiplyScalar(.85), false); }
       if (LMK === 'cyl') { const cx = bx + bw / 2, cz = bz + bd / 2, q = bw / 2 * .7; b.rects.push({ x0: cx - q, z0: cz - q, x1: cx + q, z1: cz + q, h }); b.circles.push({ x: cx, z: cz, r: bw / 2 }); }
       else b.rects.push({ x0: bx, z0: bz, x1: bx + bw, z1: bz + bd, h, hosp: isH });
     }
     if (isH) {
       const red = new THREE.Color(0xd8202f), s2 = 3, cx = ix + S / 2, cz = iz + S / 2;
-      gb.box(cx - s2 * 3, 24, cz - s2, cx + s2 * 3, 24.15, cz + s2, red, red, false);
-      gb.box(cx - s2, 24, cz - s2 * 3, cx + s2, 24.15, cz + s2 * 3, red, red, false);
+      G.box(cx - s2 * 3, 24, cz - s2, cx + s2 * 3, 24.15, cz + s2, red, red, false);
+      G.box(cx - s2, 24, cz - s2 * 3, cx + s2, 24.15, cz + s2 * 3, red, red, false);
     }
+    if (SPK) { b.rects.length = 0; b.sp = SPK; }
   } else {
     const gcol = new THREE.Color(0x4f8f3e);
     gb.box(x0 + SWK, 0, z0 + SWK, x0 + BLOCK - SWK, .12, z0 + BLOCK - SWK, gcol, gcol, false);
@@ -606,6 +620,129 @@ for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   }
   blocks.push(b);
 }
+// ── 특별한 장소 · 공항: 겉모습(도시 메시)과 충돌 상자 ──
+function roomShell(b, R) { // 들어갈 수 있는 1층 건물: 벽 4면 (남쪽에 문)
+  const t = .35, [ds, dc, dw] = R.door, rs = [], seg = (x0, z0, x1, z1) => { if (x1 - x0 > .05 && z1 - z0 > .05) rs.push({ x0, z0, x1, z1, h: R.h }); };
+  const ew = (z0, z1, side) => { if (ds === side) { seg(R.x0, z0, dc - dw / 2, z1); seg(dc + dw / 2, z0, R.x1, z1); } else seg(R.x0, z0, R.x1, z1); };
+  ew(R.z0, R.z0 + t, 'N'); ew(R.z1 - t, R.z1, 'S'); seg(R.x0, R.z0 + t, R.x0 + t, R.z1 - t); seg(R.x1 - t, R.z0 + t, R.x1, R.z1 - t);
+  R.walls = rs; R.b = b; b.rects.push(...rs); ROOMS.push(R); return R;
+}
+(function placeShells() {
+  const C = h => new THREE.Color(h), bx = (x0, y0, z0, x1, y1, z1, w, r, win = false) => gb.box(x0, y0, z0, x1, y1, z1, C(w), C(r || w), win);
+  const solid = (b, x0, z0, x1, z1, h, w, r, win) => { bx(x0, 0, z0, x1, h, z1, w, r, win); const R = { x0, z0, x1, z1, h }; b.rects.push(R); return R; };
+  for (const b of blocks) {
+    if (!b.sp) continue;
+    const X = b.x0, Z = b.z0, k = b.sp, cx = X + 23; PLC[k] = { b, k };
+    if (k === 'hotel') {
+      solid(b, X + 5, Z + 6, X + 41, Z + 38, 7, '#efe4d4', '#cfc6b8', true);
+      solid(b, X + 9, Z + 9, X + 37, Z + 33, 52, '#f2e2cf', '#d8cbb8', true);
+      bx(X + 12, 52, Z + 12, X + 34, 55, Z + 30, '#c9a86a');
+      bx(X + 15, 4, Z + 38, X + 31, 4.4, Z + 42.6, '#c9a86a');
+      for (const px of [X + 15.4, X + 30.6]) { bx(px - .2, 0, Z + 42, px + .2, 4, Z + 42.4, '#e8e0d0'); b.circles.push({ x: px, z: Z + 42.2, r: .3 }); }
+      SHOPS.push({ kind: 'hotel', name: '퍼시픽 크레스트 호텔', short: '호텔', ic: '호', col: '#e0a84f', x: cx, z: b.z1 - 2.2, sign: 'PACIFIC CREST HOTEL · 호텔', signBg: '#2a1d10', signFg: '#ffd78a', signX: cx, signY: 5.8, signZ: Z + 38.06, signW: 22 });
+    } else if (k === 'apt') {
+      solid(b, X + 7, Z + 6, X + 39, Z + 34, 76, '#cdd3da', '#9aa3ad', true);
+      for (let y = 8; y < 76; y += 4) bx(X + 8, y, Z + 34, X + 38, y + .22, Z + 35.5, '#eef1f4');
+      bx(X + 17, 3.6, Z + 34, X + 29, 3.9, Z + 38, '#2b2e35');
+      SHOPS.push({ kind: 'apt', name: '윌셔 타워 레지던스', short: '아파트', ic: '집', col: '#4fb3ff', x: cx, z: b.z1 - 2.2, sign: 'WILSHIRE TOWER · 아파트', signBg: '#0e1a26', signFg: '#9fd8ff', signX: cx, signY: 5.4, signZ: Z + 35.6, signW: 16 });
+    } else if (k === 'mall') {
+      roomShell(b, { kind: k, x0: X + 5, z0: Z + 6, x1: X + 41, z1: Z + 40, h: 9, door: ['S', cx, 5], wall: '#ece6da', floor: '#d8d2c8', roof: '#bdb7ae', lintel: 3.6 });
+      bx(X + 4, 0, Z + 40, X + 42, .03, Z + 42, '#cfc8bb');
+      for (const [x0, x1] of [[X + 5.35, X + 12], [X + 34, X + 40.65]]) b.rects.push({ x0, z0: Z + 17, x1, z1: Z + 38, h: 9 }); // 가게 (안으로는 못 들어감)
+      b.rects.push({ x0: X + 12.5, z0: Z + 6.35, x1: X + 33.5, z1: Z + 8.2, h: 2.6 }); // 푸드코트 카운터
+      b.circles.push({ x: cx, z: Z + 27, r: 2.3 }); // 분수
+      SHOPS.push({ kind: 'mall', name: '팔메라 몰', short: '쇼핑몰', ic: '몰', col: '#ff8a3d', x: cx, z: Z + 13, sign: 'PALMERA MALL · 쇼핑몰', signBg: '#24140a', signFg: '#ffc08a', signX: cx, signY: 6.4, signZ: Z + 40.06, signW: 18 });
+    } else if (k === 'food') {
+      roomShell(b, { kind: k, x0: X + 6, z0: Z + 8, x1: X + 40, z1: Z + 32, h: 5, door: ['S', cx, 3.6], wall: '#7a3226', floor: '#6a5440', roof: '#3a3634', lintel: 2.9 });
+      bx(X + 4, 0, Z + 32, X + 42, .03, Z + 42, '#b9a68a');
+      b.rects.push({ x0: cx - 8, z0: Z + 8.35, x1: cx + 8, z1: Z + 10.4, h: 1.1 });
+      PLC.food.tables = [];
+      for (const tx of [cx - 11, cx, cx + 11]) for (const tz of [Z + 17, Z + 25]) { PLC.food.tables.push([tx, tz]); b.rects.push({ x0: tx - 1.1, z0: tz - .7, x1: tx + 1.1, z1: tz + .7, h: .8 }); }
+      SHOPS.push({ kind: 'food', name: '불판집 코리안 BBQ', short: '고깃집', ic: '식', col: '#ff5a36', x: cx, z: Z + 11.8, sign: 'BULPAN BBQ · 고깃집', signBg: '#1a0c08', signFg: '#ffb36b', signX: cx, signY: 3.95, signZ: Z + 32.06, signW: 12 });
+    } else if (k === 'club') {
+      roomShell(b, { kind: k, x0: X + 6, z0: Z + 6, x1: X + 40, z1: Z + 34, h: 7, door: ['S', cx, 3.4], wall: '#2a2034', floor: '#141018', roof: '#1c1c22', lintel: 3 });
+      b.rects.push({ x0: X + 6.35, z0: Z + 13, x1: X + 9, z1: Z + 29, h: 1.1 }); // 바
+      b.rects.push({ x0: cx - 5, z0: Z + 7.5, x1: cx + 5, z1: Z + 10, h: 1.2 }); // DJ 부스
+      for (const sx of [cx - 7.5, cx + 7.5]) b.rects.push({ x0: sx - 1, z0: Z + 6.35, x1: sx + 1, z1: Z + 8.2, h: 2.6 });
+      SHOPS.push({ kind: 'club', name: '네온 펄스 클럽', short: '클럽', ic: '춤', col: '#c04dff', x: X + 10.4, z: Z + 21, sign: 'NEON PULSE · 나이트클럽', signBg: '#12001c', signFg: '#ff6bf0', signX: cx, signY: 5.2, signZ: Z + 34.06, signW: 16 });
+    } else if (k === 'gas') {
+      bx(X + 4, 0, Z + 4, X + 42, .03, Z + 42, '#3c3f45');
+      solid(b, X + 5, Z + 5, X + 19, Z + 13, 4.5, '#e8e2d6', '#7b7f86', true);
+      solid(b, X + 27, Z + 5, X + 41, Z + 15, 6, '#b7bcc4', '#5a5f66');
+      bx(X + 29, .03, Z + 15, X + 39, 4.6, Z + 15.12, '#3a3d44');
+      bx(X + 9, 5, Z + 19, X + 37, 5.7, Z + 33, '#f2f2f2', '#d8d8d8');
+      bx(X + 9, 5.05, Z + 33, X + 37, 5.65, Z + 33.12, '#d32f2f');
+      for (const [px, pz] of [[X + 11, Z + 21], [X + 35, Z + 21], [X + 11, Z + 31], [X + 35, Z + 31]]) { bx(px - .25, 0, pz - .25, px + .25, 5, pz + .25, '#e0e0e0'); b.circles.push({ x: px, z: pz, r: .35 }); }
+      for (const ix of [X + 14, X + 32]) { b.rects.push({ x0: ix - 1.6, z0: Z + 24.5, x1: ix + 1.6, z1: Z + 27.5, h: 1.9 }); bx(ix - 1.6, 0, Z + 24.5, ix + 1.6, .25, Z + 27.5, '#c9c9c9'); for (const pz of [Z + 25.1, Z + 26.9]) bx(ix - .5, .25, pz - .35, ix + .5, 1.9, pz + .35, '#d32f2f', '#f2f2f2'); }
+      bx(X + 39.6, 0, Z + 38, X + 40.6, 7, Z + 39, '#d32f2f'); b.rects.push({ x0: X + 39.6, z0: Z + 38, x1: X + 40.6, z1: Z + 39, h: 7 });
+      SHOPS.push({ kind: 'gas', name: '퀵스톱 주유소 · 정비소', short: '정비소', ic: '정', col: '#ffb020', x: cx, z: Z + 26, drive: true, r: 3.2, sign: 'QUICK STOP · 주유 · 정비', signBg: '#1a1206', signFg: '#ffd27a', signX: cx, signY: 5.35, signZ: Z + 33.18, signW: 14 });
+    } else if (k === 'salon') {
+      solid(b, X + 6, Z + 6, X + 40, Z + 25, 12, '#e9e1cf', '#b8ae9a', true);
+      const U = [['#f7c6d9', '#ff7ab8'], ['#cfe3f2', '#3f8fd8'], ['#d8efc9', '#4caf50'], ['#f4f4f4', '#2fae6f']];
+      U.forEach(([w, a], q) => { const ux = X + 5 + q * 9; bx(ux + .15, 0, Z + 28, ux + 8.85, 5.5, Z + 40, w, '#9a948a', true); bx(ux + .6, 3.0, Z + 40, ux + 8.4, 3.25, Z + 41.4, a); });
+      b.rects.push({ x0: X + 5, z0: Z + 28, x1: X + 41, z1: Z + 40, h: 5.5 });
+      PLC.salon.units = U.map((_, q) => X + 5 + q * 9 + 4.5);
+      SHOPS.push({ kind: 'salon', name: '글로우 헤어살롱', short: '미용실', ic: '미', col: '#ff7ab8', face: 0, x: X + 11.5, z: b.z1 - 2.4, sign: 'GLOW HAIR · 미용실', signBg: '#2a0f1c', signFg: '#ffb3d6', signX: X + 9.5, signY: 4.35, signZ: Z + 40.06, signW: 8 });
+      SHOPS.push({ kind: 'pharm', name: '선셋 약국', short: '약국', ic: '약', col: '#2fae6f', x: X + 34.5, z: b.z1 - 2.4, sign: 'SUNSET PHARMACY · 약국', signBg: '#06200f', signFg: '#9dffc8', signX: X + 36.5, signY: 4.35, signZ: Z + 40.06, signW: 8 });
+    } else if (k === 'gym') {
+      solid(b, X + 5, Z + 5, X + 41, Z + 12, 6, '#efd9b4', '#8a7a5a', true);
+      bx(X + 5, 0, Z + 12, X + 41, .05, Z + 41, '#3a3f47');
+      for (const fx of [X + 5, X + 40.8]) { bx(fx, 0, Z + 13, fx + .2, 1.1, Z + 41, '#cfd3d8'); b.rects.push({ x0: fx, z0: Z + 13, x1: fx + .2, z1: Z + 41, h: 1.1 }); }
+      PLC.gym.eq = [[X + 11, Z + 18], [X + 19, Z + 18], [X + 27, Z + 18], [X + 35, Z + 18], [X + 11, Z + 28], [X + 35, Z + 28]];
+      for (const [ex, ez] of PLC.gym.eq) b.rects.push({ x0: ex - 1.2, z0: ez - .5, x1: ex + 1.2, z1: ez + .5, h: .9 });
+      SHOPS.push({ kind: 'gym', name: '아이언 비치 짐', short: '체육관', ic: '근', col: '#ff4f4f', x: cx, z: Z + 33, sign: 'IRON BEACH GYM · 체육관', signBg: '#1c0a0a', signFg: '#ff9a8a', signX: cx, signY: 4.4, signZ: Z + 12.06, signW: 18 });
+    } else if (k === 'police') {
+      solid(b, X + 6, Z + 5, X + 40, Z + 27, 15, '#dde3ea', '#7d8794', true);
+      bx(X + 5.85, 3.4, Z + 4.85, X + 40.15, 4, Z + 27.15, '#1d4e89');
+      bx(X + 17, 4.2, Z + 27, X + 29, 4.6, Z + 30.6, '#c8ced6');
+      for (const px of [X + 17.5, X + 28.5]) { bx(px - .25, 0, Z + 30.1, px + .25, 4.2, Z + 30.6, '#e8ecf0'); b.circles.push({ x: px, z: Z + 30.35, r: .35 }); }
+      bx(X + 4, 0, Z + 31.5, X + 42, .03, Z + 42, '#3a3c42');
+      PLC.police.cars = [[X + 9, Z + 37.5], [X + 13, Z + 37.5], [X + 33, Z + 37.5], [X + 37, Z + 37.5]];
+      for (const [px, pz] of PLC.police.cars) b.rects.push({ x0: px - 1, z0: pz - 2.3, x1: px + 1, z1: pz + 2.3, h: 1.5 });
+      SHOPS.push({ kind: 'police', name: '센트럴 경찰서', short: '경찰서', ic: '경', col: '#2a6bff', x: cx, z: Z + 33, sign: 'POLICE · 센트럴 경찰서', signBg: '#0a1630', signFg: '#bcd4ff', signX: cx, signY: 6.4, signZ: Z + 27.06, signW: 18 });
+    } else if (k === 'stadium') {
+      const sx = cx, sz = Z + 22; PLC.stadium.c = [sx, sz];
+      b.circles.push({ x: sx, z: sz, r: 18.3 }); b.rects.push({ x0: sx - 12.9, z0: sz - 12.9, x1: sx + 12.9, z1: sz + 12.9, h: 15 });
+      solid(b, sx - 9, Z + 38.6, sx + 9, Z + 41.4, 12, '#d9d4c8', '#a8a294');
+      SHOPS.push({ kind: 'stadium', name: '엘리시안 볼파크', short: '야구장', ic: '공', col: '#3fa9ff', x: sx, z: b.z1 - 2.2, sign: 'ELYSIAN BALLPARK · 야구장', signBg: '#06213a', signFg: '#ffffff', signX: sx, signY: 9.6, signZ: Z + 41.46, signW: 17 });
+    } else if (k === 'zoo') {
+      bx(X + 4, 0, Z + 4, X + 42, .03, Z + 42, '#d8cdb4');
+      const pens = PLC.zoo.pens = { fl: [X + 6, Z + 6, X + 21, Z + 21], ga: [X + 25, Z + 6, X + 40, Z + 21], pig: [X + 6, Z + 25, X + 19, Z + 36], sn: [X + 27, Z + 25, X + 39, Z + 34] };
+      for (const key of ['fl', 'ga', 'pig']) {
+        const [x0, z0, x1, z1] = pens[key], h = key === 'ga' ? 1.4 : 1.1, t = .15;
+        for (const R of [{ x0, z0, x1, z1: z0 + t }, { x0, z0: z1 - t, x1, z1 }, { x0, z0, x1: x0 + t, z1 }, { x0: x1 - t, z0, x1, z1 }]) b.rects.push({ ...R, h });
+      }
+      { const [x0, z0, x1, z1] = pens.sn; b.rects.push({ x0, z0, x1, z1, h: 2.6 }); }
+      for (const gx of [X + 14, X + 31]) solid(b, gx, Z + 40.4, gx + 1, Z + 41.4, 4.6, '#7a5a3a');
+      bx(X + 13.6, 4.6, Z + 40.3, X + 32.4, 5.4, Z + 41.5, '#5a3f28');
+      SHOPS.push({ kind: 'zoo', name: '선셋 동물원', short: '동물원', ic: '동', col: '#5fbf3f', x: cx, z: Z + 37.6, sign: 'SUNSET ZOO · 동물원', signBg: '#0f2a0a', signFg: '#c8ff9a', signX: cx, signY: 5.0, signZ: Z + 41.56, signW: 15 });
+    }
+  }
+  // ── 공항 ──
+  { const A = AIR, z0 = A.z0, R = (x0, z0, x1, z1, h) => { const q = { x0, z0, x1, z1, h }; AIRB.rects.push(q); return q; };
+    bx(A.x0, -4.6, z0, A.x1, 0, A.z1, '#9a9ca0');
+    bx(300, -4.6, WORLD + 20, 314, .03, z0, '#4a4d52'); // 둑길
+    for (const sx of [299.4, 314]) { bx(sx, 0, WORLD + 27, sx + .6, .9, z0, '#d0d0d0'); R(sx, WORLD + 27, sx + .6, z0, .9); }
+    bx(A.x0, 0, z0, A.x1, .02, z0 + 12, '#45484e');
+    bx(180, 0, z0 + 14, 440, 13, z0 + 40, '#dfe6ee', '#9aa6b2', true); R(180, z0 + 14, 440, z0 + 40, 13); // 터미널
+    bx(176, 13, z0 + 12, 444, 14, z0 + 42, '#c5ccd4');
+    bx(250, 5, z0 + 6, 370, 5.4, z0 + 14, '#aab4bf');
+    for (const px of [255, 285, 335, 365]) { bx(px - .25, 0, z0 + 6.5, px + .25, 5, z0 + 7, '#e6e9ec'); AIRB.circles.push({ x: px, z: z0 + 6.75, r: .35 }); }
+    bx(470, 0, z0 + 20, 478, 34, z0 + 28, '#e6e6e6', '#cfcfcf', true); bx(467, 34, z0 + 17, 481, 39, z0 + 31, '#2b3d4f'); bx(466.5, 39, z0 + 16.5, 481.5, 39.6, z0 + 31.5, '#e6e6e6'); R(467, z0 + 17, 481, z0 + 31, 39.6); // 관제탑
+    bx(70, 0, z0 + 20, 150, 18, z0 + 62, '#c9ccd0', '#8f959c'); bx(76, .03, z0 + 62, 144, 14, z0 + 62.15, '#6b7178'); R(70, z0 + 20, 150, z0 + 62, 18); // 격납고
+    bx(160, 0, z0 + 40, 460, .02, z0 + 95, '#808489');
+    bx(55, 0, z0 + 95, 575, .02, z0 + 107, '#55585e');
+    bx(50, 0, A.rz0, 580, .025, A.rz1, '#3b3e44'); // 활주로
+    const rc = (A.rz0 + A.rz1) / 2;
+    for (let x = 80; x < 550; x += 18) bx(x, .025, rc - .3, x + 9, .035, rc + .3, '#f2f2f2');
+    for (const ex of [54, 562]) for (let q = 0; q < 8; q++) { const zz = A.rz0 + 2.5 + q * 3.3; bx(ex, .025, zz, ex + 14, .035, zz + 1.6, '#f2f2f2'); }
+    for (const zz of [A.rz0 + .6, A.rz1 - 1.1]) bx(50, .025, zz, 580, .035, zz + .5, '#f2f2f2');
+    bx(A.x0, 0, z0 + 107, A.x1, .02, A.rz0, '#6f8f4a'); bx(A.x0, 0, A.rz1, A.x1, .02, A.z1, '#6f8f4a');
+    PLC.air = { gates: [[220, z0 + 62], [300, z0 + 62], [380, z0 + 62]] };
+    for (const [gx, gz] of PLC.air.gates) { R(gx - 2.2, gz - 18.5, gx + 2.2, gz + 22, 5.5); R(gx - 15, gz - 1, gx + 15, gz + 4, 3.6); }
+    SHOPS.push({ kind: 'air', name: 'LA 국제공항', short: '공항', ic: '공', col: '#7fd0ff', x: 310, z: z0 + 11, sign: 'LA INTERNATIONAL AIRPORT · 국제공항', signBg: '#0b1d2e', signFg: '#bfe6ff', signX: 310, signY: 10, signZ: z0 + 13.94, signRot: Math.PI, signW: 40 });
+  }
+})();
 // 군사 기지: 도시 동쪽 끝(x > WORLD) 매립지
 const BASE = { x0: WORLD, x1: WORLD + 300, z0: 140, z1: 480, gz0: 299, gz1: 315 };
 const BASEB = { i: -1, j: -1, x0: BASE.x0, z0: BASE.z0, x1: BASE.x1, z1: BASE.z1, type: 'base', rects: [], circles: [] };
@@ -722,6 +859,8 @@ const HOSPITAL = { x: ROAD + HOSP[0] * CELL + 26, z: ROAD + HOSP[1] * CELL + 2 }
 
 // 충돌
 function forNear(x, z, fn) {
+  if (z > WORLD + 8 && x > AIR.x0 - 30 && x < AIR.x1 + 30 && fn(AIRB)) return true;
+  if (z < -110 && NATG.size) { const cx = Math.floor(x / NATS), cz = Math.floor(z / NATS); for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const q = NATG.get((cx + a) + ',' + (cz + c)); if (q && fn(q)) return true; } }
   if (x > WORLD - 30 && z > BASE.z0 - 30 && z < BASE.z1 + 30 && fn(BASEB)) return true;
   const i = Math.floor((x - ROAD) / CELL), j = Math.floor((z - ROAD) / CELL);
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const b = blockAt(i + di, j + dj); if (b && fn(b)) return true; }
@@ -854,6 +993,13 @@ function pose(h, mode, ph, amt = 1, extra = 0) {
     hy = .6; lhip = rhip = -1.5; lkn = rkn = 2.3; tx = .55; lsh = rsh = -2.7; lz = .45; rz = -.45; lel = rel = -1.7;
   } else if (mode === 'down') {
     lsh = -2.6; rsh = -2.4; lz = .5; rz = -.6; lhip = -.2; rhip = .1; lkn = .5; rkn = .2;
+  } else if (mode === 'dance') {
+    const s = Math.sin(ph), c = Math.cos(ph), v = Math.sin(ph * .5 + extra);
+    hy = .95 + Math.abs(s) * .05; lkn = .2 + Math.max(0, s) * .45; rkn = .2 + Math.max(0, -s) * .45; lhip = -lkn * .55; rhip = -rkn * .55;
+    lsh = -2.1 + c * .7; rsh = -2.1 - c * .7; lz = .35 + v * .3; rz = -.35 - v * .3; lel = rel = -.7; ty = s * .3; tx = .04 + Math.abs(c) * .1;
+  } else if (mode === 'lift') {
+    const k = .5 - .5 * Math.cos(ph);
+    lsh = rsh = -2.55 - k * .5; lz = .42; rz = -.42; lel = rel = -1.7 + k * 1.6; lkn = rkn = .35 - k * .25; lhip = rhip = -.25 + k * .2; hy = .93 + k * .04;
   } else if (mode === 'swim') {
     if (amt > .35) { // 자유형
       const s = ph * 1.15, P2 = Math.PI * 2, a1 = ((s % P2) + P2) % P2 - Math.PI, a2 = (((s + Math.PI) % P2) + P2) % P2 - Math.PI;
@@ -1703,22 +1849,34 @@ const WL = -.3, SHORE = 24 + .3 / .1125, c01 = v => clamp(v, 0, 1);
 const SEA = { t: 0, nrm: null, foamA: null, foamB: null, foamM: null, foamBM: null, obs: [], pil: [], buoys: null, buoyP: [], ship: null, spots: [], g: null, splT: 0, init: false };
 function cityOut(x, z) { return Math.hypot(Math.max(-x, 0, x - WORLD), Math.max(-z, 0, z - WORLD)); }
 const inBaseR = (x, z) => x >= BASE.x0 && x <= BASE.x1 && z >= BASE.z0 && z <= BASE.z1;
-function sandY(x, z) { if (inBaseR(x, z)) return 0; const e = cityOut(x, z), y = e < 24 ? 0 : e < 38 ? -(e - 24) * .1125 : Math.max(-4, -1.575 - (e - 38) * .07); return z < -125 ? Math.max(y, hillH(x, z)) : y; }
+function sandY(x, z) { if (inBaseR(x, z) || inAirR(x, z)) return 0; const e = cityOut(x, z), y = e < 24 ? 0 : e < 38 ? -(e - 24) * .1125 : Math.max(-4, -1.575 - (e - 38) * .07); return z < -125 ? Math.max(y, hillH(x, z)) : y; }
 // 도시 북쪽 바다 건너 할리우드 힐스 (올라갈 수 있는 지형)
 const hstep = t => { t = c01(t); return t * t * (3 - 2 * t); };
+// 자연: 말리부 습지 (힐스 서쪽 끝 얕은 늪) · 할리우드 저수지와 LA 강 (힐스 동쪽 골짜기)
+const SWAMP = { x0: -250, x1: -70, z0: -245, z1: -134 }, LAKE = { x: 800, z: -300, r: 46 };
+const riverX = z => 800 + 20 * Math.sin((z + 300) * .028);
+function swampK(x, z) { const S = SWAMP; return Math.min(hstep((x - S.x0) / 26), hstep((S.x1 - x) / 26), hstep((z - S.z0) / 22), hstep((S.z1 - z) / 10)); }
+function swampH(x, z) { return -.62 + .5 * (.5 + .5 * Math.sin(x * .11 + z * .07) * Math.sin(z * .13 - x * .05)) + .3 * Math.max(0, Math.sin(x * .031 + 1) * Math.sin(z * .047)); }
+function waterK(x, z) {
+  const dl = Math.hypot(x - LAKE.x, (z - LAKE.z) * 1.15) - LAKE.r, lk = 1 - hstep(dl / 60);
+  const rv = z > LAKE.z && z < -118 ? 1 - hstep((Math.abs(x - riverX(z)) - 11) / 55) : 0; return Math.max(lk, rv);
+}
 function hillH(x, z) {
   if (z > -125 || x < -330 || x > 980) return -9;
   const zc = -360 + 45 * Math.sin(x * .011 + .6) + 20 * Math.sin(x * .029 + 2.1), H = 88 + 34 * Math.sin(x * .0155 + 1.2) + 16 * Math.sin(x * .043 + .4);
   const d = Math.abs(z - zc) / (z > zc ? 235 : 270), k = hstep(1 - d);
   let h = (H + 8) * k - 8 + 7 * Math.sin(x * .07 + z * .05) * Math.sin(z * .11 - x * .03) * k;
-  const ex = Math.min(hstep((x + 330) / 150), hstep((980 - x) / 160)); return (h + 8) * ex - 8;
+  const ex = Math.min(hstep((x + 330) / 150), hstep((980 - x) / 160)); let r = (h + 8) * ex - 8;
+  const w = waterK(x, z); if (w > 0) r = lerp(r, -3.4, w);
+  const sk = swampK(x, z); if (sk > 0) r = lerp(r, swampH(x, z), sk);
+  return r;
 }
 const PIER = { x0: -96, x1: -14, z0: WORLD / 2 - 2.5, z1: WORLD / 2 + 2.5, ex0: -110, ez0: WORLD / 2 - 9, ez1: WORLD / 2 + 9 };
 const pierTop = x => .06 + .32 * c01((-14 - x) / 6);
 const onPier = (x, z) => (x >= PIER.x0 && x <= PIER.x1 && z >= PIER.z0 && z <= PIER.z1) || (x >= PIER.ex0 && x < PIER.x0 + .01 && z >= PIER.ez0 && z <= PIER.ez1);
 function baseGround(x, z) { return onPier(x, z) ? pierTop(x) : sandY(x, z); }
 function seaDepth(x, z) { return Math.max(0, WL - baseGround(x, z)); }
-const onSand = (x, z) => !inBaseR(x, z) && !onPier(x, z) && cityOut(x, z) > 4.5;
+const onSand = (x, z) => !inBaseR(x, z) && !inAirR(x, z) && !onPier(x, z) && cityOut(x, z) > 4.5;
 const nearLadder = P => Math.abs(P.z - WORLD / 2) < 1.7 && P.x < PIER.ex0 + .4 && P.x > PIER.ex0 - 2.4;
 
 (function seaBuild() {
@@ -1832,7 +1990,7 @@ const nearLadder = P => Math.abs(P.z - WORLD / 2) < 1.7 && P.x < PIER.ex0 + .4 &
   const leafG = new THREE.BufferGeometry(); leafG.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); leafG.setIndex(li); leafG.computeVertexNormals(); SEA.leafG = leafG;
   const sideP = (side, c, e) => side === 'N' ? [c, -e] : side === 'S' ? [c, WORLD + e] : side === 'W' ? [-e, c] : [WORLD + e, c];
   const towers = [['W', WORLD / 2 + 70], ['N', WORLD / 2 - 60], ['S', WORLD / 2 + 50]].map(([sd, c]) => { const [x, z] = sideP(sd, c, 19.5); return { sd, x, z }; });
-  const free = (x, z, d) => !towers.some(T => Math.hypot(T.x - x, T.z - z) < d) && !(x < -6 && Math.abs(z - zc) < 10);
+  const free = (x, z, d) => !towers.some(T => Math.hypot(T.x - x, T.z - z) < d) && !(x < -6 && Math.abs(z - zc) < 10) && !(z > WORLD && Math.abs(x - 307) < 12);
   const palms = [];
   for (const side of ['N', 'S', 'W', 'E']) for (let c = 8; c < WORLD - 8; c += 12 + rnd() * 9) {
     if (side === 'E' && c > BASE.z0 - 16 && c < BASE.z1 + 16) continue;
@@ -1878,7 +2036,7 @@ const nearLadder = P => Math.abs(P.z - WORLD / 2) < 1.7 && P.x < PIER.ex0 + .4 &
   }
   // 부표
   const bp = [];
-  for (const side of ['N', 'S', 'W']) for (let c = 40; c < WORLD - 30; c += 48) { const [x, z] = sideP(side, c, 64); if (!(side === 'W' && Math.abs(c - zc) < 14)) bp.push([x, z, bp.length]); }
+  for (const side of ['N', 'S', 'W']) for (let c = 40; c < WORLD - 30; c += 48) { const [x, z] = sideP(side, c, 64); if (!(side === 'W' && Math.abs(c - zc) < 14) && !(side === 'S' && c > AIR.x0 - 12 && c < AIR.x1 + 12)) bp.push([x, z, bp.length]); }
   const bG = mergeGeos([[new THREE.SphereGeometry(.38, 10, 8), M4(0, 0, 0, 0, 0, 0, 1, .8, 1)], [new THREE.CylinderGeometry(.03, .03, .9, 5), M4(0, .5, 0)], [box(.18, .12, .02), M4(.1, .9, 0)]]);
   const bI = new THREE.InstancedMesh(bG, new THREE.MeshLambertMaterial({ color: 0xffffff }), bp.length);
   bp.forEach((q, i) => bI.setColorAt(i, lc.set(i % 2 ? 0xf2c230 : 0xe0342a))); scene.add(bI); SEA.buoys = bI; SEA.buoyP = bp;
@@ -2078,6 +2236,7 @@ function updateSea(dt) {
 function mmSea(g, ox, oy, s) {
   const r = SHORE * s, W = WORLD * s, PI = Math.PI; g.fillStyle = '#d9c48f'; g.beginPath();
   g.moveTo(ox, oy - r); g.lineTo(ox + W, oy - r); g.arc(ox + W, oy, r, -PI / 2, 0); g.lineTo(ox + W + r, oy + W); g.arc(ox + W, oy + W, r, 0, PI / 2); g.lineTo(ox, oy + W + r); g.arc(ox, oy + W, r, PI / 2, PI); g.lineTo(ox - r, oy); g.arc(ox, oy, r, PI, 1.5 * PI); g.fill();
+  g.fillStyle = '#8c8f94'; g.fillRect(ox + AIR.x0 * s, oy + AIR.z0 * s, (AIR.x1 - AIR.x0) * s, (AIR.z1 - AIR.z0) * s); g.fillStyle = '#4a4d52'; g.fillRect(ox + 300 * s, oy + (WORLD + 18) * s, 14 * s, (AIR.z0 - WORLD - 18) * s); g.fillRect(ox + 50 * s, oy + AIR.rz0 * s, 530 * s, 30 * s); g.fillStyle = '#c9ced6'; g.fillRect(ox + 180 * s, oy + (AIR.z0 + 14) * s, 260 * s, 26 * s);
   g.fillStyle = '#8a6440'; g.fillRect(ox + PIER.x0 * s, oy + PIER.z0 * s, (PIER.x1 - PIER.x0) * s, 5 * s); g.fillRect(ox + PIER.ex0 * s, oy + PIER.ez0 * s, (PIER.x0 - PIER.ex0) * s, 18 * s);
 }
 
@@ -2110,6 +2269,7 @@ const LA = { haze: [], wheel: null, gond: [], rimM: null, towerM: [], beacons: [
       const x = HX0 + i * st, z = HZ0 + j * st, y = Math.max(-4.2, hillH(x, z)); pos.push(x, y, z);
       const n = .5 + .5 * Math.sin(x * .09 + z * .13) * Math.sin(x * .05 - z * .07);
       if (y < .4) c.copy(wet).lerp(sand, c01((y + 2) / 2.4)); else if (y < 2.5) c.copy(sand); else c.copy(dry).lerp(olive, n * .8).lerp(top, c01((y - 80) / 50));
+      { const sk = swampK(x, z); if (sk > .2) c.lerp(Cc('#4d5534'), sk * .8); if (x > 640 && y > 3) c.lerp(Cc('#4a6234'), .55 * hstep((x - 640) / 60)); }
       col.push(c.r, c.g, c.b);
     }
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, d = a + nx + 1, e = d + 1; idx.push(a, d, b, b, d, e); }
@@ -3448,12 +3608,18 @@ function regionAt(x, z) {
   if (d2(x, z, CARR.x, CARR.z) < 230) return '항공모함';
   if (x >= BASE.x0 - 2 && x <= BASE.x1 && z >= BASE.z0 && z <= BASE.z1) return '레드록 군사기지';
   if ((x >= PIER.ex0 && x <= PIER.x1 && z >= PIER.ez0 && z <= PIER.ez1) || d2(x, z, -86, WORLD / 2 + 14) < 14) return '산타모니카 피어';
+  if (inAirR(x, z)) return 'LA 국제공항';
+  if (swampK(x, z) > .5) return '말리부 습지';
+  if (z < -125 && waterK(x, z) > .5) return Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 30 ? '할리우드 저수지' : 'LA 강';
+  if (z < -125 && x > 650 && hillH(x, z) > 3) return '그리피스 숲';
   if (z < -125 && hillH(x, z) > WL) return '할리우드 힐스';
   if (x < -1 || x > WORLD || z < -1 || z > WORLD) { if (seaDepth(x, z) > .4) return '태평양'; return x < -1 ? '산타모니카 비치' : z < -1 ? '말리부 비치' : z > WORLD ? '롱비치' : '동부 해안'; }
-  const i = clamp(Math.floor((x - ROAD / 2) / CELL), 0, N - 1), j = clamp(Math.floor((z - ROAD / 2) / CELL), 0, N - 1); return DIST[districtOf(i, j)].name;
+  const i = clamp(Math.floor((x - ROAD / 2) / CELL), 0, N - 1), j = clamp(Math.floor((z - ROAD / 2) / CELL), 0, N - 1); const bb = blockAt(i, j); if (bb && bb.sp && PLACE_REGION[bb.sp] && x > bb.x0 + 3 && x < bb.x1 - 3 && z > bb.z0 + 3 && z < bb.z1 - 3) return PLACE_REGION[bb.sp];
+  return DIST[districtOf(i, j)].name;
 }
 let regCur = '', regCand = '', regT = 0, regShow = 0, faceT = 0;
 function updateRealism(dt) {
+  updatePlaces(dt);
   updateLA(dt); updateAmb(dt); updateScreenFX(dt); updateBirds(dt); updateExhaust(dt);
   { const E = ENV, tw = .28 + E.cloud * .15 + E.rain * .45 + (E.wx === 'storm' ? .55 : 0); WINDU.uW.value = lerp(WINDU.uW.value, tw, Math.min(1, dt * .5)); WINDU.uT.value += dt * (.8 + WINDU.uW.value * .7); }
   const P = player, E = ENV, cx = camera.position.x, cz = camera.position.z;
@@ -3583,7 +3749,7 @@ function updateShells(dt) {
   }
 }
 // ================= 전투기 비행 =================
-const onLand = (x, z) => (x > -40 && x < WORLD + 40 && z > -40 && z < WORLD + 40) || (x > BASE.x0 && x < BASE.x1 && z > BASE.z0 && z < BASE.z1);
+const onLand = (x, z) => inAirR(x, z) || (x > -40 && x < WORLD + 40 && z > -40 && z < WORLD + 40) || (x > BASE.x0 && x < BASE.x1 && z > BASE.z0 && z < BASE.z1);
 function crashJet(c) { c.hitByP = c.hitByP || false; damageCar(c, 1e6, false); }
 function updateJet(c, dt, ctl) {
   const T = c.T;
@@ -4561,6 +4727,7 @@ function renderShop() {
       h += `<div class="item car"><div class="ic spd" style="background:${e.col};color:#fff;text-shadow:0 1px 2px #000">${i + 1}</div><div class="thumb">${src ? `<img src="${src}" alt="${T.name}">` : `<img data-thumb="${e.t}" data-col="${e.col}" alt="${T.name}">`}</div><div><div class="nm">${T.name}</div><div class="ds">${st}</div></div><div><button type="button" class="buy" data-id="g:${i}" ${riding || P.car ? 'disabled' : ''}>부르기</button></div></div>`;
     });
     if (P.car && P.garage.length) h += '<div class="note">차에서 내린 뒤에 부를 수 있어요</div>';
+  } else if (PLACEUI[kind]) { const U = PLACEUI[kind]; $('shopTitle').textContent = U.title; h += U.html(P);
   } else {
     $('shopTitle').textContent = '네온 모터스';
     h += shopRow('garage', '차고', '내 차고', '산 차를 언제든 다시 불러요 · ' + (IS_TOUCH ? '화면의 차고 버튼' : 'G키') + ' · 보유 ' + P.garage.length + '대', '', '', '열기', true, '#7a2cff');
@@ -4592,6 +4759,7 @@ function buy(id) {
     const C = CLOTH[v], raw = id.split(':')[2], nv = raw === 'none' ? null : raw; if (!C || !C.opts.includes(nv) || P.outfit[v] === nv || P.money < C.price) return false;
     P.money -= C.price; applyOutfit({ ...P.outfit, [v]: nv }); saveGame(); // 갈아입은 모습이 곧 피드백이라 알림은 생략
   }
+  else if (k === 'pl') { const r = placeAct(v, id.split(':')[2]); if (r === 'closed') return true; if (!r) return false; msg = r === true ? '' : r; }
   else if (k === 'med') { if (P.hp >= 100 || P.money < 100) return false; P.money -= 100; P.hp = 100; msg = '체력 회복'; }
   else if (k === 'garage') { closeShop(); openShop('garage'); return true; }
   else if (k === 'g') { const ok = summonCar(+v); if (ok) closeShop(); return ok; }
@@ -4640,28 +4808,28 @@ function openShop(kind) {
   if (shopOpen) return; shopOpen = kind; shopArmed[kind] = false;
   for (const k in K) K[k] = false; fireHeld = false; touch.jx = touch.jy = 0; touch.active = false;
   if (document.pointerLockElement) document.exitPointerLock();
-  if (kind === 'cloth') { const S = SHOPS.find(q => q.kind === 'cloth'); player.a = S.face; pModel.root.position.set(player.x, player.y, player.z); pModel.root.rotation.set(0, S.face, 0); cam.yaw = S.face + Math.PI; cam.pitch = .06; }
-  $('shop').classList.toggle('dress', kind === 'cloth'); document.body.classList.toggle('dressing', kind === 'cloth'); document.body.classList.add('shopping');
+  if (DRESS[kind]) { const S = SHOPS.find(q => q.kind === kind); player.a = S.face; pModel.root.position.set(player.x, player.y, player.z); pModel.root.rotation.set(0, S.face, 0); cam.yaw = S.face + Math.PI; cam.pitch = .06; }
+  $('shop').classList.toggle('dress', !!DRESS[kind]); document.body.classList.toggle('dressing', !!DRESS[kind]); document.body.classList.add('shopping');
   $('big').style.display = 'none'; bigT = 0;
-  for (const S of SHOPS) if (S.g) S.g.visible = !(kind === 'cloth' && S.kind === 'cloth');
+  for (const S of SHOPS) if (S.g) S.g.visible = !(DRESS[kind] && S.kind === kind);
   $('shop').hidden = false; renderShop(); dressView(); setTimeout(() => $('shopClose').focus(), 0);
 }
-function closeShop() { if (!shopOpen) return; if (shopOpen === 'cloth') { cam.yaw = player.a; cam.pitch = .2; } shopOpen = null; $('shop').hidden = true; $('shop').classList.remove('dress'); document.body.classList.remove('dressing', 'shopping'); for (const S of SHOPS) if (S.g) S.g.visible = true; dressView(); $('lockhint').style.display = 'none'; last = performance.now(); }
+function closeShop() { if (!shopOpen) return; if (DRESS[shopOpen]) { cam.yaw = player.a; cam.pitch = .2; } shopOpen = null; $('shop').hidden = true; $('shop').classList.remove('dress'); document.body.classList.remove('dressing', 'shopping'); for (const S of SHOPS) if (S.g) S.g.visible = true; dressView(); $('lockhint').style.display = 'none'; last = performance.now(); }
 $('shopClose').addEventListener('click', closeShop);
 $('mapGarage').addEventListener('click', () => { closeMap(); openShop('garage'); });
 // 옷가게: 창을 옆(가로 화면)이나 아래(세로 화면)에 붙이고, 캐릭터는 남은 화면 가운데에 보이게
 function dressView() {
-  if (shopOpen !== 'cloth') { if (camera.view && camera.view.enabled) camera.clearViewOffset(); return; }
+  if (!DRESS[shopOpen]) { if (camera.view && camera.view.enabled) camera.clearViewOffset(); return; }
   const W = innerWidth, H = innerHeight, r = $('shop').querySelector('.box').getBoundingClientRect(), side = r.left > W * .3;
   camera.setViewOffset(W, H, side ? (W - r.left) / 2 : 0, side ? 0 : (H - r.top) / 2, W, H);
 }
 function dressTick(t) { // 거울 앞처럼 천천히 좌우로 돌아보기
-  const S = SHOPS.find(q => q.kind === 'cloth');
+  const S = SHOPS.find(q => q.kind === shopOpen);
   cam.yaw = S.face + Math.PI + Math.sin(t * .45) * .55;
   pose(pModel, 'idle', t * 2);
   for (const k in GUNS) GUNS[k].visible = false;
 }
-addEventListener('resize', () => { if (shopOpen === 'cloth') dressView(); });
+addEventListener('resize', () => { if (DRESS[shopOpen]) dressView(); });
 $('shop').addEventListener('click', e => {
   if (e.target === $('shop')) return closeShop();
   const sw = e.target.closest('[data-col]'); if (sw) { shopColor = sw.dataset.col || null; renderShop(); return; }
@@ -4680,7 +4848,7 @@ function buildShops() {
     sg.position.set(S.signX, S.signY, S.signZ); sg.rotation.y = S.signRot || 0; scene.add(sg);
     const g = new THREE.Group(); g.position.set(S.x, 0, S.z);
     const r = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: S.col, transparent: true, opacity: .9, side: THREE.DoubleSide })); r.rotation.x = -Math.PI / 2; r.position.y = .06; r.scale.setScalar(.55); g.add(r);
-    const ic = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTex({ gun: '총', car: '차', mart: '24', cloth: '옷' }[S.kind], S.col), depthWrite: false })); ic.scale.set(1.1, 1.1, 1); ic.position.y = 1.6; g.add(ic);
+    const ic = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTex(S.ic || { gun: '총', car: '차', mart: '24', cloth: '옷' }[S.kind], S.col), depthWrite: false })); ic.scale.set(1.1, 1.1, 1); ic.position.y = 1.6; g.add(ic);
     scene.add(g); S.g = g; S.icon = ic; shopArmed[S.kind] = true;
   }
   // 매장: 유리 쇼룸 + 전시차
@@ -4709,7 +4877,7 @@ function drawMini() {
   const dot = (x, z, col, r, clampEdge) => { let dx = (x - player.x) * MS * sc, dz = (z - player.z) * MS * sc; let rx = dx * Math.cos(th) - dz * Math.sin(th), ry = dx * Math.sin(th) + dz * Math.cos(th); const l = Math.hypot(rx, ry); if (l > C - 12) { if (!clampEdge) return; rx = rx / l * (C - 12); ry = ry / l * (C - 12); } mg.fillStyle = col; mg.strokeStyle = '#000'; mg.lineWidth = 3; mg.beginPath(); mg.arc(C + rx, C + ry, r, 0, 7); mg.fill(); mg.stroke(); };
   for (const p of pickups) dot(p.x, p.z, p.kind === 'cash' ? '#2bd46a' : '#ff4f7b', 4, false);
   dot(HOSPITAL.x, HOSPITAL.z + 10, '#ff3344', 7, true);
-  for (const S of SHOPS) dot(S.x, S.kind === 'mart' || S.kind === 'cloth' ? S.z + 6 : S.z - 8, S.col, 9, true);
+  for (const S of SHOPS) dot(S.x, pinZ(S), S.col, 9, true);
   const fl = Math.floor(clock * 6) % 2;
   dot(WORLD + 150, 310, '#6b8f3a', 9, true);
   if (d2(player.x, player.z, CARR.x, CARR.z) > 150) dot(CARR.x, CARR.z, '#a9c4dc', 9, true);
@@ -4926,7 +5094,7 @@ function gpsNext() {
   for (let i = Math.min(2, L - 1); i < L; i++) { const q = gps.pts[i]; if (i === L - 1 || d2(q[0], q[1], player.x, player.z) > 12) return { x: q[0], z: q[1], col: gps.col }; }
   return null;
 }
-const mapEl = $('map'), mapc = $('mapc'), mapg = mapc.getContext('2d'), MAPW = BASE.x1, MAPH = WORLD;
+const mapEl = $('map'), mapc = $('mapc'), mapg = mapc.getContext('2d'), MAPW = BASE.x1, MAPH = AIR.z1 + 12;
 let mapScale = 1;
 function openMap() {
   if (mapOpen || shopOpen || !started) return; mapOpen = true;
@@ -4951,7 +5119,7 @@ function drawMap() {
     g.font = `800 ${13 * u}px system-ui,sans-serif`; g.textAlign = 'center'; g.lineWidth = 3 * u; g.strokeStyle = 'rgba(0,0,0,.55)'; g.fillStyle = 'rgba(255,240,200,.85)';
     for (const n in acc) { const [x, z, k] = acc[n]; g.strokeText(n, x / k, z / k); g.fillText(n, x / k, z / k); } }
   pin(HOSPITAL.x, HOSPITAL.z + 10, '#ff3344', '병원', 7, true);
-  SHOPS.forEach((S, i) => pin(S.x, S.kind === 'mart' || S.kind === 'cloth' ? S.z + 6 : S.z - 8, S.col, S.short || S.name, 7, i % 2 === 1));
+  SHOPS.forEach((S, i) => pin(S.x, pinZ(S), S.col, S.short || S.name, 7, i % 2 === 1));
   pin(WORLD + 150, 310, '#6b8f3a', '군사 기지', 9);
   { const x = 12 * u, z = CARR.z, lb = '◀ 항공모함 ' + (d2(player.x, player.z, CARR.x, CARR.z) / 1000).toFixed(1) + 'km'; g.fillStyle = '#a9c4dc'; g.strokeStyle = '#000'; g.lineWidth = 2 * u; g.beginPath(); g.arc(x, z, 7 * u, 0, 7); g.fill(); g.stroke(); g.font = `700 ${12 * u}px system-ui,sans-serif`; g.textAlign = 'left'; g.lineWidth = 3.5 * u; g.strokeText(lb, x + 10 * u, z + 4 * u); g.fillStyle = '#fff'; g.fillText(lb, x + 10 * u, z + 4 * u); }
   const ob = objective(); if (ob) pin(ob.x, ob.z, ob.col, '미션', 9); else for (const o of offers) pin(o.x, o.z, o.col, o.kind === 'race' ? '레이스' : '배달');
@@ -4976,7 +5144,7 @@ const SAVE_KEY = 'neonbay3d.save.v1';
 let saveT = 15;
 function saveGame() {
   if (!started) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, money: Math.round(player.money), weapons: player.weapons, ammo: player.ammo, armor: Math.round(player.armor), tod: ENV.tod, st: radio.st, outfit: player.outfit || null, garage: player.garage })); } catch (e) { }
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, money: Math.round(player.money), weapons: player.weapons, ammo: player.ammo, armor: Math.round(player.armor), tod: ENV.tod, st: radio.st, outfit: player.outfit || null, garage: player.garage, apt: player.apt ? 1 : 0, str: player.str || 0, shoes: player.shoes ? 1 : 0, rings: player.rings || 0, seen: player.seen || {} })); } catch (e) { }
 }
 function readSave() { try { const sv = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return sv && sv.v === 1 ? sv : null; } catch (e) { return null; } }
 function applySave(sv) {
@@ -4988,6 +5156,8 @@ function applySave(sv) {
   if (typeof sv.tod === 'number' && isFinite(sv.tod)) ENV.tod = ((sv.tod % 1) + 1) % 1;
   if (Number.isInteger(sv.st) && sv.st >= 0 && sv.st < STATIONS.length) radio.st = sv.st;
   if (sv.outfit && typeof applyOutfit === 'function') applyOutfit(sv.outfit);
+  P.apt = sv.apt ? 1 : 0; P.shoes = sv.shoes ? 1 : 0; P.str = clamp(Math.floor(+sv.str || 0), 0, 10); P.rings = clamp(Math.floor(+sv.rings || 0), 0, 999);
+  if (sv.seen && typeof sv.seen === 'object') { P.seen = {}; for (const d of DEX) if (sv.seen[d[0]]) P.seen[d[0]] = 1; if (sv.seen.done) P.seen.done = 1; }
   if (Array.isArray(sv.garage)) P.garage = sv.garage.filter(e => e && CT[e.t] && CT[e.t].price && typeof e.col === 'string' && /^#[0-9a-f]{6}$/i.test(e.col)).slice(0, 40).map(e => ({ t: e.t, col: e.col }));
 }
 addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
@@ -5321,14 +5491,21 @@ function updatePlayer(dt) {
     P.down -= dt; P.x += P.vx * dt; P.z += P.vz * dt; P.vx *= Math.pow(.05, dt); P.vz *= Math.pow(.05, dt); collide(P, .35);
     jumpPressed = punchPressed = false; P.mode = 'down'; return;
   }
+  if (P.act) { // 춤추기 · 역기 들기
+    const A = P.act; A.t += dt; P.vx = P.vz = 0; jumpPressed = punchPressed = false; P.ph += dt * (A.kind === 'dance' ? 6.5 : 1.6); P.swim = false;
+    const mv = K.up || K.down || K.left || K.right || (touch.active && Math.hypot(touch.jx, touch.jy) > .3);
+    if (A.kind === 'lift' && A.t > A.dur) { P.act = null; gymDone(); } else if (A.kind === 'dance' && (mv || A.t > 60)) P.act = null;
+    if (P.act) { P.mode = A.kind; if (A.face != null) P.a = A.face; return; }
+  }
   let f = (K.up ? 1 : 0) - (K.down ? 1 : 0), r = (K.right ? 1 : 0) - (K.left ? 1 : 0);
   if (touch.active) { f = -touch.jy; r = touch.jx; }
   const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), rx = -fz, rz = fx;
   let mx = fx * f + rx * r, mz = fz * f + rz * r; const ml = Math.hypot(mx, mz);
   const run = K.shift || (touch.active && ml > .92);
   const wm = seaFoot(P, dt);
-  const sp = ml > .1 ? (P.swim ? (run ? 2.6 : 1.7) : (run ? 6.6 : 3) * wm) * Math.min(1, ml) : 0;
+  const sp = ml > .1 ? (P.swim ? (run ? 2.6 : 1.7) : (run ? 6.6 * runMul() : 3) * wm) * Math.min(1, ml) : 0;
   if (ml > .1) { mx /= ml; mz /= ml; }
+  if (P.drunk > 0 && ml > .1) { const w = Math.sin(clock * 1.7) * .5 * Math.min(1, P.drunk / 20), cw = Math.cos(w), sw = Math.sin(w); const nx = mx * cw - mz * sw; mz = mx * sw + mz * cw; mx = nx; }
   const tvx = mx * sp, tvz = mz * sp, k = 1 - Math.pow(P.y > 0 ? .3 : .0005, dt);
   P.vx = lerp(P.vx, tvx, k); P.vz = lerp(P.vz, tvz, k);
   if (P.punchT > 0) { P.vx *= .5; P.vz *= .5; }
@@ -5361,6 +5538,561 @@ function updatePlayer(dt) {
   }
   P.ph += dt * (run ? 11 : 7.5) * Math.min(1, hs / (run ? 6.6 : 3));
   P.mode = P.swim ? 'swim' : P.punchT > 0 ? 'punch' : P.y > 0 ? 'jump' : hs > 4.5 ? 'run' : hs > .4 ? 'walk' : 'idle';
+}
+
+// ================= 장소 · 실내 · 동물 · 자연 =================
+const PLX = { groups: [], npcs: [], beat: -1, crowdT: 0, plane: null, seenT: 0, game: '', fishT: 3, warn: {} };
+const AG = { sph: new THREE.SphereGeometry(1, 12, 8), cyl: new THREE.CylinderGeometry(1, 1, 1, 8), cone: new THREE.ConeGeometry(1, 1, 8), box: new THREE.BoxGeometry(1, 1, 1) };
+const ANIM = { list: [], dol: [], sharks: [], fish: null, schools: [] };
+const P3 = (geo, m, par, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); par.add(o); return o; };
+const boxAt = (x0, y0, z0, x1, y1, z1, m, par) => { const o = new THREE.Mesh(box(x1 - x0, y1 - y0, z1 - z0), m); o.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); par.add(o); return o; };
+const glowM = c => new THREE.MeshBasicMaterial({ color: c });
+const runMul = () => (1 + (player.str || 0) * .025) * (player.shoes ? 1.08 : 1);
+// 지형 메시(삼각형) 위 정확한 높이: 나무 · 뱀이 뜨거나 묻히지 않게
+function meshH(x, z) {
+  const st = HQ ? 10 : 16, HX0 = -330, HZ0 = -680, u = (x - HX0) / st, v = (z - HZ0) / st, i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j;
+  const H = (a, b) => Math.max(-4.2, hillH(HX0 + a * st, HZ0 + b * st));
+  if (fu + fv < 1) { const a = H(i, j); return a + (H(i + 1, j) - a) * fu + (H(i, j + 1) - a) * fv; }
+  const e = H(i + 1, j + 1); return e + (H(i, j + 1) - e) * (1 - fu) + (H(i + 1, j) - e) * (1 - fv);
+}
+// 장소마다 묶음: 멀면 통째로 숨김 (그리기 부담 줄이기)
+function plGroup(x, z, far = 240) { const g = new THREE.Group(); scene.add(g); PLX.groups.push({ g, x, z, far }); return g; }
+function npc(par, x, z, a, mode, o = {}) {
+  const out = { ...randomOutfit(), ...o }, h = makeHuman(out); h.root.position.set(x, o.y || 0, z); h.root.rotation.y = a; par.add(h.root);
+  const N = { h, x, z, a, mode, ph: Math.random() * 6, off: Math.random() * 6, par }; PLX.npcs.push(N); pose(h, mode === 'lift' ? 'idle' : mode, 0); return N;
+}
+function plSign(par, text, bg, fg, x, y, z, w, ry = 0) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 8), new THREE.MeshBasicMaterial({ map: signTex(text, bg, fg), fog: true })); m.position.set(x, y, z); m.rotation.y = ry; par.add(m); return m; }
+function mkBarbell() { const g = new THREE.Group(), k = mat('#2a2a2e'), s = mat('#b8bcc2'); P3(AG.cyl, s, g, 0, 0, 0, .025, 1.7, .025, 0, 0, Math.PI / 2); for (const sx of [-1, 1]) P3(AG.cyl, k, g, sx * .7, 0, 0, .2, .07, .2, 0, 0, Math.PI / 2); return g; }
+
+// ── 들어갈 수 있는 건물 (지붕은 안에 들어가면 숨김) ──
+function buildRoom(R, g) {
+  const wm = new THREE.MeshLambertMaterial({ color: R.wall }), fm = new THREE.MeshLambertMaterial({ color: R.floor }), rm = mat(R.roof);
+  for (const w of R.walls) { const o = boxAt(w.x0, 0, w.z0, w.x1, R.h, w.z1, wm, g); o.castShadow = o.receiveShadow = true; }
+  const [, dc, dw] = R.door; boxAt(dc - dw / 2, R.lintel, R.z1 - .35, dc + dw / 2, R.h, R.z1, wm, g);
+  boxAt(R.x0 + .35, 0, R.z0 + .35, R.x1 - .35, .045, R.z1 - .35, fm, g).receiveShadow = true;
+  const roof = new THREE.Group(); g.add(roof); R.roof = roof;
+  boxAt(R.x0 - .2, R.h, R.z0 - .2, R.x1 + .2, R.h + .4, R.z1 + .2, rm, roof).castShadow = true;
+  R.inM = [wm, fm]; for (const m of R.inM) { m.emissive = m.color.clone(); m.emissiveIntensity = 0; }
+}
+
+function buildPlaces() {
+  const T = (k) => PLC[k] && PLC[k].b;
+  // 호텔: 수영장 · 도어맨
+  if (T('hotel')) { const b = T('hotel'), X = b.x0, Z = b.z0, g = plGroup(X + 23, Z + 23);
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(20, 3.6).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x3fd0e8, emissive: 0x0a4050 })); pool.position.set(X + 23, 7.04, Z + 35.6); g.add(pool);
+    for (let q = 0; q < 6; q++) boxAt(X + 13 + q * 3.6, 7, Z + 37.4, X + 14.6 + q * 3.6, 7.3, Z + 37.9, mat('#ffffff'), g);
+    npc(g, X + 26.5, Z + 43.2, 0, 'idle', { shirt: '#7a1f2b', pants: '#1f1f24', cap: '#7a1f2b' });
+  }
+  if (T('apt')) { const b = T('apt'), g = plGroup(b.x0 + 23, b.z0 + 23); npc(g, b.x0 + 20, b.z0 + 40, Math.PI * .2, 'idle'); }
+  // 쇼핑몰 (실내)
+  if (T('mall')) { const b = T('mall'), X = b.x0, Z = b.z0, cx = X + 23, g = plGroup(cx, Z + 23); PLC.mall.g = g;
+    buildRoom(ROOMS.find(R => R.kind === 'mall'), g);
+    const names = [['SOLE RUNNER · 운동화', '#ff6a3d'], ['PIXEL · 전자제품', '#3d8bff'], ['LUXE · 주얼리', '#d4af37'], ['BOOK NOOK · 서점', '#7a5a3a'], ['SWEETS · 디저트', '#ff7ab8'], ['TOY BOX · 장난감', '#3fbf6a']];
+    names.forEach(([nm, c], q) => {
+      const west = q < 3, k = q % 3, z0 = Z + 17 + k * 7, z1 = z0 + 7, fx = west ? X + 12 : X + 34;
+      boxAt(west ? X + 5.4 : X + 34, 0, z0 + .1, west ? X + 12 : X + 40.6, 9, z1 - .1, mat('#efe9df'), g);
+      const win = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 2.8), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).lerp(new THREE.Color('#ffffff'), .55) })); win.position.set(fx + (west ? .03 : -.03), 1.6, (z0 + z1) / 2); win.rotation.y = west ? Math.PI / 2 : -Math.PI / 2; g.add(win);
+      plSign(g, nm, '#1a1a1a', c, fx + (west ? .05 : -.05), 3.7, (z0 + z1) / 2, 6.2, west ? Math.PI / 2 : -Math.PI / 2);
+    });
+    // 분수
+    P3(AG.cyl, mat('#cfc8bb'), g, cx, .3, Z + 27, 2.3, .6, 2.3); const wat = P3(AG.cyl, glowM('#7fd6f0'), g, cx, .62, Z + 27, 2.0, .05, 2.0); P3(AG.cyl, mat('#e6e0d4'), g, cx, 1.2, Z + 27, .25, 1.6, .25); PLC.mall.wat = wat;
+    // 푸드코트
+    boxAt(X + 12.5, 0, Z + 6.35, X + 33.5, 1.1, Z + 8.2, mat('#d06a2a'), g); boxAt(X + 12.5, 1.1, Z + 6.35, X + 33.5, 2.6, Z + 6.6, mat('#3a3a3a'), g);
+    [['BURGER', '#ff5a36'], ['PHO 쌀국수', '#2fa37c'], ['SMOOTHIE', '#ff7ab8']].forEach(([t, c], q) => plSign(g, t, '#1a1a1a', c, X + 16 + q * 7, 2.2, Z + 6.65, 6));
+    for (const [tx, tz] of [[cx - 7, Z + 11], [cx + 7, Z + 11], [cx - 7, Z + 15], [cx + 7, Z + 15]]) { P3(AG.cyl, mat('#ffffff'), g, tx, .74, tz, .7, .05, .7); P3(AG.cyl, mat('#888'), g, tx, .37, tz, .06, .74, .06); for (const s of [-1, 1]) P3(AG.cyl, mat('#ff8a3d'), g, tx + s * 1.1, .45, tz, .25, .06, .25); }
+    // 손님 · 점원
+    PLC.mall.walk = [];
+    for (let q = 0; q < 5; q++) PLC.mall.walk.push({ N: npc(g, cx, Z + 30, 0, 'walk'), u: q / 5 });
+    npc(g, X + 20, Z + 7.6, 0, 'idle', { shirt: '#d06a2a' }); npc(g, X + 27, Z + 7.6, 0, 'idle', { shirt: '#2fa37c' });
+    npc(g, cx - 7.9, Z + 11, Math.PI / 2, 'sit', { y: .02 }); npc(g, cx + 7.9, Z + 15, -Math.PI / 2, 'sit', { y: .02 });
+  }
+  // 고깃집 (실내)
+  if (T('food')) { const b = T('food'), X = b.x0, Z = b.z0, cx = X + 23, g = plGroup(cx, Z + 20); PLC.food.g = g;
+    buildRoom(ROOMS.find(R => R.kind === 'food'), g);
+    boxAt(cx - 8, 0, Z + 8.35, cx + 8, 1.1, Z + 10.4, mat('#d8c8a8'), g);
+    const menu = new THREE.Mesh(new THREE.PlaneGeometry(7, 2.2), new THREE.MeshBasicMaterial({ map: canvasTex(512, 160, (c, W, H) => { c.fillStyle = '#1c120c'; c.fillRect(0, 0, W, H); c.fillStyle = '#ffcf8a'; c.font = '900 40px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('메뉴 MENU', W / 2, 48); c.font = '700 28px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText('삼겹살 · 불고기 · 냉면 · 소주', W / 2, 100); c.fillText('KOREAN BBQ', W / 2, 140); }) }));
+    menu.position.set(cx, 2.9, Z + 8.4); g.add(menu);
+    PLC.food.grills = [];
+    for (const [tx, tz] of PLC.food.tables) {
+      boxAt(tx - 1.1, .72, tz - .7, tx + 1.1, .8, tz + .7, mat('#8a5a32'), g); boxAt(tx - .2, 0, tz - .2, tx + .2, .72, tz + .2, mat('#3a2a1e'), g);
+      P3(AG.cyl, mat('#2a2a2a'), g, tx, .84, tz, .34, .08, .34); P3(AG.cyl, glowM('#ff6a1a'), g, tx, .885, tz, .26, .01, .26);
+      P3(AG.cyl, mat('#9a9ea4'), g, tx, 3.1, tz, .12, 4, .12); P3(AG.cone, mat('#9a9ea4'), g, tx, 1.35, tz, .32, .3, .32, Math.PI);
+      P3(AG.sph, glowM('#ff3b30'), g, tx + 1.6, 4.2, tz, .28, .34, .28);
+      PLC.food.grills.push([tx, tz]);
+      for (const s of [-1, 1]) { P3(AG.cyl, mat('#5a3a22'), g, tx + s * .55, .22, tz + s * 1.15, .22, .44, .22); P3(AG.cyl, mat('#5a3a22'), g, tx - s * .55, .22, tz + s * 1.15, .22, .44, .22); }
+      if (Math.random() < .75) { npc(g, tx - .55, tz - 1.15, 0, 'sit'); npc(g, tx + .55, tz + 1.15, Math.PI, 'sit'); }
+    }
+    npc(g, cx - 3, Z + 9, 0, 'idle', { shirt: '#ffffff', cap: '#ffffff' });
+    PLC.food.server = npc(g, cx, Z + 21, 0, 'walk', { shirt: '#1f1f24' });
+    // 바깥 테이블
+    for (const tx of [X + 12, X + 34]) { P3(AG.cyl, mat('#ffffff'), g, tx, .74, Z + 37, .8, .05, .8); P3(AG.cyl, mat('#888'), g, tx, 1.5, Z + 37, .04, 3, .04); P3(AG.cone, mat('#c62835'), g, tx, 2.9, Z + 37, 1.8, .6, 1.8); }
+  }
+  // 나이트클럽 (실내)
+  if (T('club')) { const b = T('club'), X = b.x0, Z = b.z0, cx = X + 23, g = plGroup(cx, Z + 20); const Q = PLC.club; Q.g = g;
+    buildRoom(ROOMS.find(R => R.kind === 'club'), g);
+    const tI = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.9, 1.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff }), 42), dm = new THREE.Object3D(), cc = new THREE.Color();
+    for (let q = 0; q < 42; q++) { dm.position.set(cx - 6 + (q % 7) * 2, .06, Z + 13 + Math.floor(q / 7) * 2); dm.updateMatrix(); tI.setMatrixAt(q, dm.matrix); tI.setColorAt(q, cc.set(0x220033)); }
+    g.add(tI); Q.tiles = tI;
+    boxAt(cx - 5, 0, Z + 7.5, cx + 5, 1.2, Z + 10, mat('#2a2a33'), g); boxAt(cx - 5, .5, Z + 10, cx + 5, .62, Z + 10.03, glowM('#ff3bd4'), g);
+    for (const sx of [cx - 7.5, cx + 7.5]) { boxAt(sx - 1, 0, Z + 6.35, sx + 1, 2.6, Z + 8.2, mat('#111'), g); P3(AG.cyl, mat('#333'), g, sx, 1.7, Z + 8.22, .5, .04, .5, Math.PI / 2); }
+    boxAt(X + 6.35, 0, Z + 13, X + 9, 1.1, Z + 29, mat('#3a2030'), g); boxAt(X + 8.9, .95, Z + 13, X + 9.05, 1.0, Z + 29, glowM('#3bd4ff'), g);
+    const bc = ['#ff4f5e', '#5effb0', '#ffd23f', '#3bd4ff', '#ff6fd0'];
+    for (let q = 0; q < 18; q++) P3(AG.cyl, glowM(bc[q % 5]), g, X + 6.6, 1.9 + (q % 2) * .6, Z + 14 + q * .8, .07, .32, .07);
+    for (const [z, c] of [[Z + 6.5, '#ff3bd4'], [Z + 33.5, '#3bd4ff']]) boxAt(X + 6.4, 6.2, z - .05, X + 39.6, 6.35, z + .05, glowM(c), g);
+    Q.ball = P3(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xd8dce6, wireframe: false }), g, cx, 5.4, Z + 18, .55, .55, .55);
+    Q.lasers = []; const lg = new THREE.CylinderGeometry(.015, .3, 16, 5, 1, true); lg.translate(0, 8, 0);
+    for (let q = 0; q < 6; q++) { const p = new THREE.Group(); p.position.set(cx - 2.5 + q, 1.3, Z + 9); g.add(p); const m = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ color: bc[q % 5], transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false })); p.add(m); Q.lasers.push(p); }
+    Q.dj = npc(g, cx, Z + 7, 0, 'idle', { y: 0 });
+    npc(g, X + 7.6, Z + 21, Math.PI / 2, 'idle', { shirt: '#111111' });
+    Q.dancers = []; for (let q = 0; q < 11; q++) Q.dancers.push(npc(g, cx - 5.5 + Math.random() * 11, Z + 13 + Math.random() * 10, Math.random() * 6.28, 'dance'));
+    npc(g, X + 30, Z + 35.4, 0, 'idle', { shirt: '#111111', pants: '#111111' }); // 문지기
+    for (let q = 0; q < 4; q++) npc(g, X + 32.5 + q * 1.4, Z + 35.6, -Math.PI / 2, 'idle');
+    for (let q = 0; q < 5; q++) P3(AG.cyl, mat('#d4af37'), g, X + 31.8 + q * 1.5, .45, Z + 36.6, .05, .9, .05);
+  }
+  // 정비소 · 주유소
+  if (T('gas')) { const b = T('gas'), X = b.x0, Z = b.z0, g = plGroup(X + 23, Z + 23);
+    plSign(g, '$4.89 · 정비 OK', '#1a1206', '#ffd27a', X + 40.1, 6, Z + 39.06, 5);
+    for (let q = 0; q < 3; q++) P3(AG.cyl, mat('#1b1b1b'), g, X + 40, .2 + q * .32, Z + 17, .4, .3, .4);
+    npc(g, X + 34, Z + 16.4, 0, 'idle', { shirt: '#1d4e89', pants: '#1d4e89', cap: '#d32f2f' });
+    plSign(g, 'AUTO REPAIR · 정비소', '#1a1a1a', '#ffd27a', X + 34, 5.2, Z + 15.2, 10);
+  }
+  // 미용실 줄 · 이발소 기둥 · 다른 가게 간판
+  if (T('salon')) { const b = T('salon'), X = b.x0, Z = b.z0, g = plGroup(X + 23, Z + 23), u = PLC.salon.units;
+    const pt = canvasTex(64, 128, (c, W, H) => { c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); for (let k = -4; k < 8; k++) { c.fillStyle = k % 2 ? '#d32f2f' : '#1d4e89'; c.beginPath(); c.moveTo(0, k * 24); c.lineTo(W, k * 24 + 32); c.lineTo(W, k * 24 + 44); c.lineTo(0, k * 24 + 12); c.fill(); } }, true);
+    PLC.salon.pole = P3(new THREE.CylinderGeometry(1, 1, 1, 16), new THREE.MeshBasicMaterial({ map: pt }), g, X + 14.2, 1.7, Z + 40.35, .14, 1.4, .14);
+    plSign(g, 'LAUNDRY · 빨래방', '#0e1a26', '#9fd8ff', u[1], 4.35, Z + 40.06, 8);
+    plSign(g, 'FLOWERS · 꽃집', '#0f2a0a', '#c8ff9a', u[2], 4.35, Z + 40.06, 8);
+    const fc = ['#ff4f7b', '#ffd23f', '#ff8a3d', '#c04dff', '#ffffff'];
+    for (let q = 0; q < 6; q++) { P3(AG.cyl, mat('#5a6a7a'), g, u[2] - 3 + q * 1.2, .25, Z + 41, .22, .5, .22); P3(AG.sph, mat(fc[q % 5]), g, u[2] - 3 + q * 1.2, .62, Z + 41, .3, .22, .3); }
+  }
+  // 체육관 (야외)
+  if (T('gym')) { const b = T('gym'), X = b.x0, Z = b.z0, g = plGroup(X + 23, Z + 23); PLC.gym.lifters = [];
+    PLC.gym.eq.forEach(([ex, ez], q) => {
+      boxAt(ex - 1.2, .4, ez - .3, ex + 1.2, .55, ez + .3, mat('#1b1b1b'), g); for (const s of [-1, 1]) boxAt(ex + s * .9 - .06, 0, ez - .06, ex + s * .9 + .06, 1.1, ez + .06, mat('#888'), g);
+      const bb = mkBarbell(); bb.position.set(ex, 1.12, ez); g.add(bb);
+      if (q < 4) { const N = npc(g, ex, ez + 1.3, 0, 'lift', { shirt: pick(['#ffffff', '#222831', '#c23b3b']) }); N.bar = mkBarbell(); g.add(N.bar); PLC.gym.lifters.push(N); }
+    });
+    for (const s of [-1, 1]) boxAt(X + 23 + s * 1.6 - .08, 0, Z + 24 - .08, X + 23 + s * 1.6 + .08, 2.6, Z + 24 + .08, mat('#888'), g);
+    P3(AG.cyl, mat('#888'), g, X + 23, 2.6, Z + 24, .04, 3.3, .04, 0, 0, Math.PI / 2);
+  }
+  PLX.pbar = mkBarbell(); PLX.pbar.visible = false; pModel.root.add(PLX.pbar);
+  // 경찰서: 순찰차 · 국기 · 경찰관
+  if (T('police')) { const b = T('police'), X = b.x0, Z = b.z0, g = plGroup(X + 23, Z + 23);
+    for (const [px, pz] of PLC.police.cars) { const m = makeCarMesh('police', '#f5f6fa'); m.g.position.set(px, 0, pz); m.g.rotation.y = Math.PI; if (m.beam) m.g.remove(m.beam); g.add(m.g); }
+    P3(AG.cyl, mat('#d0d4d8'), g, X + 41, 6, Z + 30, .08, 12, .08); PLC.police.flag = P3(new THREE.PlaneGeometry(2.4, 1.4).translate(1.2, 0, 0), new THREE.MeshLambertMaterial({ color: 0x1d4e89, side: THREE.DoubleSide }), g, X + 41, 11.2, Z + 30, 1, 1, 1);
+    for (const [ox, a] of [[-3, .3], [3.2, -.4]]) npc(g, X + 23 + ox, Z + 31.4, a, 'idle', { shirt: '#1d3557', pants: '#1d2b3a', cap: '#14213d', hairStyle: 'short' });
+  }
+  // 경기장
+  if (T('stadium')) { const [sx, sz] = PLC.stadium.c, g = plGroup(sx, sz, 420); const Q = PLC.stadium;
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(18, 18.4, 14, 48, 1, true), new THREE.MeshLambertMaterial({ color: 0xd9d4c8, side: THREE.DoubleSide })); wall.position.set(sx, 7, sz); wall.castShadow = true; g.add(wall);
+    const crowd = canvasTex(1024, 128, (c, W, H) => { c.fillStyle = '#1d4e89'; c.fillRect(0, 0, W, H); const cols = ['#ffffff', '#1d4e89', '#ffd23f', '#c23b3b', '#f2c9a5', '#3a2618', '#2fa37c']; for (let q = 0; q < 9000; q++) { c.fillStyle = cols[q % 7]; c.fillRect(Math.random() * W, Math.random() * H, 2, 2); } for (let y = 0; y < H; y += 8) { c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, y, W, 1); } });
+    const bowl = new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(10.8, .9), new THREE.Vector2(17.9, 13.4)], 48), new THREE.MeshLambertMaterial({ map: crowd, side: THREE.DoubleSide })); bowl.position.set(sx, 0, sz); g.add(bowl);
+    P3(new THREE.CircleGeometry(1, 40), mat('#4f8f3e'), g, sx, .06, sz, 10.9, 10.9, 1, -Math.PI / 2);
+    P3(new THREE.PlaneGeometry(1, 1), mat('#b98a5a'), g, sx, .08, sz + 3.4, 6, 6, 1, -Math.PI / 2, 0, Math.PI / 4);
+    P3(new THREE.PlaneGeometry(1, 1), mat('#4f8f3e'), g, sx, .09, sz + 3.4, 3.8, 3.8, 1, -Math.PI / 2, 0, Math.PI / 4);
+    for (const [bx2, bz2] of [[0, 7.6], [3, 4.6], [0, 1.6], [-3, 4.6]]) boxAt(sx + bx2 - .2, .08, sz + bz2 - .2, sx + bx2 + .2, .14, sz + bz2 + .2, mat('#ffffff'), g);
+    Q.lamps = [];
+    for (let q = 0; q < 4; q++) { const a = Math.PI / 4 + q * Math.PI / 2, lx = sx + Math.sin(a) * 18.8, lz = sz + Math.cos(a) * 18.8; P3(AG.cyl, mat('#9aa0a6'), g, lx, 12, lz, .25, 24, .25); const L = boxAt(lx - 2, 23, lz - .3, lx + 2, 25.4, lz + .3, glowM('#666'), g); L.rotation.y = a; Q.lamps.push(L); }
+    const sc = document.createElement('canvas'); sc.width = 512; sc.height = 192; Q.sc = sc; Q.scT = new THREE.CanvasTexture(sc); Q.scT.encoding = THREE.sRGBEncoding;
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(9, 3.4), new THREE.MeshBasicMaterial({ map: Q.scT })); board.position.set(sx, 16, sz - 17); g.add(board); P3(AG.box, mat('#222'), g, sx, 16, sz - 17.3, 9.4, 3.8, .4);
+    Q.home = 0; Q.away = 0; scoreboard();
+  }
+  // 동물원
+  if (T('zoo')) { const b = T('zoo'), X = b.x0, Z = b.z0, g = plGroup(X + 23, Z + 23, 300), pens = PLC.zoo.pens; PLC.zoo.g = g;
+    const fl = []; for (const key of ['fl', 'ga', 'pig']) { const [x0, z0, x1, z1] = pens[key], h = key === 'ga' ? 1.4 : 1.1;
+      for (const [ax, az, bx2, bz2] of [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]]) { const L = Math.hypot(bx2 - ax, bz2 - az), n = Math.ceil(L / 2);
+        for (let q = 0; q <= n; q++) fl.push([box(.1, h, .1), M4(ax + (bx2 - ax) * q / n, h / 2, az + (bz2 - az) * q / n)]);
+        for (const y of [h * .45, h * .92]) fl.push([box(Math.abs(bx2 - ax) + .06, .06, Math.abs(bz2 - az) + .06), M4((ax + bx2) / 2, y, (az + bz2) / 2)]); } }
+    g.add(new THREE.Mesh(mergeGeos(fl), mat('#3f5a3a')));
+    { const [x0, z0, x1, z1] = pens.fl; P3(new THREE.CircleGeometry(1, 28), new THREE.MeshLambertMaterial({ color: 0x5fb7d6, emissive: 0x0d2a36 }), g, (x0 + x1) / 2, .05, (z0 + z1) / 2 + 1, 5.2, 4, 1, -Math.PI / 2); }
+    { const [x0, z0, x1, z1] = pens.ga; P3(new THREE.CircleGeometry(1, 28), mat('#4a5a3a'), g, (x0 + x1) / 2, .05, (z0 + z1) / 2, 6, 5, 1, -Math.PI / 2); P3(new THREE.CircleGeometry(1, 20), mat('#c9b48a'), g, x1 - 3, .06, z0 + 3, 2.4, 2, 1, -Math.PI / 2); }
+    { const [x0, z0, x1, z1] = pens.pig; P3(new THREE.CircleGeometry(1, 20), mat('#6a4a2a'), g, (x0 + x1) / 2, .05, (z0 + z1) / 2, 4.5, 3.4, 1, -Math.PI / 2); boxAt(x0 + .6, 0, z0 + .6, x0 + 3.6, 1.8, z0 + 3, mat('#9a6a3a'), g); P3(AG.cone, mat('#7a3a2a'), g, x0 + 2.1, 2.3, z0 + 1.8, 2.3, 1, 1.8, 0, Math.PI / 4); }
+    { const [x0, z0, x1, z1] = pens.sn; boxAt(x0, 0, z0, x1, .3, z1, mat('#c9b48a'), g); const gl = boxAt(x0, 0, z0, x1, 2.6, z1, new THREE.MeshPhongMaterial({ color: 0xbfe6ff, transparent: true, opacity: .2, shininess: 90, depthWrite: false }), g); gl.renderOrder = 2;
+      for (let q = 0; q < 4; q++) P3(AG.sph, mat('#8a8a80'), g, x0 + 2 + q * 2.6, .3, z0 + 2 + (q % 2) * 4, .7, .45, .6); P3(AG.cyl, mat('#6a4a2a'), g, (x0 + x1) / 2, .9, (z0 + z1) / 2, .12, 6, .12, 0, 0, 1.2);
+      plSign(g, 'REPTILE HOUSE · 파충류관', '#0f2a0a', '#c8ff9a', (x0 + x1) / 2, 3.2, z1 + .05, 8); }
+    for (const [tx, tz] of [[X + 23, Z + 8], [X + 23, Z + 20], [X + 5, Z + 39], [X + 41, Z + 39], [X + 23, Z + 30]]) { P3(AG.cyl, mat('#6a4a2a'), g, tx, 1.5, tz, .18, 3, .18); P3(AG.sph, mat('#3f7a33'), g, tx, 3.6, tz, 1.6, 1.4, 1.6); b.circles.push({ x: tx, z: tz, r: .3 }); }
+    for (const [vx, vz, a] of [[X + 14, Z + 23, Math.PI], [X + 32, Z + 23, Math.PI], [X + 22, Z + 31, -Math.PI / 2], [X + 33, Z + 36.4, Math.PI]]) npc(g, vx, vz, a, 'idle');
+    const ins = (k, x0, z0, x1, z1, n, f) => { for (let q = 0; q < n; q++) addAnimal(k, rand(x0, x1), rand(z0, z1), { area: { x0, z0, x1, z1 }, ground: () => 0, ...f }); };
+    { const [x0, z0, x1, z1] = pens.fl; ins('flamingo', x0 + 1, z0 + 1, x1 - 1, z1 - 1, 6); }
+    { const [x0, z0, x1, z1] = pens.ga; ins('gator', x0 + 1.5, z0 + 1.5, x1 - 1.5, z1 - 1.5, 3); }
+    { const [x0, z0, x1, z1] = pens.pig; ins('pig', x0 + 1, z0 + 1, x1 - 1, z1 - 1, 4); }
+    { const [x0, z0, x1, z1] = pens.sn; ins('snake', x0 + 1, z0 + 1, x1 - 1, z1 - 1, 3, { zoo: true, ground: () => .3 }); }
+  }
+  // 공항: 비행기 · 탑승교
+  { const g = plGroup((AIR.x0 + AIR.x1) / 2, (AIR.z0 + AIR.z1) / 2, 700);
+    for (const [gx, gz] of PLC.air.gates) { const j = mkJet(); j.position.set(gx, 0, gz); j.rotation.y = Math.PI; g.add(j); boxAt(gx + 1.8, 3.2, AIR.z0 + 40, gx + 4.6, 5.6, gz - 11, mat('#c9ced6'), g); P3(AG.cyl, mat('#888'), g, gx + 3.2, 1.6, gz - 12, .25, 3.2, .25); }
+    const pl = mkJet(); g.add(pl); PLX.plane = { g: pl, t: 0 };
+    for (let q = 0; q < 6; q++) { const x = 60 + q * 100; P3(AG.cone, glowM('#ffd23f'), g, x, .3, AIR.rz0 - 1, .15, .3, .15); P3(AG.cone, glowM('#ffd23f'), g, x, .3, AIR.rz1 + 1, .15, .3, .15); }
+  }
+  buildNature();
+  buildWildlife();
+}
+function mkJet() {
+  const g = new THREE.Group(), w = mat('#f4f6f8'), bl = mat('#1d5fa8'), dk = mat('#2a3340'), gr = mat('#c2c8ce');
+  P3(AG.cyl, w, g, 0, 3, 0, 2, 30, 2, Math.PI / 2); P3(AG.sph, w, g, 0, 3, 15, 2, 2, 3.4); P3(AG.cone, w, g, 0, 3.3, -18.5, 2, 7, 2, -Math.PI / 2);
+  P3(AG.box, dk, g, 0, 3.6, 1, 4.02, .28, 25); P3(AG.box, bl, g, 0, 2.6, 0, 4.03, .5, 29);
+  for (const s of [-1, 1]) { P3(AG.box, gr, g, s * 8.5, 2.1, -.5, 15, .35, 5, 0, -s * .42, 0); P3(AG.cyl, dk, g, s * 6.2, 1.2, 2.2, .85, 3.4, .85, Math.PI / 2); P3(AG.box, gr, g, s * 3.6, 3.8, -18.6, 6, .25, 2.4, 0, -s * .42, 0); P3(AG.cyl, dk, g, s * 1.2, .55, 0, .35, .3, .35, 0, 0, Math.PI / 2); }
+  P3(AG.box, bl, g, 0, 7, -18.4, .4, 7, 4.6, -.45); P3(AG.cyl, dk, g, 0, .55, 12, .3, .3, .3, 0, 0, Math.PI / 2);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+function scoreboard() {
+  const Q = PLC.stadium; if (!Q || !Q.sc) return; const c = Q.sc.getContext('2d');
+  c.fillStyle = '#0b0f14'; c.fillRect(0, 0, 512, 192); c.fillStyle = '#ffd23f'; c.font = '900 40px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('ELYSIAN BALLPARK', 256, 50);
+  c.font = '900 76px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText(`홈 ${Q.home} : ${Q.away} 원정`, 256, 150); Q.scT.needsUpdate = true;
+}
+
+// ── 자연: 숲 · 습지 · 호숫가 ──
+function buildNature() {
+  const R = mulberry32(606), dm = new THREE.Object3D(), cc = new THREE.Color();
+  // 그리피스 숲 (소나무)
+  { const n = HQ ? 760 : 320, tg = new THREE.CylinderGeometry(.16, .3, 3, 6); tg.translate(0, 1.5, 0);
+    const fg = mergeGeos([[new THREE.ConeGeometry(2.2, 4.2, 8), M4(0, 4.4, 0)], [new THREE.ConeGeometry(1.7, 3.6, 8), M4(0, 6.4, 0)], [new THREE.ConeGeometry(1.1, 2.8, 8), M4(0, 8.2, 0)]]);
+    const tI = new THREE.InstancedMesh(tg, mat('#5a4030'), n), fI = new THREE.InstancedMesh(fg, new THREE.MeshLambertMaterial({ color: 0xffffff }), n); let k = 0;
+    for (let t = 0; t < n * 6 && k < n; t++) {
+      const x = 640 + R() * 330, z = -135 - R() * 430, y = hillH(x, z); if (y < 3 || waterK(x, z) > .02) continue;
+      const s = .75 + R() * .7; dm.position.set(x, meshH(x, z) - .2, z); dm.rotation.set(0, R() * 6.28, 0); dm.scale.set(s, s * (.9 + R() * .3), s); dm.updateMatrix();
+      tI.setMatrixAt(k, dm.matrix); fI.setMatrixAt(k, dm.matrix); fI.setColorAt(k, cc.setHSL(.3 + R() * .06, .35 + R() * .15, .16 + R() * .08)); natCirc({ x, z, r: .35 * s }); k++;
+    }
+    tI.count = fI.count = k; fI.castShadow = true; scene.add(tI, fI); ANIM.forest = k;
+  }
+  // 말리부 습지: 탁한 물 · 수련잎 · 갈대 · 낙우송
+  { const S = SWAMP, w = S.x1 - S.x0 + 40, d = S.z1 - S.z0 + 30;
+    const tex = canvasTex(256, 256, (c, W, H) => { const gr = c.createRadialGradient(W / 2, H / 2, W * .2, W / 2, H / 2, W * .5); gr.addColorStop(0, 'rgba(70,82,40,.82)'); gr.addColorStop(.75, 'rgba(70,82,40,.7)'); gr.addColorStop(1, 'rgba(70,82,40,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, H); for (let q = 0; q < 900; q++) { c.fillStyle = `rgba(${40 + Math.random() * 40},${60 + Math.random() * 40},20,.25)`; c.fillRect(Math.random() * W, Math.random() * H, 3, 3); } });
+    const mk = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false })); mk.position.set((S.x0 + S.x1) / 2, WL + .02, (S.z0 + S.z1) / 2 - 4); mk.renderOrder = 2; scene.add(mk);
+    const pads = [], reeds = [], cyp = [];
+    for (let t = 0; t < 9000 && (pads.length < 300 || reeds.length < 520 || cyp.length < 46); t++) {
+      const x = S.x0 + R() * (S.x1 - S.x0), z = S.z0 + R() * (S.z1 - S.z0); if (swampK(x, z) < .55) continue; const h = hillH(x, z);
+      if (h < WL - .06 && pads.length < 300) pads.push([x, z]); else if (Math.abs(h - WL) < .2 && reeds.length < 520) reeds.push([x, z]); else if (h > WL + .06 && cyp.length < 46) cyp.push([x, z]);
+    }
+    const pI = new THREE.InstancedMesh(new THREE.CircleGeometry(.5, 9, .4, 5.6).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), pads.length);
+    pads.forEach(([x, z], q) => { dm.position.set(x, WL + .035, z); dm.rotation.set(0, R() * 6.28, 0); dm.scale.setScalar(.6 + R() * .9); dm.updateMatrix(); pI.setMatrixAt(q, dm.matrix); pI.setColorAt(q, cc.setHSL(.27 + R() * .05, .5, .22 + R() * .08)); });
+    const rg = mergeGeos([0, 1, 2, 3, 4].map(q => [new THREE.ConeGeometry(.04, 1.7 + (q % 3) * .4, 4), M4(Math.sin(q * 2.4) * .25, .85 + (q % 3) * .2, Math.cos(q * 2.4) * .25, (q - 2) * .08, 0, (q - 2) * .1)]));
+    const rI = new THREE.InstancedMesh(rg, new THREE.MeshLambertMaterial({ color: 0xffffff }), reeds.length); addSway(rI.material, .05, 0, .15);
+    reeds.forEach(([x, z], q) => { dm.position.set(x, meshH(x, z) - .1, z); dm.rotation.set(0, R() * 6.28, 0); dm.scale.setScalar(.8 + R() * .5); dm.updateMatrix(); rI.setMatrixAt(q, dm.matrix); rI.setColorAt(q, cc.setHSL(.17 + R() * .06, .4, .3 + R() * .1)); });
+    const ct = new THREE.CylinderGeometry(.25, .6, 7, 7); ct.translate(0, 3.5, 0);
+    const cf = mergeGeos([[new THREE.SphereGeometry(2.6, 9, 6), M4(0, 7.2, 0, 0, 0, 0, 1, .38, 1)], [new THREE.SphereGeometry(1.8, 8, 6), M4(.8, 6.4, -.5, 0, 0, 0, 1, .4, 1)], [new THREE.ConeGeometry(.35, 1.8, 4), M4(1.6, 5.8, 0, Math.PI)], [new THREE.ConeGeometry(.3, 1.5, 4), M4(-1.4, 6, .9, Math.PI)], [new THREE.ConeGeometry(.3, 1.6, 4), M4(.3, 5.8, -1.7, Math.PI)]]);
+    const cI = new THREE.InstancedMesh(ct, mat('#6b5a48'), cyp.length), cF = new THREE.InstancedMesh(cf, mat('#55663f'), cyp.length);
+    cyp.forEach(([x, z], q) => { const s = .8 + R() * .6; dm.position.set(x, meshH(x, z) - .2, z); dm.rotation.set(0, R() * 6.28, 0); dm.scale.setScalar(s); dm.updateMatrix(); cI.setMatrixAt(q, dm.matrix); cF.setMatrixAt(q, dm.matrix); natCirc({ x, z, r: .5 * s }); });
+    cF.castShadow = true; scene.add(pI, rI, cI, cF);
+  }
+  // 저수지 · 강가 갈대
+  { const reeds = []; for (let t = 0; t < 6000 && reeds.length < 220; t++) { const x = 700 + R() * 200, z = -400 + R() * 280, h = hillH(x, z); if (Math.abs(h - WL) < .35 && waterK(x, z) > .3) reeds.push([x, z]); }
+    const rg = mergeGeos([0, 1, 2, 3].map(q => [new THREE.ConeGeometry(.05, 1.6 + q * .2, 4), M4(Math.sin(q * 2.1) * .3, .8 + q * .1, Math.cos(q * 2.1) * .3)]));
+    const rI = new THREE.InstancedMesh(rg, mat('#7a8a4a'), Math.max(1, reeds.length)); addSway(rI.material, .05, 0, .15);
+    reeds.forEach(([x, z], q) => { dm.position.set(x, meshH(x, z) - .1, z); dm.rotation.y = R() * 6; dm.scale.setScalar(1); dm.updateMatrix(); rI.setMatrixAt(q, dm.matrix); }); rI.count = reeds.length; scene.add(rI);
+    // 선착장
+    const dx = LAKE.x - 6, dz = LAKE.z + LAKE.r * .87 - 2, g = new THREE.Group(); scene.add(g);
+    boxAt(dx - 1.2, WL + .25, dz - 9, dx + 1.2, WL + .45, dz + 2, mat('#8a6440'), g); for (const s of [-1, 1]) for (let q = 0; q < 4; q++) P3(AG.cyl, mat('#5a4030'), g, dx + s * 1.1, WL - .6, dz - 8 + q * 3, .12, 2.2, .12);
+  }
+}
+
+// ── 동물 모델 (원기둥 · 구로 만든 단순한 모양) ──
+function mkFlamingo(col = '#ff8fb1') {
+  const g = new THREE.Group(), m = mat(col), k = mat('#222'), lc = mat(col === '#ffffff' ? '#3a3a3a' : '#e07090');
+  const body = new THREE.Group(); body.position.y = 1.0; g.add(body);
+  P3(AG.sph, m, body, 0, 0, 0, .2, .17, .32); P3(AG.sph, m, body, 0, .05, -.3, .1, .06, .14, .4);
+  const neck = new THREE.Group(); neck.position.set(0, .08, .22); body.add(neck); P3(AG.cyl, m, neck, 0, .22, .06, .035, .46, .035, -.25);
+  const head = new THREE.Group(); head.position.set(0, .46, .1); neck.add(head); P3(AG.sph, m, head, 0, 0, 0, .06, .055, .07); P3(AG.cone, k, head, 0, -.04, .1, .022, .12, .022, 2.3);
+  const legs = []; for (const s of [-1, 1]) { const l = new THREE.Group(); l.position.set(s * .06, 1.0, 0); g.add(l); P3(AG.cyl, lc, l, 0, -.5, 0, .014, 1, .014); legs.push(l); }
+  return { g, body, neck, head, legs };
+}
+function mkGator() {
+  const g = new THREE.Group(), m = mat('#3f4d2a'), b = mat('#9a9a6a'), e = mat('#d8c040');
+  P3(AG.sph, m, g, 0, .22, 0, .32, .17, .8); P3(AG.box, m, g, 0, .32, 0, .3, .05, 1.2);
+  const head = new THREE.Group(); head.position.set(0, .22, .74); g.add(head); P3(AG.box, m, head, 0, .02, .3, .26, .11, .62);
+  const jaw = new THREE.Group(); jaw.position.set(0, -.03, 0); head.add(jaw); P3(AG.box, b, jaw, 0, -.04, .3, .24, .06, .6);
+  P3(AG.sph, e, head, .1, .09, .1, .035, .035, .035); P3(AG.sph, e, head, -.1, .09, .1, .035, .035, .035);
+  const tail = []; let par = g; for (let q = 0; q < 4; q++) { const s = new THREE.Group(); s.position.set(0, q ? 0 : .2, q ? -.36 : -.72); par.add(s); P3(AG.box, m, s, 0, 0, -.18, .24 - q * .05, .14 - q * .025, .38); tail.push(s); par = s; }
+  const legs = []; for (const [lx, lz] of [[.3, .45], [-.3, .45], [.3, -.4], [-.3, -.4]]) { const l = new THREE.Group(); l.position.set(lx, .16, lz); g.add(l); P3(AG.box, m, l, Math.sign(lx) * .08, -.07, 0, .2, .07, .1); legs.push(l); }
+  return { g, head, jaw, tail, legs };
+}
+function mkPig() {
+  const g = new THREE.Group(), m = mat('#f2a7a0'), d = mat('#d98a84'), k = mat('#222');
+  P3(AG.sph, m, g, 0, .42, 0, .28, .26, .45);
+  const head = new THREE.Group(); head.position.set(0, .48, .42); g.add(head);
+  P3(AG.sph, m, head, 0, 0, 0, .19, .18, .18); P3(AG.cyl, d, head, 0, -.02, .18, .08, .06, .08, Math.PI / 2);
+  for (const s of [-1, 1]) { P3(AG.cone, m, head, s * .1, .16, -.02, .06, .1, .03, -.4, 0, s * .4); P3(AG.sph, k, head, s * .07, .06, .15, .018, .018, .018); }
+  const legs = []; for (const [lx, lz] of [[.14, .25], [-.14, .25], [.14, -.25], [-.14, -.25]]) { const l = new THREE.Group(); l.position.set(lx, .26, lz); g.add(l); P3(AG.cyl, d, l, 0, -.13, 0, .055, .26, .055); legs.push(l); }
+  const tail = P3(AG.sph, d, g, 0, .5, -.45, .04, .04, .07);
+  return { g, head, legs, tail };
+}
+function mkSnake(c1, c2, n = 14) {
+  const g = new THREE.Group(), seg = []; for (let i = 0; i < n; i++) { const r = .055 * (i < 2 ? 1.15 : 1 - i / n * .6); seg.push(P3(AG.sph, mat(i % 3 === 2 ? c2 : c1), g, 0, r, 0, r, r * .8, r * 1.3)); }
+  return { g, seg };
+}
+function mkDolphin() {
+  const g = new THREE.Group(), m = mat('#7c8a96'), w = mat('#c9d2d8'), body = new THREE.Group(); g.add(body);
+  P3(AG.sph, m, body, 0, 0, 0, .32, .3, 1.15); P3(AG.sph, w, body, 0, -.1, .1, .26, .2, .9); P3(AG.cone, m, body, 0, .02, 1.25, .1, .4, .1, Math.PI / 2);
+  P3(AG.cone, m, body, 0, .4, -.1, .05, .36, .2, -.5); P3(AG.box, m, body, 0, 0, -1.2, .7, .05, .22);
+  for (const s of [-1, 1]) P3(AG.box, m, body, s * .3, -.12, .35, .35, .04, .14, 0, s * .5, s * .3);
+  return { g, body };
+}
+function mkShark() {
+  const g = new THREE.Group(), m = mat('#56636c'), w = mat('#d8dde0'), body = new THREE.Group(); g.add(body);
+  P3(AG.sph, m, body, 0, 0, 0, .45, .42, 1.7); P3(AG.sph, w, body, 0, -.16, .2, .36, .26, 1.3); P3(AG.cone, m, body, 0, .02, 1.8, .2, .5, .25, Math.PI / 2);
+  P3(AG.box, m, body, 0, .62, -.1, .06, .75, .55, -.35);
+  const tail = new THREE.Group(); tail.position.z = -1.6; body.add(tail); P3(AG.box, m, tail, 0, .15, -.3, .06, 1.0, .35, .5);
+  for (const s of [-1, 1]) P3(AG.box, m, body, s * .5, -.2, .45, .6, .05, .25, 0, s * .4, s * .35);
+  return { g, body, tail };
+}
+function mkPelican(col = '#8a7f70') {
+  const g = new THREE.Group(), m = mat(col), o = mat('#e8a040');
+  P3(AG.sph, m, g, 0, .45, 0, .2, .2, .34); P3(AG.cyl, m, g, 0, .7, .2, .05, .35, .05, -.3);
+  const head = new THREE.Group(); head.position.set(0, .88, .26); g.add(head); P3(AG.sph, mat('#efe6d0'), head, 0, 0, 0, .07, .07, .08); P3(AG.box, o, head, 0, -.04, .22, .06, .05, .38);
+  for (const s of [-1, 1]) P3(AG.cyl, o, g, s * .06, .15, 0, .015, .3, .015);
+  return { g, head, legs: [] };
+}
+function addAnimal(kind, x, z, o = {}) {
+  const M = kind === 'flamingo' ? mkFlamingo() : kind === 'egret' ? mkFlamingo('#ffffff') : kind === 'gator' ? mkGator() : kind === 'pig' ? mkPig()
+    : kind === 'snake' ? (o.zoo ? mkSnake('#d8c040', '#6a5a20', 18) : mkSnake('#b89a5a', '#5a4630')) : kind === 'pelican' ? mkPelican() : kind === 'gull' ? mkPelican('#f2f2f2') : null;
+  if (kind !== 'snake') scene.add(M.g); else scene.add(M.g);
+  const A = { kind, sk: kind === 'egret' || kind === 'pelican' || kind === 'gull' ? 'bird' : kind, M, x, z, a: Math.random() * 6.28, t: Math.random() * 3, tx: null, tz: 0, ph: Math.random() * 6, cd: 0, area: o.area, ground: o.ground || ((x, z) => Math.max(baseGround(x, z), kind === 'gator' ? WL - .18 : -9)), wild: !!o.wild, sp: o.sp || (kind === 'gator' ? .9 : kind === 'pig' ? .8 : kind === 'snake' ? .5 : .6), static: !!o.static, zoo: !!o.zoo, hx: x, hz: z, trail: [] };
+  if (kind === 'gull' || kind === 'pelican') A.M.g.scale.setScalar(kind === 'gull' ? .55 : 1);
+  ANIM.list.push(A); return A;
+}
+function buildWildlife() {
+  const R = mulberry32(3131), S = SWAMP;
+  // 습지: 야생 악어 · 플라밍고 · 백로
+  const spot = (pred) => { for (let t = 0; t < 400; t++) { const x = S.x0 + 25 + R() * (S.x1 - S.x0 - 50), z = S.z0 + 20 + R() * (S.z1 - S.z0 - 30); if (pred(hillH(x, z))) return [x, z]; } return [(S.x0 + S.x1) / 2, (S.z0 + S.z1) / 2]; };
+  const area = { x0: S.x0 + 25, z0: S.z0 + 20, x1: S.x1 - 25, z1: S.z1 - 10 };
+  for (let q = 0; q < 5; q++) { const [x, z] = spot(h => h < WL); addAnimal('gator', x, z, { wild: true, area }); }
+  for (let q = 0; q < 9; q++) { const [x, z] = spot(h => h < WL && h > WL - .35); addAnimal(q < 6 ? 'flamingo' : 'egret', x, z, { area }); }
+  // 힐스: 방울뱀
+  for (let q = 0, t = 0; q < 8 && t < 600; t++) { const x = 250 + R() * 450, z = -150 - R() * 130, h = hillH(x, z); if (h < 4 || h > 70 || waterK(x, z) > .05) continue; addAnimal('snake', x, z, { wild: true, area: { x0: x - 7, z0: z - 7, x1: x + 7, z1: z + 7 }, ground: (x, z) => meshH(x, z) + .02 }); q++; }
+  // 피어 · 해변: 펠리컨 · 갈매기
+  for (const x of [-32, -52, -74]) addAnimal('pelican', x, PIER.z0 + .4, { static: true, ground: () => pierTop(x) });
+  for (let q = 0; q < 6; q++) addAnimal('gull', -14 + R() * 8, 80 + R() * 440, { area: { x0: -20, z0: 60, x1: -6, z1: WORLD - 60 } });
+  // 바다: 돌고래 떼 · 상어
+  for (const [cx, cz] of [[-150, 430], [250, -75], [700, 575], [-140, 130]]) for (let q = 0; q < 3; q++) { const D = mkDolphin(); scene.add(D.g); ANIM.dol.push({ M: D, cx, cz, r: 24 + q * 6, ang: R() * 6.28, sp: .16 + R() * .05, jt: 2 + R() * 6, j: -1, x: cx, z: cz }); }
+  for (const [cx, cz] of [[-200, 250], [-180, 560], [520, -85]]) { const K = mkShark(); scene.add(K.g); ANIM.sharks.push({ M: K, cx, cz, x: cx + 30, z: cz, a: 0, ang: R() * 6.28, st: 'cruise', cd: 0, t: 0 }); }
+  // 물고기 떼 (피어 아래 · 저수지 · 습지)
+  { const fg = mergeGeos([[new THREE.ConeGeometry(.07, .3, 5), M4(0, 0, .03, Math.PI / 2)], [new THREE.ConeGeometry(.06, .1, 3), M4(0, 0, -.16, -Math.PI / 2, 0, 0, 1, 1, .5)]]);
+    const cols = ['#ffd23f', '#3fa9ff', '#ff8a3d', '#c0c8d0', '#5effb0', '#ff6fd0'];
+    ANIM.schools = [[-58, WORLD / 2 + 10, 0], [-80, WORLD / 2 - 12, 1], [LAKE.x, LAKE.z, 2], [-150, -195, 3], [-30, WORLD / 2 - 6, 4]].map(([x, z, s]) => ({ x, z, s }));
+    const n = ANIM.schools.length * 18, I = new THREE.InstancedMesh(fg, new THREE.MeshBasicMaterial({ color: 0xffffff }), n), cc = new THREE.Color(); ANIM.fish = I; ANIM.fishD = [];
+    for (let q = 0; q < n; q++) { const S2 = ANIM.schools[Math.floor(q / 18)]; I.setColorAt(q, cc.set(cols[(q + S2.s) % cols.length])); ANIM.fishD.push({ S: S2, r: 1.5 + R() * 4.5, ang: R() * 6.28, sp: (.5 + R() * .6) * (R() < .5 ? 1 : -1), y: .2 + R() * .45, w: R() * 6 }); }
+    I.frustumCulled = false; scene.add(I);
+  }
+}
+
+// ── 매 프레임 ──
+const _pv = new V3();
+function wander(A, dt) {
+  A.t -= dt;
+  if (A.t <= 0) { if (Math.random() < .35 || !A.area) { A.tx = null; A.t = rand(2, 5); } else { A.tx = rand(A.area.x0, A.area.x1); A.tz = rand(A.area.z0, A.area.z1); A.t = rand(4, 10); } }
+  if (A.tx == null) return 0;
+  const dx = A.tx - A.x, dz = A.tz - A.z, d = Math.hypot(dx, dz); if (d < .3) { A.tx = null; return 0; }
+  const s = Math.min(d, A.sp * dt); A.x += dx / d * s; A.z += dz / d * s; A.a += angDiff(Math.atan2(dx, dz), A.a) * Math.min(1, dt * 3); return 1;
+}
+function animalBite(A, dmg, what) {
+  const P = player; A.cd = what === '상어' ? 2.6 : 1.7; hurt(dmg); P.hurtT = .35; shake = Math.max(shake, .45); sfx.hit();
+  puff(P.x, (P.wy || 0) + .8, P.z, 6, 0xc81e2a, 1.6, .5);
+  const dx = P.x - A.x, dz = P.z - A.z, d = Math.hypot(dx, dz) || 1; P.vx += dx / d * 4; P.vz += dz / d * 4;
+  if (!PLX.warn[what]) { PLX.warn[what] = 1; toast(what + '에게 물렸어요! 멀리 떨어지세요', '#ff7b7b'); }
+}
+function updateAnimal(A, dt, P, near) {
+  const M = A.M, onFoot = !P.car && P.down <= 0 && started, pd = d2(A.x, A.z, P.x, P.z);
+  A.cd -= dt; let mv = 0;
+  if (A.static) { M.head.rotation.y = Math.sin(clock * .7 + A.ph) * .8; }
+  else if (A.wild && A.kind === 'gator' && onFoot && pd < 10 && Math.abs((P.wy || 0) - WL) < 1.5) { // 악어: 가까이 오면 쫓아와 문다
+    const dx = P.x - A.x, dz = P.z - A.z; A.a += angDiff(Math.atan2(dx, dz), A.a) * Math.min(1, dt * 5);
+    if (pd > 1.6) { const s = Math.min(pd - 1.5, 3.4 * dt); A.x += Math.sin(A.a) * s; A.z += Math.cos(A.a) * s; mv = 2; }
+    if (pd < 2.2 && A.cd <= 0) { animalBite(A, 11, '악어'); A.snap = .35; }
+  } else if (A.kind === 'snake' && A.wild && onFoot && pd < 7) { // 방울뱀: 소리로 경고 → 가까이 가면 문다
+    A.a += angDiff(Math.atan2(P.x - A.x, P.z - A.z), A.a) * Math.min(1, dt * 4); A.rt = (A.rt || 0) - dt;
+    if (A.rt <= 0) { A.rt = .45; noise(.3, .035 * (1 - pd / 7) + .01, 6400); if (!PLX.warn.rattle) { PLX.warn.rattle = 1; toast('방울뱀 소리… 가까이 가면 물려요', '#ffcf6b'); } }
+    if (pd < 1.3 && A.cd <= 0) animalBite(A, 9, '방울뱀');
+  } else mv = wander(A, dt);
+  A.ph += dt * (mv ? (mv === 2 ? 9 : 5) : 1);
+  if (!near) return;
+  const gy = A.ground(A.x, A.z);
+  if (A.kind === 'snake') {
+    const n = M.seg.length, fx = Math.sin(A.a), fz = Math.cos(A.a), rx = -fz, rz = fx, w = A.ph * 1.6;
+    for (let i = 0; i < n; i++) { const s = i * .13, lat = Math.sin(w - i * .65) * .12 * Math.min(1, .3 + i / 5), x = A.x - fx * s + rx * lat, z = A.z - fz * s + rz * lat; M.seg[i].position.set(x, (A.zoo ? gy : A.ground(x, z)) + M.seg[i].scale.x, z); }
+    if (A.wild && pd < 7) M.seg[0].position.y += .12 + Math.sin(clock * 30) * .01;
+    return;
+  }
+  M.g.position.set(A.x, gy, A.z); M.g.rotation.y = A.a;
+  const sw = Math.sin(A.ph);
+  if (A.kind === 'gator') {
+    for (let i = 0; i < M.tail.length; i++) M.tail[i].rotation.y = Math.sin(A.ph * .6 - i * .8) * (mv ? .35 : .08);
+    M.legs.forEach((l, i) => l.rotation.x = mv ? Math.sin(A.ph + (i % 3 ? Math.PI : 0)) * .6 : 0);
+    A.snap = Math.max(0, (A.snap || 0) - dt); M.jaw.rotation.x = A.snap > 0 ? Math.sin(A.snap / .35 * Math.PI) * .7 : (Math.sin(clock * .3 + A.ph) > .97 ? .4 : 0);
+  } else if (A.kind === 'flamingo' || A.kind === 'egret') {
+    M.legs[0].rotation.x = mv ? sw * .4 : 0; M.legs[1].rotation.x = mv ? -sw * .4 : (Math.sin(clock * .2 + A.ph) > .6 ? -1.6 : 0);
+    M.neck.rotation.x = !mv && Math.sin(clock * .35 + A.ph * 3) > .3 ? 1.9 : Math.sin(clock + A.ph) * .08;
+  } else if (A.kind === 'pig') {
+    M.legs.forEach((l, i) => l.rotation.x = mv ? Math.sin(A.ph + (i === 0 || i === 3 ? 0 : Math.PI)) * .5 : 0);
+    M.head.rotation.x = !mv && Math.sin(clock * .5 + A.ph) > .4 ? .5 : 0; M.tail.rotation.z = Math.sin(clock * 8) * .4;
+  } else if (A.kind === 'gull') M.g.position.y += mv ? Math.abs(sw) * .03 : 0;
+}
+function updateWildlife(dt) {
+  const P = player, cx = camera.position.x, cz = camera.position.z;
+  for (const A of ANIM.list) { const near = d2(A.x, A.z, cx, cz) < 160; (A.kind === 'snake' ? A.M.g : A.M.g).visible = near; updateAnimal(A, dt, P, near); }
+  // 돌고래: 원을 그리며 헤엄치다 가끔 물 위로 점프
+  for (const D of ANIM.dol) {
+    D.ang += D.sp * dt * (24 / D.r) * 1.6; D.x = D.cx + Math.cos(D.ang) * D.r; D.z = D.cz + Math.sin(D.ang) * D.r; const a = Math.atan2(-Math.sin(D.ang), Math.cos(D.ang));
+    const near = d2(D.x, D.z, cx, cz) < 260; D.M.g.visible = near; if (!near) continue;
+    D.jt -= dt; let y = WL - .55 + Math.sin(clock * 1.3 + D.r) * .1, pitch = 0;
+    if (D.j < 0 && D.jt <= 0) { D.j = 0; if (d2(D.x, D.z, cx, cz) < 120) splashFx(D.x, D.z, .9); }
+    if (D.j >= 0) { D.j += dt / 1.3; y = WL - .5 + Math.sin(D.j * Math.PI) * 2.4; pitch = -Math.cos(D.j * Math.PI) * .9; if (D.j >= 1) { D.j = -1; D.jt = 4 + Math.random() * 7; if (d2(D.x, D.z, cx, cz) < 120) splashFx(D.x, D.z, 1.1); } }
+    D.M.g.position.set(D.x, y, D.z); D.M.g.rotation.set(0, a, 0); D.M.body.rotation.x = pitch;
+  }
+  // 상어: 지느러미만 보이게 돌다가, 헤엄치는 사람을 쫓아 문다
+  for (const K of ANIM.sharks) {
+    K.cd -= dt; K.t -= dt; const pd = d2(K.x, K.z, P.x, P.z), swim = P.swim && !P.car && started;
+    if (K.st === 'cruise') { K.ang += dt * .12; const tx = K.cx + Math.cos(K.ang) * 34, tz = K.cz + Math.sin(K.ang) * 34; K.a += angDiff(Math.atan2(tx - K.x, tz - K.z), K.a) * Math.min(1, dt * 1.5); K.x += Math.sin(K.a) * 3 * dt; K.z += Math.cos(K.a) * 3 * dt; if (swim && pd < 30) { K.st = 'hunt'; if (!PLX.warn.fin) { PLX.warn.fin = 1; toast('상어 지느러미가 다가와요! 물 밖으로!', '#ff7b7b'); } } }
+    else if (K.st === 'hunt') { K.a += angDiff(Math.atan2(P.x - K.x, P.z - K.z), K.a) * Math.min(1, dt * 3); const s = Math.min(5.4 * dt, Math.max(0, pd - 1.2)); K.x += Math.sin(K.a) * s; K.z += Math.cos(K.a) * s; if (pd < 1.9 && K.cd <= 0) { animalBite(K, 18, '상어'); K.st = 'flee'; K.t = 5; splashFx(P.x, P.z, 1.4); } if (!swim || d2(K.x, K.z, K.cx, K.cz) > 90) K.st = 'cruise'; }
+    else { K.x += Math.sin(K.a) * 4 * dt; K.z += Math.cos(K.a) * 4 * dt; if (K.t <= 0) K.st = 'cruise'; }
+    if (seaDepth(K.x, K.z) < 1.6) { K.a += Math.PI * dt; K.st = 'cruise'; }
+    const near = d2(K.x, K.z, cx, cz) < 260; K.M.g.visible = near; if (!near) continue;
+    K.M.g.position.set(K.x, WL - .58 + Math.sin(clock * 1.7) * .05, K.z); K.M.g.rotation.y = K.a; K.M.tail.rotation.y = Math.sin(clock * (K.st === 'hunt' ? 9 : 4)) * .4;
+  }
+  // 물고기
+  if (ANIM.fish) {
+    const I = ANIM.fish, dm = _bd; let vis = false;
+    ANIM.fishD.forEach((F, q) => {
+      const S = F.S; if (d2(S.x, S.z, cx, cz) > 110) { dm.position.set(0, -50, 0); dm.updateMatrix(); I.setMatrixAt(q, dm.matrix); return; } vis = true;
+      F.ang += F.sp * dt / F.r * 1.4; const x = S.x + Math.cos(F.ang) * F.r, z = S.z + Math.sin(F.ang) * F.r * .7;
+      dm.position.set(x, WL - F.y + Math.sin(clock * 2 + F.w) * .05, z); dm.rotation.set(0, Math.atan2(-Math.sin(F.ang) * F.sp, Math.cos(F.ang) * .7 * F.sp) + Math.sin(clock * 9 + F.w) * .15, 0); dm.scale.setScalar(1); dm.updateMatrix(); I.setMatrixAt(q, dm.matrix);
+    });
+    I.instanceMatrix.needsUpdate = true; I.visible = vis;
+    PLX.fishT -= dt; if (vis && PLX.fishT <= 0) { PLX.fishT = 2 + Math.random() * 4; const F = pick(ANIM.fishD); if (d2(F.S.x, F.S.z, cx, cz) < 60) splashFx(F.S.x + Math.cos(F.ang) * F.r, F.S.z + Math.sin(F.ang) * F.r * .7, .35); }
+  }
+}
+// 동물 도감: 가까이에서 보면 기록
+const DEX = [['gator', '악어', '말리부 습지 · 동물원'], ['dog', '개', '개 산책하는 사람'], ['pig', '돼지', '동물원'], ['flamingo', '플라밍고', '동물원 · 습지'], ['dolphin', '돌고래', '먼 바다'], ['shark', '상어', '깊은 바다 (조심!)'], ['snake', '뱀', '할리우드 힐스 · 동물원'], ['fish', '물고기', '피어 아래 · 저수지'], ['bird', '야생 조류', '습지 · 피어 · 해변']];
+function seeAnimal(k) {
+  const P = player; P.seen = P.seen || {}; if (P.seen[k]) return; P.seen[k] = 1;
+  const n = DEX.filter(d => P.seen[d[0]]).length, nm = DEX.find(d => d[0] === k)[1];
+  toast(`새 동물 발견: ${nm} (${n}/${DEX.length}) · 동물원에서 도감 확인`, '#c8ff9a'); sfx.coin();
+  if (n === DEX.length && !P.seen.done) { P.seen.done = 1; P.money += 2000; bigMsg('동물 도감 완성!', '모든 동물을 만났어요 · 보상 +$2,000', '#c8ff9a'); sfx.win(); }
+  saveGame();
+}
+function checkSeen() {
+  const P = player, S = P.seen || {};
+  for (const A of ANIM.list) if (!S[A.sk] && d2(A.x, A.z, P.x, P.z) < 15) seeAnimal(A.sk);
+  if (!S.dolphin) for (const D of ANIM.dol) if (d2(D.x, D.z, P.x, P.z) < 45) { seeAnimal('dolphin'); break; }
+  if (!S.shark) for (const K of ANIM.sharks) if (d2(K.x, K.z, P.x, P.z) < 40) { seeAnimal('shark'); break; }
+  if (!S.fish) for (const F of ANIM.schools) if (d2(F.x, F.z, P.x, P.z) < 14) { seeAnimal('fish'); break; }
+  if (!S.dog) for (const p of peds) if (p.dog && d2(p.dog.x, p.dog.z, P.x, P.z) < 9) { seeAnimal('dog'); break; }
+}
+function updatePlaces(dt) {
+  const P = player, E = ENV, cp = camera.position;
+  for (const G of PLX.groups) G.g.visible = d2(G.x, G.z, cp.x, cp.z) < G.far + cp.y * 1.5;
+  // 실내: 들어가면 지붕을 숨기고 실내를 밝게
+  let inR = null; if (!P.car) for (const R of ROOMS) if (P.x > R.x0 + .3 && P.x < R.x1 - .3 && P.z > R.z0 + .3 && P.z < R.z1 - .3) inR = R;
+  for (const R of ROOMS) { if (!R.roof) continue; R.roof.visible = R !== inR; for (const m of R.inM) m.emissiveIntensity = (R === inR ? .28 : 0) + E.night * .22; }
+  PLX.inRoom = inR;
+  // 사람들 몸짓
+  for (const N of PLX.npcs) {
+    if (!N.par.visible || d2(N.x, N.z, cp.x, cp.z) > 75) { N.h.root.visible = N.par.visible && d2(N.x, N.z, cp.x, cp.z) < 130; continue; }
+    N.h.root.visible = true; N.ph += dt * (N.mode === 'walk' ? 6 : N.mode === 'lift' ? 1.4 : 2);
+    if (N.mode === 'dance') pose(N.h, 'dance', clock * 6.5 + N.off, 1, N.off); else if (N.mode === 'lift') { pose(N.h, 'lift', N.ph); if (N.bar) { const k = .5 - .5 * Math.cos(N.ph); N.bar.position.set(N.x, 1.5 + k * .62, N.z + .06); } } else pose(N.h, N.mode, N.ph);
+  }
+  const ms = PLC.mall; if (ms && ms.walk && ms.g.visible) { const b = ms.b, X = b.x0, Z = b.z0, pts = [[X + 15, Z + 19], [X + 31, Z + 19], [X + 31, Z + 36], [X + 15, Z + 36]];
+    for (const W of ms.walk) { W.u = (W.u + dt * .012) % 1; const f = W.u * 4, i = Math.floor(f), t = f - i, A = pts[i], B = pts[(i + 1) % 4], x = lerp(A[0], B[0], t), z = lerp(A[1], B[1], t); W.N.h.root.position.set(x, 0, z); W.N.h.root.rotation.y = Math.atan2(B[0] - A[0], B[1] - A[1]); W.N.x = x; W.N.z = z; }
+    ms.wat.scale.y = 1 + Math.sin(clock * 3) * .2; }
+  const fd = PLC.food; if (fd && fd.server && fd.g.visible) { const b = fd.b, t = clock * .25, x = b.x0 + 23 + Math.sin(t) * 9, z = b.z0 + 21; fd.server.h.root.position.set(x, 0, z); fd.server.h.root.rotation.y = Math.cos(t) > 0 ? Math.PI / 2 : -Math.PI / 2; fd.server.x = x; fd.server.z = z;
+    if (d2(x, z, cp.x, cp.z) < 45 && Math.random() < dt * 3) { const [gx, gz] = pick(fd.grills); puff(gx, 1.0, gz, 1, 0xcfcfcf, .5, 1.4); } }
+  // 클럽: 조명 · 음악 (박자에 맞춰)
+  const cl = PLC.club; if (cl && cl.tiles) { const cx = cl.b.x0 + 23, cz = cl.b.z0 + 20, d = d2(cx, cz, P.x, P.z), beat = clock * 124 / 60, bi = Math.floor(beat);
+    if (cl.g.visible) { const cc = new THREE.Color(); for (let q = 0; q < 42; q++) { const hh = ((q % 7) * .09 + Math.floor(q / 7) * .13 + bi * .17) % 1, on = (q + bi) % 3 === 0; cl.tiles.setColorAt(q, cc.setHSL(hh, 1, on ? .55 : .18)); } cl.tiles.instanceColor.needsUpdate = true;
+      cl.ball.rotation.y += dt * .8; cl.lasers.forEach((L, q) => { L.rotation.set(1.05 + Math.sin(clock * 1.3 + q) * .35, Math.sin(clock * .9 + q * 1.1) * 1.2, 0); L.visible = Math.floor(beat / 4) % 2 === 0 || q % 2 === 0; }); }
+    if (bi !== PLX.beat) { PLX.beat = bi; if (d < 55 && AC && !muted) { const inside = PLX.inRoom && PLX.inRoom.kind === 'club', v = inside ? .2 : .09 * (1 - d / 55); amTone(62, 38, .2, v, 'sine', 0, 0, inside ? 0 : 180); if (inside) { if (bi % 2) noise(.05, .035, 7000); if (bi % 4 === 2) amTone(220, 110, .12, .05, 'square', 0, 0, 900); } } }
+  }
+  // 경기장: 밤 조명 · 관중 함성
+  const st = PLC.stadium; if (st && st.lamps) { const on = E.night > .3; for (const L of st.lamps) L.material.color.set(on ? '#fffbe0' : '#666');
+    const [sx, sz] = st.c, d = d2(sx, sz, P.x, P.z), hr = E.tod * 24, game = hr > 13 && hr < 23;
+    PLX.crowdT -= dt; if (game && d < 110 && PLX.crowdT <= 0 && AC && !muted) { PLX.crowdT = .55; const v = .045 * (1 - d / 110); noise(.7, v, 900); if (Math.random() < .08) { noise(1.6, v * 3, 1500); st.away += Math.random() < .4 ? 1 : 0; st.home += Math.random() < .5 ? 1 : 0; if (st.home + st.away > 14) st.home = st.away = 0; scoreboard(); } } }
+  if (PLC.salon && PLC.salon.pole) PLC.salon.pole.material.map.offset.y = (clock * .4) % 1;
+  if (PLC.police && PLC.police.flag) PLC.police.flag.rotation.y = Math.sin(clock * 1.3) * .25;
+  // 비행기: 활주로 끝에서 대기 → 서쪽으로 이륙
+  if (PLX.plane) { const Q = PLX.plane, g = Q.g; Q.t = (Q.t + dt) % 80; const rc = (AIR.rz0 + AIR.rz1) / 2;
+    if (Q.t < 25) { g.visible = true; g.position.set(560, 0, rc); g.rotation.set(0, -Math.PI / 2, 0); }
+    else if (Q.t < 56) { const s = Q.t - 25, x = 560 - 1.1 * s * s, y = s > 17 ? (s - 17) * (s - 17) * 1.2 : 0; g.visible = true; g.position.set(x, y, rc); g.rotation.set(s > 17 ? -.16 : 0, -Math.PI / 2, 0, 'YXZ');
+      const d = Math.hypot(x - P.x, y - (P.wy || 0), rc - P.z); PLX.jetT = (PLX.jetT || 0) - dt; if (d < 420 && PLX.jetT <= 0 && AC && !muted) { PLX.jetT = .3; noise(.5, .07 * (1 - d / 420), 500 + s * 10); } }
+    else g.visible = false; }
+  if (P.drunk > 0) P.drunk = Math.max(0, P.drunk - dt);
+  if (PLX.pbar) { const on = !!(P.act && P.act.kind === 'lift' && !P.car); PLX.pbar.visible = on; if (on) { const k = .5 - .5 * Math.cos(P.ph); PLX.pbar.position.set(0, 1.5 + k * .62, .06); } }
+  PLX.seenT -= dt; if (PLX.seenT <= 0 && started) { PLX.seenT = .5; checkSeen(); }
+  updateWildlife(dt);
+}
+function gymDone() { const P = player; P.str = Math.min(10, (P.str || 0) + 1); saveGame(); sfx.win(); toast(`운동 끝! 근력 Lv.${P.str} · 달리기 속도 +${Math.round((runMul() - 1) * 100)}%`, '#ff9a8a'); }
+
+// ── 장소 메뉴 ──
+const MALLFOOD = { burger: ['버거 세트', 18, 45, '#ff5a36', '버'], pho: ['쌀국수', 22, 60, '#2fa37c', '쌀'], smoothie: ['스무디', 9, 20, '#ff7ab8', '스'] };
+const BBQ = { pork: ['삼겹살 세트', 35, 85, '#ff5a36', '삼'], bulgogi: ['불고기', 28, 60, '#c2410c', '불'], noodle: ['물냉면', 15, 30, '#3fa9ff', '냉'] };
+const PAINTS = ['#ff2f8f', '#c0392b', '#2e86de', '#10ac84', '#f5f6fa', '#222f3e', '#f6c21c', '#8e44ad', '#e67e22'];
+function repairCost(c) { return c ? Math.max(30, Math.round((1 - c.hp / c.T.hp) * 450 / 10) * 10) : 0; }
+const PLACEUI = {
+  hotel: { title: '퍼시픽 크레스트 호텔', html: P => '<div class="note">바다가 보이는 호텔 · 쉬면 다음 날 아침이 되고 게임이 저장돼요</div>'
+    + shopRow('pl:sleep', '침대', '스탠다드 룸 1박', '체력을 가득 채우고 아침 8시까지 푹 자요', '$120', '', '체크인', P.money >= 120 && P.stars === 0, '#c9a86a')
+    + shopRow('pl:suite', '★', '오션뷰 스위트', '체력 + 방탄 가득 · 아침 8시까지', '$450', '', '체크인', P.money >= 450 && P.stars === 0, '#e0a84f')
+    + shopRow('pl:room', '룸', '룸서비스', '스테이크 · 체력 +45', '$35', '', '주문', P.money >= 35 && P.hp < 100, '#b8324a') + (P.stars ? '<div class="note">수배 중에는 체크인할 수 없어요</div>' : '') },
+  apt: { title: '윌셔 타워 레지던스', html: P => P.apt
+    ? '<div class="note">내 집 · 공짜로 쉬고 원하는 시간으로 넘길 수 있어요</div>' + shopRow('pl:sleep0', '침대', '내 침대에서 자기', '체력 가득 · 아침 8시', '무료', '', '자기', P.stars === 0, '#4fb3ff')
+      + [[13, '오후 1시'], [19, '저녁 7시 (노을)'], [23, '밤 11시']].map(([h, t]) => shopRow('pl:time:' + h, '시', t + '까지 쉬기', '창밖을 보며 시간을 보내요', '무료', '', '쉬기', P.stars === 0, '#2b5fa8')).join('')
+    : '<div class="note">코리아타운 고층 아파트 · 사면 무료로 쉬고 시간을 바꿀 수 있어요</div>' + shopRow('pl:buyapt', '집', '펜트하우스 구매', '한 번 사면 영원히 내 집', '$15,000', '', '구매', P.money >= 15000, '#4fb3ff') },
+  mall: { title: '팔메라 몰', html: P => '<div class="sect">푸드코트</div>' + Object.entries(MALLFOOD).map(([k, [n, p, h, c, i]]) => shopRow('pl:mf:' + k, i, n, `체력 +${h} · 현재 ${Math.round(P.hp)}`, '$' + p, '', '구매', P.money >= p && P.hp < 100, c)).join('')
+    + '<div class="sect">SOLE RUNNER 운동화</div>' + shopRow('pl:shoes', '신', '프로 러닝화', '달리기 속도 +8% (영구)', '$1,200', '', P.shoes ? '보유 중' : '구매', !P.shoes && P.money >= 1200, '#ff6a3d')
+    + '<div class="sect">LUXE 주얼리</div>' + shopRow('pl:ring', '◆', '다이아 반지', '그냥 사치품이에요 · 보유 ' + (P.rings || 0) + '개', '$5,000', '', '구매', P.money >= 5000, '#d4af37') },
+  food: { title: '불판집 코리안 BBQ', html: P => '<div class="note">자리에 앉아 직접 구워 먹는 고깃집</div>' + Object.entries(BBQ).map(([k, [n, p, h, c, i]]) => shopRow('pl:bbq:' + k, i, n, `체력 +${h} · 현재 ${Math.round(P.hp)}`, '$' + p, '', '주문', P.money >= p && P.hp < 100, c)).join('')
+    + shopRow('pl:soju', '소', '소주 한 병', '체력 +5 · 잠깐 취해서 화면이 흔들려요', '$8', '', '주문', P.money >= 8, '#2fa37c') },
+  club: { title: '네온 펄스 클럽', html: P => '<div class="note">DJ가 124BPM으로 틀고 있어요</div>' + shopRow('pl:dance', '춤', '플로어에서 춤추기', '움직이면 멈춰요', '무료', '', '춤추기', true, '#c04dff')
+    + shopRow('pl:cocktail', '칵', '네온 칵테일', '체력 +10 · 취해요', '$15', '', '주문', P.money >= 15, '#ff6bf0') + shopRow('pl:mock', '목', '무알콜 칵테일', '체력 +15', '$9', '', '주문', P.money >= 9 && P.hp < 100, '#3bd4ff') },
+  gas: { title: '퀵스톱 정비소', html: P => { const c = P.car; if (!c) return '<div class="note">차를 타고 들어오세요</div>'; const dmg = c.hp < c.T.hp - .5, cost = repairCost(c);
+    return `<div class="note">${c.T.name} · 내구 ${Math.round(c.hp)}/${c.T.hp}</div>` + shopRow('pl:fix', '수', '수리 · 판금', dmg ? '찌그러진 곳까지 새것처럼' : '고칠 곳이 없어요', '$' + (dmg ? cost : 0), '', '수리', dmg && P.money >= cost, '#ffb020')
+      + '<div class="sect">도색 · $150</div><div class="sws" style="padding:0 10px 8px">' + PAINTS.map(col => `<button type="button" class="sw${col === c.color ? ' on' : ''}" data-id="pl:paint:${col}" style="background:${col}" aria-label="도색 ${col}"${P.money < 150 || col === c.color ? ' disabled' : ''}></button>`).join('') + '</div>'; } },
+  salon: { title: '글로우 헤어살롱', html: P => { let h = '<div class="note">스타일을 누르면 바로 잘라 줘요</div>'; for (const part of ['hairStyle', 'hair']) { const C = CLOTH[part]; h += `<div class="sect">${C.name} · $${C.price}</div><div class="sws" style="padding:0 10px 8px">`;
+    C.opts.forEach((o, i) => { const on = P.outfit[part] === o, dis = !on && P.money < C.price ? ' disabled' : ''; h += C.labels ? `<button type="button" class="pill${on ? ' on' : ''}" data-cl="${part}:${o}"${dis}>${C.labels[i]}</button>` : `<button type="button" class="sw${on ? ' on' : ''}" data-cl="${part}:${o}" style="background:${o}" aria-label="${C.name} ${o}"${dis}></button>`; }); h += '</div>'; } return h; } },
+  pharm: { title: '선셋 약국', html: P => shopRow('pl:pill', '약', '진통제', '체력 +40', '$35', '', '구매', P.money >= 35 && P.hp < 100, '#2fae6f') + shopRow('pl:kit', '+', '구급상자', '체력 가득', '$90', '', '구매', P.money >= 90 && P.hp < 100, '#b8324a') + shopRow('pl:hang', '숙', '숙취해소제', '술기운을 바로 없애요', '$10', '', '구매', P.money >= 10 && P.drunk > 0, '#c08a1e') },
+  gym: { title: '아이언 비치 짐', html: P => `<div class="note">근력 Lv.${P.str || 0}/10 · 레벨마다 달리기 속도 +2.5%</div>` + shopRow('pl:lift', '근', '역기 들기 (4초)', (P.str || 0) >= 10 ? '이미 최고 근력이에요 (운동은 할 수 있어요)' : '근력 +1', '$20', '', '운동', P.money >= 20, '#ff4f4f') + shopRow('pl:shake', '단', '단백질 쉐이크', '체력 +25', '$12', '', '구매', P.money >= 12 && P.hp < 100, '#c2410c') },
+  police: { title: '센트럴 경찰서', html: P => P.stars ? `<div class="note">현재 수배 ★${P.stars}</div>` + shopRow('pl:surrender', '★', '자수하기', '벌금을 내고 수배를 풀어요', '$' + (P.stars * 400).toLocaleString(), '', '자수', P.money >= P.stars * 400, '#2a6bff') : '<div class="note">수배 중이 아니에요. 경찰서는 언제나 열려 있어요.<br>수배가 붙으면 여기서 벌금을 내고 자수할 수 있어요.</div>' },
+  stadium: { title: '엘리시안 볼파크', html: P => (PLX.game ? `<div class="note">${PLX.game}</div>` : '<div class="note">오늘의 경기: 홈팀 vs 원정팀 · 오후 1시~밤 11시에 관중 함성이 들려요</div>')
+    + shopRow('pl:watch', '관', '경기 관람', '3시간이 흘러요', '$40', '', '입장', P.money >= 40, '#3fa9ff') + shopRow('pl:bet:100', '$', '홈팀 승리에 $100 걸기', '이기면 두 배', '$100', '', '걸기', P.money >= 100, '#c08a1e') + shopRow('pl:bet:1000', '$', '홈팀 승리에 $1,000 걸기', '이기면 두 배', '$1,000', '', '걸기', P.money >= 1000, '#c08a1e') },
+  zoo: { title: '선셋 동물원 · 동물 도감', html: P => { const S = P.seen || {}, n = DEX.filter(d => S[d[0]]).length; return `<div class="note">가까이에서 본 동물이 기록돼요 · ${n}/${DEX.length}${S.done ? ' · 완성!' : ' · 다 모으면 $2,000'}</div>` + DEX.map(([k, nm, where]) => shopRow('dex:' + k, S[k] ? '✓' : '?', S[k] ? nm : '???', '사는 곳: ' + where, '', '', S[k] ? '발견' : '미발견', false, S[k] ? '#5fbf3f' : '#555')).join(''); } },
+  air: { title: 'LA 국제공항', html: P => '<div class="note">활주로에서는 비행기가 이착륙해요</div>' + shopRow('pl:sky', '낙', '스카이다이빙 투어', '경비행기를 타고 도시 상공 400m에서 뛰어내려요', '$250', '', '출발', P.money >= 250 && P.stars === 0, '#7fd0ff') + (P.stars ? '<div class="note">수배 중에는 비행기를 탈 수 없어요</div>' : '') },
+};
+function morning(armor) { const P = player; P.hp = 100; if (armor) P.armor = 100; ENV.tod = 8 / 24; saveGame(); closeShop(); bigMsg('푹 잤어요', '아침 8시 · 체력 회복' + (armor ? ' · 방탄 가득' : '') + ' · 저장됨', '#ffd78a'); sfx.win(); return 'closed'; }
+function placeAct(a, arg) {
+  const P = player, pay = n => { if (P.money < n) return false; P.money -= n; return true; }, heal = (n, p) => { if (P.hp >= 100 || !pay(p)) return false; P.hp = Math.min(100, P.hp + n); return true; };
+  if (a === 'sleep') { if (P.stars || !pay(120)) return false; return morning(false); }
+  if (a === 'suite') { if (P.stars || !pay(450)) return false; return morning(true); }
+  if (a === 'sleep0') { if (!P.apt || P.stars) return false; return morning(false); }
+  if (a === 'time') { if (!P.apt || P.stars) return false; ENV.tod = (+arg) / 24; saveGame(); closeShop(); toast('시간이 흘렀어요', '#9fd8ff'); return 'closed'; }
+  if (a === 'room') return heal(45, 35) && '룸서비스 · 체력 +45';
+  if (a === 'buyapt') { if (P.apt || !pay(15000)) return false; P.apt = 1; saveGame(); bigMsg('내 집 마련!', '윌셔 타워 펜트하우스 · 언제든 무료로 쉴 수 있어요', '#9fd8ff'); return true; }
+  if (a === 'mf') { const F = MALLFOOD[arg]; return F && heal(F[2], F[1]) && F[0] + ' · 체력 +' + F[2]; }
+  if (a === 'bbq') { const F = BBQ[arg]; return F && heal(F[2], F[1]) && F[0] + ' · 체력 +' + F[2]; }
+  if (a === 'shoes') { if (P.shoes || !pay(1200)) return false; P.shoes = 1; saveGame(); return '프로 러닝화 착용 · 달리기 +8%'; }
+  if (a === 'ring') { if (!pay(5000)) return false; P.rings = (P.rings || 0) + 1; saveGame(); return '다이아 반지 구매 (' + P.rings + '개)'; }
+  if (a === 'soju' || a === 'cocktail') { if (!pay(a === 'soju' ? 8 : 15)) return false; P.hp = Math.min(100, P.hp + (a === 'soju' ? 5 : 10)); P.drunk = Math.min(90, (P.drunk || 0) + 30); return '취기가 올라와요…'; }
+  if (a === 'mock') return heal(15, 9) && '무알콜 칵테일 · 체력 +15';
+  if (a === 'dance') { closeShop(); P.act = { kind: 'dance', t: 0 }; toast('춤추는 중! 움직이면 멈춰요', '#ff6bf0'); return 'closed'; }
+  if (a === 'lift') { if (!pay(20)) return false; closeShop(); P.act = { kind: 'lift', t: 0, dur: 4, face: 0 }; return 'closed'; }
+  if (a === 'shake') return heal(25, 12) && '단백질 쉐이크 · 체력 +25';
+  if (a === 'pill') return heal(40, 35) && '진통제 · 체력 +40';
+  if (a === 'kit') return heal(100, 90) && '구급상자 · 체력 가득';
+  if (a === 'hang') { if (!(P.drunk > 0) || !pay(10)) return false; P.drunk = 0; return '정신이 맑아졌어요'; }
+  if (a === 'fix') { const c = P.car, cost = repairCost(c); if (!c || c.hp >= c.T.hp - .5 || !pay(cost)) return false; c.hp = c.T.hp; c.burn = 0;
+    c.m.body && c.m.body.traverse(o => { if (o.isMesh && o.userData.own && o.userData.orig) { o.geometry.attributes.position.array.set(o.userData.orig); o.geometry.attributes.position.needsUpdate = true; o.geometry.computeVertexNormals(); } }); return '수리 완료! 새 차 같아요'; }
+  if (a === 'paint') { const c = P.car, col = arg; if (!c || !/^#[0-9a-f]{6}$/i.test(col) || col === c.color || !pay(150)) return false;
+    const n = makeCar(c.type, c.x, c.z, c.a, col); for (const k of ['hp', 'owned', 'gid']) n[k] = c[k]; if (c.gid != null && P.garage[c.gid]) { P.garage[c.gid].col = col; }
+    removeCar(c); n.driver = 'player'; P.car = n; if (!n.T.bike) pModel.root.visible = false; saveGame(); return '도색 완료!'; }
+  if (a === 'surrender') { const cost = P.stars * 400; if (!P.stars || !pay(cost)) return false; clearWanted(); closeShop(); bigMsg('자수했어요', '벌금 -$' + cost.toLocaleString() + ' · 수배 해제', '#9fc4ff'); sfx.buy(); return 'closed'; }
+  if (a === 'watch' || a === 'bet') {
+    const bet = a === 'bet' ? +arg : 0; if (bet !== 100 && bet !== 1000 && a === 'bet') return false; if (!pay(a === 'watch' ? 40 : bet)) return false;
+    const h = irand(0, 9), w = irand(0, 9), hm = h === w ? h + 1 : h, win = hm > w; PLC.stadium.home = hm; PLC.stadium.away = w; scoreboard();
+    if (a === 'watch') ENV.tod = (ENV.tod + 3 / 24) % 1;
+    PLX.game = `최근 경기: 홈 ${hm} : ${w} 원정 · ${win ? '홈팀 승리!' : '원정팀 승리'}` + (bet ? (win ? ` · 베팅 성공 +$${bet * 2}` : ' · 베팅 실패') : '');
+    if (bet && win) { P.money += bet * 2; sfx.win(); } return win ? '홈팀이 이겼어요!' : '홈팀이 졌어요…';
+  }
+  if (a === 'sky') { if (P.stars || P.car || !pay(250)) return false; closeShop();
+    P.x = 180 + Math.random() * 260; P.z = 180 + Math.random() * 260; P.y = 400; P.vy = 0; P.vx = P.vz = 0; P.down = 0; P.a = 0; P.chute = { open: false, t: 0 }; P.wy = 0; P.fallV = 0; P.act = null;
+    cam.pitch = .55; bigMsg('스카이다이빙!', (IS_TOUCH ? '점프 버튼' : 'Space') + '으로 낙하산을 펴세요', '#7fd0ff'); return 'closed'; }
+  return false;
 }
 
 // ================= 현실감: 환경음 · 화면 효과 · 새 떼 · 배기가스 =================
@@ -5654,9 +6386,12 @@ function update(dt) {
   updateMission(dt);
   // 상점 입구
   for (const S of SHOPS) {
-    const d = d2(S.x, S.z, P.x, P.z); S.icon.position.y = 1.6 + Math.sin(clock * 2.4) * .12;
-    if (d > 2.6) shopArmed[S.kind] = true;
-    else if (d < 1.5 && !P.car && P.down <= 0 && shopArmed[S.kind] && started && !shopOpen) openShop(S.kind);
+    const d = d2(S.x, S.z, P.x, P.z), rr = S.r || 1.5; S.icon.position.y = 1.6 + Math.sin(clock * 2.4) * .12;
+    if (d > rr + 1.1) shopArmed[S.kind] = true;
+    else if (d < rr && shopArmed[S.kind] && started && !shopOpen) {
+      if (S.drive) { const c = P.car; if (c && !c.dead && !c.T.air && !c.T.heli && !c.T.boat && Math.abs(c.speed) < 4) openShop(S.kind); else if (!c && P.down <= 0 && d < 1.5) { shopArmed[S.kind] = false; toast('차를 타고 들어오면 수리 · 도색을 할 수 있어요', '#ffd27a'); } }
+      else if (!P.car && P.down <= 0 && d < 1.5) openShop(S.kind);
+    }
   }
   for (const D of DISPLAY) if (D.spin) D.m.g.rotation.y += dt * .35;
   for (const q of [...fx]) { q.life -= dt; if (q.life <= 0) { scene.remove(q.o); if (q.geo) q.geo.dispose(); fx.splice(fx.indexOf(q), 1); } }
@@ -5674,13 +6409,13 @@ function update(dt) {
     pModel.root.position.set(P.x, P.down > 0 ? .16 : P.y, P.z); pModel.root.rotation.y = P.a; pModel.root.rotation.x = P.down > 0 ? -Math.PI / 2 : P.chute && !P.chute.open ? 1.25 : 0; pModel.root.rotation.z = 0;
     if (!P.chute) seaPose(P);
     pose(pModel, P.mode, P.ph, P.swim ? P.swimMove : 1, 1 - P.punchT / .42);
-    if (P.cur !== 'fist' && P.down <= 0 && !P.swim) { // 조준 자세
+    if (P.cur !== 'fist' && P.down <= 0 && !P.swim && !P.act) { // 조준 자세
       const pr = clamp(cam.pitch - .12, -.6, 1.0) - P.recoil, R = pModel.R, L = pModel.L;
       R.sh.rotation.set(-1.52 + pr, 0, -.05); R.el.rotation.x = -.04; L.sh.rotation.set(-1.32 + pr, 0, -.62); L.el.rotation.x = -.55;
       pModel.torso.rotation.x = .04; pModel.torso.rotation.y = .12; pModel.head.rotation.y = -.1;
     }
   }
-  for (const k in GUNS) GUNS[k].visible = !P.car && P.cur === k && !P.swim;
+  for (const k in GUNS) GUNS[k].visible = !P.car && P.cur === k && !P.swim && !P.act;
   // 사운드
   if (AC) { const t = AC.currentTime; engG.gain.setTargetAtTime(P.car && !muted ? .045 : 0, t, .1); if (P.car) { const r = engRpm(P.car), on = (P.car.thrIn || 0) > 0; eng.frequency.setTargetAtTime(32 + r * 120, t, .05); engF.frequency.setTargetAtTime(220 + r * 1300 + (on ? 500 : 0), t, .08); engG.gain.setTargetAtTime(muted ? 0 : .032 + (on ? .022 : 0) + r * .012, t, .1); } }
   if (bigT > 0) { bigT -= dt; if (bigT <= 0) $('big').style.display = 'none'; }
@@ -5691,7 +6426,7 @@ function updateCamera(dt) {
   const P = player, inCar = !!P.car;
   const portrait = camera.aspect < 1 ? 1.4 : 1;
   const aiming = !inCar && P.cur !== 'fist' && P.down <= 0 && !P.chute && !P.swim;
-  const dress = !inCar && shopOpen === 'cloth';
+  const dress = !inCar && !!DRESS[shopOpen];
   const VT = inCar ? P.car.T : null;
   const wantDist = dress ? 3.6 : (inCar ? (VT.heli ? (cam.far ? 24 : 15) : VT.air ? (cam.far ? 32 : 19) : VT.tank ? (cam.far ? 16 : 11) : VT.yacht ? (cam.far ? 28 : 19) : VT.bike ? (cam.far ? 9 : 5.5) : (cam.far ? 12 : 8)) : P.chute ? (cam.far ? 12 : 8) : (cam.far ? 7 : aiming ? 3.4 : 4.3)) * portrait;
   cam.dist = lerp(cam.dist, wantDist, dt * 3);
@@ -5708,6 +6443,7 @@ function updateCamera(dt) {
   // 벽 충돌 시 카메라 당기기
   let dist = cam.dist;
   for (let s = .15; s <= cam.dist + .3; s += .15) { const x = tgtV.x - fx * s + rx * sh, y = tgtV.y - fy * s, z = tgtV.z - fz * s + rz * sh; if (solidAt(x, y, z, .3)) { dist = Math.max(.15, s - .3); break; } }
+  { const IR = !inCar && PLX.inRoom; if (IR) for (let s = .15; s <= dist; s += .15) { const x = tgtV.x - fx * s + rx * sh, z = tgtV.z - fz * s + rz * sh; if (x < IR.x0 + .6 || x > IR.x1 - .6 || z < IR.z0 + .6 || z > IR.z1 - .6) { dist = Math.max(.15, s - .15); break; } } } // 실내: 카메라가 벽 밖으로 못 나감
   cam.cur = dist = Math.min(dist, (cam.cur || dist) + dt * 6); // 벽에서 벗어날 때 부드럽게
   tmpV.set(tgtV.x - fx * dist + rx * sh, Math.max(.35, tgtV.y - fy * dist), tgtV.z - fz * dist + rz * sh);
   if (!inCar && !P.swim && !P.chute && !(P.y > .05) && !dress && !scoped) { const hsp = Math.hypot(P.vx, P.vz); if (hsp > .4) { const k = Math.min(1, hsp / 6); tmpV.y += (Math.abs(Math.sin(P.ph)) - .5) * .07 * k; tmpV.x += Math.sin(P.ph) * rx * .035 * k; tmpV.z += Math.sin(P.ph) * rz * .035 * k; } } // 걸음에 따라 시점이 살짝 흔들림
@@ -5715,6 +6451,7 @@ function updateCamera(dt) {
   if (shake > 0) { tmpV.x += (Math.random() - .5) * shake * .4; tmpV.y += (Math.random() - .5) * shake * .4; shake = Math.max(0, shake - dt * 3); }
   camera.position.copy(tmpV);
   camera.lookAt(tgtV.x + rx * sh + fx * 2, tgtV.y + fy * 2 + .1, tgtV.z + rz * sh + fz * 2);
+  if (P.drunk > 0) camera.rotateZ(Math.sin(clock * .8) * .07 * Math.min(1, P.drunk / 15));
   const scopeOn = scoped && aiming && P.cur === 'sniper' && !dress;
   const fov = scopeOn ? 15 : (camera.aspect < 1 ? 74 : 62) + (inCar ? Math.min(16, P.car.speed * .35) : 0);
   if (Math.abs(camera.fov - fov) > .05) { camera.fov = lerp(camera.fov, fov, Math.min(1, dt * (scopeOn || camera.fov < 45 ? 14 : 3))); camera.updateProjectionMatrix(); }
@@ -5796,6 +6533,7 @@ function init() {
   for (let k = 0; k < 18; k++) spawnPed(8, 80);
   { const q = peds.filter(q => q.b && !q.keep && !q.favor && q.state === 'walk' && q.kind !== 'tough' && q.kind !== 'jogger').sort((a, b) => d2(a.x, a.z, player.x, player.z) - d2(b.x, b.z, player.x, player.z))[0]; if (q) { q.favor = true; setMark(q, 'ask'); } }
   for (let k = 0; k < 6; k++) { const p = randomRoadNear(player.x, player.z, 15, 200); dropCash(p.x, p.z, irand(1, 6) * 10); }
+  buildPlaces();
   buildShops();
   buildBase();
   buildSams();
@@ -5808,7 +6546,7 @@ let last = performance.now();
 function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (started && !shopOpen && !mapOpen) update(dt);
-  else if (!mapOpen) { if (shopOpen === 'cloth') dressTick(now / 1000); else cam.yaw += dt * .08; }
+  else if (!mapOpen) { if (DRESS[shopOpen]) dressTick(now / 1000); else cam.yaw += dt * .08; }
   updateEnv(dt);
   updateCamera(dt);
   updateRain(dt);
@@ -5823,7 +6561,7 @@ const SAVED = readSave();
 if (SAVED) { applySave(SAVED); $('start').textContent = '이어하기'; $('wipe').hidden = false; }
 $('wipe').addEventListener('click', () => {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) { }
-  const P = player; P.money = 1500; P.weapons = ['fist']; P.ammo = {}; P.cur = 'fist'; P.armor = 0; ENV.tod = 12 / 24;
+  const P = player; P.money = 1500; P.weapons = ['fist']; P.ammo = {}; P.cur = 'fist'; P.armor = 0; ENV.tod = 12 / 24; P.apt = 0; P.str = 0; P.shoes = 0; P.rings = 0; P.seen = {};
   $('wipe').hidden = true; $('start').textContent = '게임 시작'; SAVED_USED.v = false;
 });
 const SAVED_USED = { v: !!SAVED };
@@ -5838,7 +6576,7 @@ $('start').addEventListener('click', () => {
   toast(IS_TOUCH ? '미니맵을 누르면 큰 지도 · 목적지 설정' : 'M 지도 · R 장전/라디오', '#d9a8ff');
 });
 requestAnimationFrame(loop);
-window.__g = { sunDir, LA, hillH, streetAt, districtOf, LANDMARKS, WAKES, setFace, pedFace, regionAt, BENCHES, lightning, toastQ, CARR, deckAt, carrTop, carrSolid, carrPush, carrBoard, carrLadderD, updateCarrier, baseGround, makeYachtMesh, collide, SEA, WL, SHORE, PIER, sandY, groundAt, seaDepth, onSand, cityOut, sinkCar, spawnBoat, updateSea, seaFoot, skidSnd, get skidG() { return skidG; }, get skidN() { return skidN; }, get peds() { return peds; }, GUNS, initAudio, summonCar, summonSpot, sigState, SIGLIGHTS, STREET, CAS, HOLES, wallNormal, aiDrive, get ECHO() { return ECHO; }, DEFS, SAMS, damageDef, destroyDef, restoreDef, LOCK, updateLock, FLARES, dropFlares, fireMissile, aiMissile, spawnArmyHeli, armyHeliAI, startMobil, artillery, ART, get mobil() { return mobil; }, get defKills() { return defKills; }, get fiveT() { return fiveT; }, set fiveT(v) { fiveT = v; }, SMK, GLW, DEB, SCR, explosionFx, tgtPos, playerMissile, pressMiss: () => { missPressed = true; }, pressFlare: () => { flarePressed = true; }, pitchFavor, get favorsDone() { return favorsDone; }, updateFavor, talkTo, talkTarget, get favor() { return favor; }, startFavor, endFavor, STALLS, SAYING, say, scare, spawnChat, dressKind, pedKind, kindOutfit, updateNPCs, npcState, GUARDS, AA, TOWERS, ARMORY, setScoped: v => { scoped = v; }, GREN, get scopeShown() { return scopeShown; }, updateEnvMap, CARSPEC, THUMBS, carThumb, skidM, GLOWPTS, GROUND_M, cityMesh, makeCarMesh, dressView, applyOutfit, SNACKS, CLOTH, renderShop, get clock() { return clock; }, pModel, updateHeli, heliAI, spawnPoliceHeli, roofAt, bailChute, bikeFall, get touchDown() { return touchDown; }, ENV, setTime: h => { ENV.tod = h / 24; }, setRain: v => { ENV.rain = ENV.rainTo = v; ENV.lock = true; }, updateEnv, openMap, closeMap, get mapOpen() { return mapOpen; }, get waypoint() { return waypoint; }, setWaypoint: (x, z) => { waypoint = x == null ? null : { x, z }; gps = null; gpsT = 0; }, get gps() { return gps; }, gpsRoute, gpsNext, updateGPS, radio, radioNext, STATIONS, saveGame, readSave, applySave, cityMesh, rainMesh, get POOL() { return POOL; }, BEAMMAT, player, get cars() { return cars; }, get peds() { return peds; }, get pickups() { return pickups; }, get mission() { return mission; }, get offers() { return offers; }, K, touch, starter, enterOrExit, cam, renderer, scene, camera, blocks, update, updateCamera, updateHUD, solidAt, knock, makePed, SHOPS, DISPLAY, DEALER, CT, WEAPONS, openShop, closeShop, buy, selectWeapon, cycleWeapon, fire, castRay, damageCar, explode, get shopOpen() { return shopOpen; }, crime, clearWanted, spawnPolice, busted, makeCop, clearLine, BASE, BASEB, SLOTS, spawnArmyTank, spawnArmyJet, launch, blast, updateJet, get shells() { return shells; }, makeCar, setFire: v => { fireHeld = v; }, get started() { return started; }, press: k => { if (k === 'f') fPressed = true; if (k === 'punch') punchPressed = true; if (k === 'jump') jumpPressed = true; } };
+window.__g = { PLC, PLX, ANIM, ROOMS, AIR, placeAct, SWAMP, LAKE, waterK, swampK, inAirR, meshH, DEX, sunDir, LA, hillH, streetAt, districtOf, LANDMARKS, WAKES, setFace, pedFace, regionAt, BENCHES, lightning, toastQ, CARR, deckAt, carrTop, carrSolid, carrPush, carrBoard, carrLadderD, updateCarrier, baseGround, makeYachtMesh, collide, SEA, WL, SHORE, PIER, sandY, groundAt, seaDepth, onSand, cityOut, sinkCar, spawnBoat, updateSea, seaFoot, skidSnd, get skidG() { return skidG; }, get skidN() { return skidN; }, get peds() { return peds; }, GUNS, initAudio, summonCar, summonSpot, sigState, SIGLIGHTS, STREET, CAS, HOLES, wallNormal, aiDrive, get ECHO() { return ECHO; }, DEFS, SAMS, damageDef, destroyDef, restoreDef, LOCK, updateLock, FLARES, dropFlares, fireMissile, aiMissile, spawnArmyHeli, armyHeliAI, startMobil, artillery, ART, get mobil() { return mobil; }, get defKills() { return defKills; }, get fiveT() { return fiveT; }, set fiveT(v) { fiveT = v; }, SMK, GLW, DEB, SCR, explosionFx, tgtPos, playerMissile, pressMiss: () => { missPressed = true; }, pressFlare: () => { flarePressed = true; }, pitchFavor, get favorsDone() { return favorsDone; }, updateFavor, talkTo, talkTarget, get favor() { return favor; }, startFavor, endFavor, STALLS, SAYING, say, scare, spawnChat, dressKind, pedKind, kindOutfit, updateNPCs, npcState, GUARDS, AA, TOWERS, ARMORY, setScoped: v => { scoped = v; }, GREN, get scopeShown() { return scopeShown; }, updateEnvMap, CARSPEC, THUMBS, carThumb, skidM, GLOWPTS, GROUND_M, cityMesh, makeCarMesh, dressView, applyOutfit, SNACKS, CLOTH, renderShop, get clock() { return clock; }, pModel, updateHeli, heliAI, spawnPoliceHeli, roofAt, bailChute, bikeFall, get touchDown() { return touchDown; }, ENV, setTime: h => { ENV.tod = h / 24; }, setRain: v => { ENV.rain = ENV.rainTo = v; ENV.lock = true; }, updateEnv, openMap, closeMap, get mapOpen() { return mapOpen; }, get waypoint() { return waypoint; }, setWaypoint: (x, z) => { waypoint = x == null ? null : { x, z }; gps = null; gpsT = 0; }, get gps() { return gps; }, gpsRoute, gpsNext, updateGPS, radio, radioNext, STATIONS, saveGame, readSave, applySave, cityMesh, rainMesh, get POOL() { return POOL; }, BEAMMAT, player, get cars() { return cars; }, get peds() { return peds; }, get pickups() { return pickups; }, get mission() { return mission; }, get offers() { return offers; }, K, touch, starter, enterOrExit, cam, renderer, scene, camera, blocks, update, updateCamera, updateHUD, solidAt, knock, makePed, SHOPS, DISPLAY, DEALER, CT, WEAPONS, openShop, closeShop, buy, selectWeapon, cycleWeapon, fire, castRay, damageCar, explode, get shopOpen() { return shopOpen; }, crime, clearWanted, spawnPolice, busted, makeCop, clearLine, BASE, BASEB, SLOTS, spawnArmyTank, spawnArmyJet, launch, blast, updateJet, get shells() { return shells; }, makeCar, setFire: v => { fireHeld = v; }, get started() { return started; }, press: k => { if (k === 'f') fPressed = true; if (k === 'punch') punchPressed = true; if (k === 'jump') jumpPressed = true; } };
 </script>
 </body>
 </html>
