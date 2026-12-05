@@ -175,6 +175,40 @@
     .item.car .thumb{grid-column:1/-1;order:-1}
     .item .ic.spd{width:44px;height:44px;font-size:14px}
   }
+  @media (max-height:480px) and (min-aspect-ratio:1/1){
+    #money{font-size:24px;top:calc(6px + env(safe-area-inset-top,0px))}
+    #hpbar{top:calc(38px + env(safe-area-inset-top,0px));height:7px;width:min(150px,30vw)}
+    #arbar{top:calc(48px + env(safe-area-inset-top,0px));width:min(150px,30vw);height:5px}
+    #wanted{top:calc(56px + env(safe-area-inset-top,0px));font-size:17px}
+    #toasts{top:calc(78px + env(safe-area-inset-top,0px));gap:4px;max-width:44vw}
+    #toasts div{font-size:11px;padding:3px 8px;white-space:normal}
+    #mini{width:84px;height:84px;top:calc(8px + env(safe-area-inset-top,0px));right:max(8px,env(safe-area-inset-right,0px))}
+    #clock{right:calc(100px + env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));width:auto;text-align:right;font-size:12px}
+    #clock small{font-size:10px}
+    #compass{left:auto;right:calc(100px + env(safe-area-inset-right,0px));top:calc(42px + env(safe-area-inset-top,0px));margin:0;width:28px;height:28px}
+    #mission{top:calc(6px + env(safe-area-inset-top,0px));max-width:calc(100vw - 380px);font-size:11px;padding:4px 10px;white-space:normal}
+    #mission small{font-size:13px}
+    #mwarn{top:calc(50px + env(safe-area-inset-top,0px));font-size:13px;padding:4px 10px}
+    #radio{bottom:auto;top:calc(6px + env(safe-area-inset-top,0px));font-size:11px;padding:3px 10px}
+    #mission:not([hidden]) ~ #radio{display:none!important}
+    #speed{right:calc(184px + env(safe-area-inset-right,0px));bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+    #speed b{font-size:28px}
+    #speed div{font-size:10px}
+    #carhp{width:96px}
+    #weap{right:calc(184px + env(safe-area-inset-right,0px));bottom:calc(6px + env(safe-area-inset-bottom,0px));padding:4px 8px;min-width:0;max-width:30vw}
+    #weap b{font-size:12px} #weap span{font-size:18px} #wslots i{font-size:9px;padding:0 4px}
+    #hint{left:max(12px,env(safe-area-inset-left,0px));transform:none;bottom:calc(6px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 300px);white-space:normal;font-size:11px;padding:4px 10px;pointer-events:none}
+    #big b{font-size:34px} #big{padding:8px 0}
+    .tb{width:50px;height:50px;font-size:11px}
+    #tP{right:calc(8px + env(safe-area-inset-right,0px))!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}
+    #tJ{right:calc(8px + env(safe-area-inset-right,0px))!important;bottom:calc(64px + env(safe-area-inset-bottom,0px))!important}
+    #tW{right:calc(64px + env(safe-area-inset-right,0px))!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}
+    #tF{right:calc(64px + env(safe-area-inset-right,0px))!important;bottom:calc(64px + env(safe-area-inset-bottom,0px))!important}
+    #tR,#tG{right:calc(120px + env(safe-area-inset-right,0px))!important;bottom:calc(64px + env(safe-area-inset-bottom,0px))!important}
+    #tX{right:calc(120px + env(safe-area-inset-right,0px))!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}
+    #tM{right:calc(120px + env(safe-area-inset-right,0px))!important;bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
+    #knob{width:84px;height:84px;margin:-42px 0 0 -42px}
+  }
 </style>
 </head>
 <body>
@@ -1859,7 +1893,15 @@ function updateSea(dt) {
     else if (!c.driver && d2(c.x, c.z, S.x, S.z) > 25 && d2(P.x, P.z, c.x, c.z) > 140) { c.x = S.x; c.z = S.z; c.a = S.a; c.vx = c.vz = 0; }
   }
   for (const c of cars) {
-    const T = c.T; if (T.air) { c.wy = 0; continue; }
+    const T = c.T;
+    if (c.dead && (T.air || T.boat) && !(c.y > 1) && !deckAt(c.x, c.z) && baseGround(c.x, c.z) < WL - .8) { // 바다에 떨어진 잔해 → 불 꺼지고 가라앉음
+      if (!c.sunk) { c.sunk = true; c.burn = Math.min(c.burn, -25); c.y = 0; c.sinkY = T.boat ? (c.wy || WL) : 0; splashFx(c.x, c.z, T.air ? 2.2 : 1.4); if (d2(c.x, c.z, P.x, P.z) < 150) noise(.6, .25, 500); }
+      c.sinkY = Math.max(-5, c.sinkY - dt * .55); c.m.g.position.y = c.sinkY; c.vx *= Math.pow(.1, dt); c.vz *= Math.pow(.1, dt); c.fwd = 0;
+      if (c.sinkY > -3 && d2(c.x, c.z, P.x, P.z) < 120 && Math.random() < dt * 3) puff(c.x + rand(-1.5, 1.5), WL + .1, c.z + rand(-1.5, 1.5), 1, 0xdff2ff, .6, .7);
+      if (c.sinkY <= -5 && c.m.g.visible) c.m.g.visible = false;
+      continue;
+    }
+    if (T.air) { c.wy = 0; continue; }
     const g = baseGround(c.x, c.z), dep = WL - g, near = d2(c.x, c.z, P.x, P.z) < 120;
     if (T.boat) {
       const Y = T.yacht ? .5 : 1, bob = (Math.sin(t * 1.3 + c.x * .07) * .05 + Math.sin(t * .8 + c.z * .05) * .035) * Y;
@@ -3862,6 +3904,7 @@ function busted() {
   P.x = HOSPITAL.x; P.z = HOSPITAL.z; P.down = 0; P.y = 0; P.chute = null; P.vx = P.vz = 0; pModel.root.visible = true; cam.dist = 4.3;
   bigMsg('체포됐습니다', '벌금 -$' + fine, '#5aa9ff'); sfx.fail(); if (mission) endMission(false, ''); if (favor) endFavor(false, '체포돼서 의뢰를 못 끝냈어요');
 }
+let intT;
 function updateWanted(dt) {
   const P = player;
   if (P.stars === 0) { P.heat = Math.max(0, P.heat - dt * .02); P.arrestT = 0; if (sirenG && AC) sirenG.gain.setTargetAtTime(0, AC.currentTime, .2); return; }
@@ -3875,6 +3918,10 @@ function updateWanted(dt) {
   if (P.stars >= 5 || mobil) { ahT = (ahT || 0) - dt; if (ahT <= 0) { ahT = 9; if (cars.filter(c => c.army && c.T.heli && !c.dead && !c.leave).length < (mobil ? 2 : 1)) spawnArmyHeli(); } }
   if (P.stars >= 5 || mobil) { armyT -= dt; if (armyT <= 0) { armyT = mobil ? 3.5 : 5; if (cars.filter(c => c.army && c.T.tank && !c.dead && c.driver === 'army').length < (mobil ? 4 : 2)) { const nt = Math.random() < .45 ? 'apc' : 'tank'; if (spawnArmyTank(nt) && !cars.some(c => c.army && c.T.tank && c !== cars[cars.length - 1])) toast('군대가 출동했어요! ' + CT[nt].name + ' 접근 중', '#9fd36b'); } if (mobil && cars.filter(c => c.army && c.T.air && !c.T.heli && !c.dead && !c.leave).length < 2) spawnArmyJet(); } } // 밸런스: 전투기는 총동원령 때만
   if (P.stars >= 4) { truckT -= dt; if (truckT <= 0) { truckT = mobil ? 8 : 14; if (cars.filter(c => c.army && c.type === 'truck' && c.driver === 'army' && !c.dead).length < (mobil ? 2 : 1) && peds.filter(q => q.soldier && !q.post && q.state === 'chase').length < (mobil ? 10 : 6) && spawnArmyTank('truck')) toast('군용 트럭이 병력을 싣고 오고 있어요!', '#9fd36b'); } }
+  if (P.car && P.car.stolen && P.car.T.mil && P.car.T.air && P.stars >= 4 && !mobil) { // 훔친 군용기 → 전투기 요격
+    if (!P.radarWarn) { P.radarWarn = true; toast('군 레이더에 추적당하는 중 · 기체를 버리고 숨어야 수배가 풀려요', '#ff8a3d'); }
+    intT = (intT === undefined ? 14 : intT) - dt; if (intT <= 0) { intT = 22; if (cars.filter(c => c.army && c.T.air && !c.T.heli && !c.dead && !c.leave).length < (P.stars >= 5 ? 2 : 1)) spawnArmyJet(); }
+  } else { P.radarWarn = false; if (intT !== undefined && intT < 8) intT = 8; }
   if (P.stars >= 3) { heliT -= dt; if (heliT <= 0) { heliT = 6; if (!cars.some(c => c.T.heli && c.police && !c.dead && !c.leave && c.driver === 'police')) spawnPoliceHeli(); } }
   // 목격 여부
   losT -= dt;
@@ -3883,7 +3930,8 @@ function updateWanted(dt) {
     const seen = cars.some(c => c.police && !c.dead && (c.driver === 'police' || c.deployed) && d2(c.x, c.z, tgt.x, tgt.z) < 75 && (d2(c.x, c.z, tgt.x, tgt.z) < 14 || clearLine(c.x, c.z, tgt.x, tgt.z)))
       || peds.some(q => q.cop && q.state === 'chase' && (q.los || d2(q.x, q.z, tgt.x, tgt.z) < 10))
       || cars.some(c => c.T.heli && c.police && !c.dead && !c.leave && c.driver === 'police' && d2(c.x, c.z, tgt.x, tgt.z) < 140)
-      || cars.some(c => c.army && !c.dead && c.driver === 'army' && (c.T.air ? !c.leave && Math.hypot(c.x - tgt.x, c.z - tgt.z) < 350 : c.pai.los));
+      || cars.some(c => c.army && !c.dead && c.driver === 'army' && (c.T.air ? !c.leave && Math.hypot(c.x - tgt.x, c.z - tgt.z) < 350 : c.pai.los))
+      || !!(P.car && P.car.stolen && P.car.T.mil && P.car.T.air && !P.car.dead); // 훔친 군용기는 군 레이더가 계속 추적
     if (seen) P.lastSeen = clock;
   }
   if (clock - P.lastSeen > 9 + P.stars * 3.5) { clearWanted(); toast('수배가 해제됐어요', '#7dff9a'); sfx.win(); return; }
