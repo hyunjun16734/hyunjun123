@@ -903,14 +903,14 @@ let LAMPMAT = null, POOL = null;
     dummy.position.set(t.x, 3.3 * t.s, t.z); dummy.rotation.set(Math.random(), Math.random(), 0); dummy.scale.set(t.s, t.s * 1.1, t.s); dummy.updateMatrix(); crown.setMatrixAt(k, dummy.matrix);
     col.setHSL(.24 + Math.random() * .08, .45 + Math.random() * .2, .28 + Math.random() * .1); crown.setColorAt(k, col);
   });
-  trunk.castShadow = crown.castShadow = true; crown.receiveShadow = true; scene.add(trunk, crown); addSway(crown.material, .09, -1.6, .07);
+  trunk.castShadow = crown.castShadow = true; crown.receiveShadow = true; scene.add(trunk, crown); trunk.userData.st = crown.userData.st = 1; addSway(crown.material, .09, -1.6, .07);
   const pole = new THREE.InstancedMesh(new THREE.CylinderGeometry(.07, .1, 6, 6), new THREE.MeshLambertMaterial({ color: 0x3b3f46 }), lamps.length);
   const head = new THREE.InstancedMesh(new THREE.BoxGeometry(.5, .18, 1.4), new THREE.MeshLambertMaterial({ color: 0x3b3f46, emissive: 0x332a10 }), lamps.length);
   lamps.forEach((l, k) => {
     dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.position.set(l.x, 3, l.z); dummy.updateMatrix(); pole.setMatrixAt(k, dummy.matrix);
     dummy.position.set(l.x, 6, l.z); dummy.rotation.y = Math.PI / 4; dummy.updateMatrix(); head.setMatrixAt(k, dummy.matrix);
   });
-  pole.castShadow = true; scene.add(pole, head); LAMPMAT = head.material;
+  pole.castShadow = true; scene.add(pole, head); LAMPMAT = head.material; pole.userData.st = head.userData.st = 1;
   const pg = new THREE.PlaneGeometry(15, 15); pg.rotateX(-Math.PI / 2);
   POOL = new THREE.InstancedMesh(pg, new THREE.MeshBasicMaterial({ map: GLOWTEX, color: 0xffa85a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), lamps.length);
   lamps.forEach((l, k) => { dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.position.set(l.x, .05, l.z); dummy.updateMatrix(); POOL.setMatrixAt(k, dummy.matrix); });
@@ -1209,7 +1209,7 @@ const SIGON = [new THREE.Color(0xff2a1a), new THREE.Color(0xffb000), new THREE.C
   const inst = (geo, mat, list, set, shadow = false) => {
     const m = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length)); m.count = list.length;
     list.forEach((v, k) => { d.position.set(0, 0, 0); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1); set(v); d.updateMatrix(); m.setMatrixAt(k, d.matrix); });
-    m.castShadow = shadow; m.receiveShadow = true; scene.add(m); return m;
+    m.castShadow = shadow; m.receiveShadow = true; m.userData.st = 1; scene.add(m); return m;
   };
   inst(new THREE.CylinderGeometry(.09, .12, 5.6, 8), dark, poleL, ([x, z]) => d.position.set(x, 2.8, z), true);
   inst(new THREE.BoxGeometry(1, 1, 1), dark, armL, ([x, z, sx, sz]) => { d.position.set(x, 5.55, z); d.scale.set(sx, .14, sz); });
@@ -2086,7 +2086,7 @@ const nearLadder = P => Math.abs(P.z - WORLD / 2) < 1.7 && P.x < PIER.ex0 + .4 &
   const trunkM = new THREE.MeshLambertMaterial({ color: 0x8a6d4c }), leafM = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }); addSway(leafM, .03, 0, .12);
   const tI = new THREE.InstancedMesh(trunkG, trunkM, palms.length), lI = new THREE.InstancedMesh(leafG, leafM, palms.length), dm = new THREE.Object3D(), lc = new THREE.Color();
   palms.forEach(([x, z], i) => { dm.position.set(x, 0, z); dm.rotation.set(0, rnd() * 6.28, 0); dm.scale.setScalar(.85 + rnd() * .4); dm.updateMatrix(); tI.setMatrixAt(i, dm.matrix); lI.setMatrixAt(i, dm.matrix); lI.setColorAt(i, lc.setHSL(.27 + rnd() * .06, .5 + rnd() * .2, .2 + rnd() * .08)); SEA.obs.push({ x, z, r: .3 }); });
-  tI.castShadow = lI.castShadow = true; scene.add(tI, lI);
+  tI.castShadow = lI.castShadow = true; scene.add(tI, lI); tI.userData.st = lI.userData.st = 1;
   // 파라솔 · 선베드
   const umb = [], lng = [];
   for (const side of ['N', 'S', 'W', 'E']) for (let c = 26; c < WORLD - 26; c += 30 + rnd() * 22) {
@@ -2347,7 +2347,7 @@ const LA = { haze: [], wheel: null, gond: [], rimM: null, towerM: [], beacons: [
     const tI = new THREE.InstancedMesh(tg, new THREE.MeshLambertMaterial({ color: 0x8a7458 }), palms.length), lI = new THREE.InstancedMesh(lg, new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), palms.length); addSway(lI.material, .02, 0, .12);
     const dm = new THREE.Object3D(), lc = new THREE.Color();
     palms.forEach((t, k) => { const sc = .75 + R() * .7; dm.position.set(t.x, 0, t.z); dm.rotation.set((R() - .5) * .05, R() * 6.28, (R() - .5) * .05); dm.scale.set(sc * .9, sc, sc * .9); dm.updateMatrix(); tI.setMatrixAt(k, dm.matrix); lI.setMatrixAt(k, dm.matrix); lI.setColorAt(k, lc.setHSL(.25 + R() * .07, .45 + R() * .2, .2 + R() * .08)); });
-    tI.castShadow = lI.castShadow = true; scene.add(tI, lI);
+    tI.castShadow = lI.castShadow = true; scene.add(tI, lI); tI.userData.st = lI.userData.st = 1;
   }
 
   // ── 할리우드 힐스 지형 ──
@@ -3687,7 +3687,7 @@ const BENCHES = []; let PUDM = null;
     });
   }
   for (let k = 0; k < 170; k++) { const v = R() < .5, line = Math.floor(R() * (N + 1)), t = ROAD + R() * (WORLD - 2 * ROAD), off = (R() < .5 ? -1 : 1) * (1.2 + R() * 4.6); pudL.push(v ? [ic(line) + off, t] : [t, ic(line) + off]); }
-  const d = new THREE.Object3D(), inst = (geo, mat, list, set, shadow) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length)); m.count = list.length; list.forEach((v, k) => { d.position.set(0, 0, 0); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1); set(v); d.updateMatrix(); m.setMatrixAt(k, d.matrix); }); m.castShadow = !!shadow; m.receiveShadow = true; scene.add(m); return m; };
+  const d = new THREE.Object3D(), inst = (geo, mat, list, set, shadow) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length)); m.count = list.length; list.forEach((v, k) => { d.position.set(0, 0, 0); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1); set(v); d.updateMatrix(); m.setMatrixAt(k, d.matrix); }); m.castShadow = !!shadow; m.receiveShadow = true; m.userData.st = 1; scene.add(m); return m; };
   const wood = new THREE.MeshLambertMaterial({ color: 0x8a5a36 }), iron = new THREE.MeshLambertMaterial({ color: 0x2b2e33 });
   const slats = mergeGeos([[new THREE.BoxGeometry(1.7, .05, .14), M4(0, .46, .14)], [new THREE.BoxGeometry(1.7, .05, .14), M4(0, .46, -.02)], [new THREE.BoxGeometry(1.7, .05, .14), M4(0, .46, -.18)], [new THREE.BoxGeometry(1.7, .14, .04), M4(0, .7, -.27)], [new THREE.BoxGeometry(1.7, .14, .04), M4(0, .88, -.27)]]);
   const legs = mergeGeos([[new THREE.BoxGeometry(.06, .46, .5), M4(-.72, .23, -.02)], [new THREE.BoxGeometry(.06, .46, .5), M4(.72, .23, -.02)], [new THREE.BoxGeometry(.06, .5, .05), M4(-.72, .72, -.28)], [new THREE.BoxGeometry(.06, .5, .05), M4(.72, .72, -.28)]]);
@@ -6011,7 +6011,7 @@ function buildNature() {
       const s = .75 + R() * .7; dm.position.set(x, meshH(x, z) - .2, z); dm.rotation.set(0, R() * 6.28, 0); dm.scale.set(s, s * (.9 + R() * .3), s); dm.updateMatrix();
       tI.setMatrixAt(k, dm.matrix); fI.setMatrixAt(k, dm.matrix); fI.setColorAt(k, cc.setHSL(.3 + R() * .06, .35 + R() * .15, .16 + R() * .08)); natCirc({ x, z, r: .35 * s }); k++;
     }
-    tI.count = fI.count = k; fI.castShadow = true; scene.add(tI, fI); ANIM.forest = k;
+    tI.count = fI.count = k; fI.castShadow = true; scene.add(tI, fI); tI.userData.st = fI.userData.st = 1; ANIM.forest = k;
   }
   // 말리부 습지: 탁한 물 · 수련잎 · 갈대 · 낙우송
   { const S = SWAMP, w = S.x1 - S.x0 + 40, d = S.z1 - S.z0 + 30;
@@ -7182,6 +7182,25 @@ const SFV = { cableY: null };
     const ln = [], lm = new THREE.MeshBasicMaterial({ color: 0xd8261a }); for (let k = 1; k <= 3; k++) for (const sd of [-1, 1]) for (let t = -6; t <= 6; t += 2) ln.push([gx + t, 6.4 - Math.abs(t) * .06, gz + sd * k * 9]);
     const lmesh = new THREE.InstancedMesh(new THREE.SphereGeometry(.45, 8, 6), lm, ln.length); ln.forEach(([x, y, z], k) => lmesh.setMatrixAt(k, M4(x, y, z, 0, 0, 0, 1, 1.25, 1))); scene.add(lmesh); SFV.lanterns = lmesh;
     const wire = []; for (let k = 1; k <= 3; k++) for (const sd of [-1, 1]) wire.push([box(16.6, .04, .04), M4(gx, 6.9, gz + sd * k * 9)]); scene.add(new THREE.Mesh(mergeGeos(wire), new THREE.MeshLambertMaterial({ color: 0x222222 }))); }
+})();
+
+// 정적 인스턴스(나무·가로등·소품)를 200m 구역으로 나눠, 화면 밖 구역은 그리지 않음
+(function splitStatic() {
+  const L = []; scene.traverse(o => { if (o.isInstancedMesh && o.userData.st && o.count >= 60) L.push(o); });
+  const M = new THREE.Matrix4(), e = M.elements, C = new THREE.Color(), v = new THREE.Vector3(), S = 200;
+  for (const m of L) {
+    const geo = m.geometry; if (!geo.boundingSphere) geo.computeBoundingSphere(); const gr = geo.boundingSphere.radius + geo.boundingSphere.center.length(), cells = new Map();
+    for (let k = 0; k < m.count; k++) { m.getMatrixAt(k, M); const key = Math.floor(e[12] / S) * 4096 + Math.floor(e[14] / S); let c = cells.get(key); if (!c) cells.set(key, c = []); c.push(k); }
+    if (cells.size < 2) continue;
+    for (const ks of cells.values()) {
+      const g2 = new THREE.BufferGeometry(); for (const n in geo.attributes) g2.setAttribute(n, geo.attributes[n]); if (geo.index) g2.setIndex(geo.index); for (const gp of geo.groups) g2.addGroup(gp.start, gp.count, gp.materialIndex);
+      const I = new THREE.InstancedMesh(g2, m.material, ks.length), bb = new THREE.Box3(); let sm = 1;
+      ks.forEach((k, j) => { m.getMatrixAt(k, M); I.setMatrixAt(j, M); bb.expandByPoint(v.set(e[12], e[13], e[14])); sm = Math.max(sm, Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])); if (m.instanceColor) { m.getColorAt(k, C); I.setColorAt(j, C); } });
+      g2.boundingSphere = new THREE.Sphere(bb.getCenter(new THREE.Vector3()), bb.getSize(v).length() / 2 + gr * sm);
+      I.frustumCulled = true; I.castShadow = m.castShadow; I.receiveShadow = m.receiveShadow; I.renderOrder = m.renderOrder; I.position.copy(m.position); I.quaternion.copy(m.quaternion); I.scale.copy(m.scale); I.visible = m.visible; m.parent.add(I);
+    }
+    m.parent.remove(m);
+  }
 })();
 
 window.__g = { HOSPITAL, newAI, BR, SFC, LAC, CITIES, bridgeY, onBridge, cityAt, seaGround, SFV, bustFine, surrenderCost, MV, mapZoomAt, mapTap, get mapScale() { return mapScale; }, liftGo, startBoard, seatOf, DOORS, set instantBoard(v) { INSTANT_BOARD = v; }, PLC, PLX, ANIM, ROOMS, AIR, placeAct, SWAMP, LAKE, waterK, swampK, inAirR, meshH, DEX, sunDir, LA, hillH, streetAt, districtOf, LANDMARKS, WAKES, setFace, pedFace, regionAt, BENCHES, lightning, toastQ, CARR, deckAt, carrTop, carrSolid, carrPush, carrBoard, carrLadderD, updateCarrier, baseGround, makeYachtMesh, collide, SEA, WL, SHORE, PIER, sandY, groundAt, seaDepth, onSand, cityOut, sinkCar, spawnBoat, updateSea, seaFoot, skidSnd, get skidG() { return skidG; }, get skidN() { return skidN; }, get peds() { return peds; }, GUNS, initAudio, summonCar, summonSpot, sigState, SIGLIGHTS, STREET, CAS, HOLES, wallNormal, aiDrive, get ECHO() { return ECHO; }, DEFS, SAMS, damageDef, destroyDef, restoreDef, LOCK, updateLock, FLARES, dropFlares, fireMissile, aiMissile, spawnArmyHeli, armyHeliAI, startMobil, artillery, ART, get mobil() { return mobil; }, get defKills() { return defKills; }, get fiveT() { return fiveT; }, set fiveT(v) { fiveT = v; }, SMK, GLW, DEB, SCR, explosionFx, tgtPos, playerMissile, pressMiss: () => { missPressed = true; }, pressFlare: () => { flarePressed = true; }, pitchFavor, get favorsDone() { return favorsDone; }, updateFavor, talkTo, talkTarget, get favor() { return favor; }, startFavor, endFavor, STALLS, SAYING, say, scare, spawnChat, dressKind, pedKind, kindOutfit, updateNPCs, npcState, GUARDS, AA, TOWERS, ARMORY, setScoped: v => { scoped = v; }, GREN, get scopeShown() { return scopeShown; }, updateEnvMap, CARSPEC, THUMBS, carThumb, skidM, GLOWPTS, GROUND_M, cityMesh, makeCarMesh, dressView, applyOutfit, SNACKS, CLOTH, renderShop, get clock() { return clock; }, pModel, updateHeli, heliAI, spawnPoliceHeli, roofAt, bailChute, bikeFall, get touchDown() { return touchDown; }, ENV, setTime: h => { ENV.tod = h / 24; }, setRain: v => { ENV.rain = ENV.rainTo = v; ENV.lock = true; }, updateEnv, openMap, closeMap, get mapOpen() { return mapOpen; }, get waypoint() { return waypoint; }, setWaypoint: (x, z) => { waypoint = x == null ? null : { x, z }; gps = null; gpsT = 0; }, get gps() { return gps; }, gpsRoute, gpsNext, updateGPS, radio, radioNext, STATIONS, saveGame, readSave, applySave, cityMesh, rainMesh, get POOL() { return POOL; }, BEAMMAT, player, get cars() { return cars; }, get peds() { return peds; }, get pickups() { return pickups; }, get mission() { return mission; }, get offers() { return offers; }, K, touch, starter, enterOrExit, cam, renderer, scene, camera, blocks, update, updateCamera, updateHUD, solidAt, knock, makePed, SHOPS, DISPLAY, DEALER, CT, WEAPONS, openShop, closeShop, buy, selectWeapon, cycleWeapon, fire, castRay, damageCar, explode, get shopOpen() { return shopOpen; }, crime, clearWanted, spawnPolice, busted, makeCop, clearLine, BASE, BASEB, SLOTS, spawnArmyTank, spawnArmyJet, launch, blast, updateJet, get shells() { return shells; }, makeCar, setFire: v => { fireHeld = v; }, get started() { return started; }, press: k => { if (k === 'f') fPressed = true; if (k === 'punch') punchPressed = true; if (k === 'jump') jumpPressed = true; } };
