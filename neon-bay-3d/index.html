@@ -1140,6 +1140,7 @@ const HG = {
   hand: new THREE.SphereGeometry(.052, 8, 6), thigh: new THREE.CapsuleGeometry(.078, .28, 3, 8), shin: new THREE.CapsuleGeometry(.062, .28, 3, 8),
   foot: new THREE.BoxGeometry(.11, .08, .25),
 };
+const BPACKG = new THREE.BoxGeometry(.28, .34, .13), STRAPG = new THREE.BoxGeometry(.035, .3, .03), HBAGG = new THREE.BoxGeometry(.07, .22, .3), HANDLEG = new THREE.BoxGeometry(.02, .08, .14);
 function part(geo, color, parent, x, y, z, shadow = true) { const m = new THREE.Mesh(geo, mat(color)); m.position.set(x, y, z); m.castShadow = shadow; parent.add(m); return m; }
 // 표정 아틀라스 (8칸): 0 보통 · 1 눈 깜빡 · 2 웃음 · 3 말하기 · 4 겁먹음 · 5 화남 · 6 아픔 · 7 선글라스
 const FACE_N = 8, FACETEX = (() => {
@@ -1181,12 +1182,13 @@ function makeHuman(o) {
   const hips = new THREE.Group(); hips.position.y = .98; root.add(hips);
   part(HG.pelvis, o.pants, hips, 0, 0, 0);
   const torso = new THREE.Group(); torso.position.y = .06; hips.add(torso);
-  const chest = part(HG.chest, o.shirt, torso, 0, .27, 0); chest.scale.set(1.3, 1, .78);
-  if (o.vest) { const v = part(HG.chest, o.vest, torso, 0, .26, 0); v.scale.set(1.4, .78, .9); }
+  const bw = o.build || 1, chest = part(HG.chest, o.shirt, torso, 0, .27, 0); chest.scale.set(1.3 * bw, 1, .78 * (.9 + bw * .1));
+  if (o.vest) { const v = part(HG.chest, o.vest, torso, 0, .26, 0); v.scale.set(1.4 * bw, .78, .9 * (.9 + bw * .1)); }
+  if (o.bag === 'back') { const bp = part(BPACKG, o.bagCol, torso, 0, .26, -.17); bp.scale.set(1, 1, 1); part(STRAPG, o.bagCol, torso, .1, .3, -.02, false); part(STRAPG, o.bagCol, torso, -.1, .3, -.02, false); }
   part(HG.neck, o.skin, torso, 0, .5, 0, false);
   const head = new THREE.Group(); head.position.y = .63; torso.add(head);
   const hm = part(HG.head, o.skin, head, 0, 0, 0); hm.scale.set(1, 1.12, 1.06);
-  if (o.hairStyle !== 'bald') { const h = part(HG.hair, o.hair, head, 0, .02, -.012, false); h.scale.set(1, 1.05, 1.08); }
+  if (o.hairStyle !== 'bald') { const h = part(HG.hair, o.hair, head, 0, .012, -.018, false); h.scale.set(1.02, 1.08, 1.1); h.rotation.x = -.62; } // 뒤로 기울여 뒷머리·옆머리까지 덮음
   if (o.hairStyle === 'long') part(HG.hairBack, o.hair, head, 0, -.1, -.085, false);
   if (o.hairStyle === 'bun') part(HG.bun, o.hair, head, 0, .1, -.11, false);
   if (o.cap) { const c = part(HG.hair, o.cap, head, 0, .035, -.01, false); c.scale.set(1.04, .9, 1.1); part(HG.brim, o.cap, head, 0, .055, .12, false); }
@@ -1194,13 +1196,14 @@ function makeHuman(o) {
   const face = o.noFace ? null : makeFace(head);
   const limb = (s) => {
     const sh = new THREE.Group(); sh.position.set(s * .225, .44, 0); torso.add(sh);
-    part(HG.upper, o.sleeve || o.shirt, sh, 0, -.15, 0);
+    part(HG.upper, o.sleeve || o.vest || o.shirt, sh, 0, -.15, 0);
     const el = new THREE.Group(); el.position.y = -.3; sh.add(el);
-    part(HG.fore, o.long ? o.shirt : o.skin, el, 0, -.13, 0); part(HG.hand, o.skin, el, 0, -.27, 0, false);
+    part(HG.fore, o.long ? (o.vest || o.shirt) : o.skin, el, 0, -.13, 0); part(HG.hand, o.skin, el, 0, -.27, 0, false);
+    if (o.bag === 'hand' && s < 0) { const hb = part(HBAGG, o.bagCol, el, 0, -.4, .02); part(HANDLEG, o.bagCol, el, 0, -.31, .02, false); }
     const hp = new THREE.Group(); hp.position.set(s * .095, -.05, 0); hips.add(hp);
     part(HG.thigh, o.pants, hp, 0, -.2, 0);
     const kn = new THREE.Group(); kn.position.y = -.43; hp.add(kn);
-    part(HG.shin, o.pants, kn, 0, -.2, 0); part(HG.foot, o.shoes, kn, 0, -.44, .045);
+    part(HG.shin, o.shorts ? o.skin : o.pants, kn, 0, -.2, 0); part(HG.foot, o.shoes, kn, 0, -.44, .045);
     return { sh, el, hp, kn };
   };
   const L = limb(1), Rr = limb(-1);
@@ -1261,13 +1264,18 @@ function smoothPose(h, dt, key) {
   let i = 0; for (const o of J) for (const a of ['x', 'y', 'z']) { if (o === h.hips.position && a !== 'y') continue; const v = o[a]; if (S.v[i] === undefined || S.snap) S.v[i] = v; else { S.v[i] += (v - S.v[i]) * k; o[a] = S.v[i]; } i++; }
   S.snap = false;
 }
-const SKINS = ['#f1c9a5', '#e0ac85', '#b07a55', '#7a4e33', '#f5dcc4', '#c8946c'];
-const HAIRS = ['#1c1410', '#3a2618', '#6b4426', '#b08850', '#d8c08a', '#2a2a2a', '#8a3a24'];
-const SHIRTS = ['#e04f5f', '#3f7fd8', '#f2c14e', '#2fa37c', '#ffffff', '#222831', '#8e5bd6', '#ff8a3d', '#5fc3e4', '#c2c2c2', '#d94f9c', '#4f6b3a'];
-const PANTS = ['#2d3e5c', '#3a4f78', '#1f1f24', '#8a7a5a', '#5a5a62', '#d9cfb8', '#4a3a2a'];
+const SKINS = ['#f1c9a5', '#e0ac85', '#b07a55', '#7a4e33', '#f5dcc4', '#c8946c', '#5c3a26', '#d9a27c', '#efd0b4', '#94603f'];
+const HAIRS = ['#1c1410', '#3a2618', '#6b4426', '#b08850', '#d8c08a', '#2a2a2a', '#8a3a24', '#141210', '#4b3626', '#9a9590'];
+// 실제 거리 옷차림: 무채색 · 데님 · 카키 · 차분한 색이 대부분, 가끔 원색
+const SHIRTS = ['#f2f2f0', '#f2f2f0', '#1e1f22', '#1e1f22', '#8d9096', '#2b3a55', '#5b6e8c', '#a8b8c8', '#7a2e33', '#3e5a44', '#c9b79a', '#e2d6c2', '#d0d4d8', '#6b4f3a', '#b3473d', '#e7c84f', '#4a6fa5', '#c97a9a'];
+const PANTS = ['#2d3e5c', '#3a4f78', '#4b6286', '#1f1f24', '#1f1f24', '#8a7a5a', '#5a5a62', '#d9cfb8', '#4a3a2a', '#2c2f33', '#6b6f75'];
+const JACKETS = ['#1d1f23', '#3b3328', '#2f3e52', '#5a4a38', '#6d7177', '#7a2e2e', '#40503c', '#b9a78a'];
 function randomOutfit() {
-  const st = pick(['short', 'short', 'long', 'bun', 'bald', 'short']);
-  return { skin: pick(SKINS), hair: pick(HAIRS), hairStyle: st, shirt: pick(SHIRTS), pants: pick(PANTS), shoes: pick(['#f2f2f2', '#1b1b1b', '#6b4a2a', '#c23b3b']), long: Math.random() < .3, eyes: true, cap: Math.random() < .12 ? pick(['#c23b3b', '#1d4e89', '#222']) : null };
+  const st = pick(['short', 'short', 'long', 'bun', 'bald', 'short', 'long']), r = Math.random(), shorts = Math.random() < .22, jk = r < .2;
+  return { skin: pick(SKINS), hair: pick(HAIRS), hairStyle: st, shirt: pick(SHIRTS), pants: shorts ? pick(['#2d3e5c', '#8a7a5a', '#5a5a62', '#d9cfb8', '#1f1f24']) : pick(PANTS), shorts,
+    shoes: pick(['#f2f2f2', '#f2f2f2', '#1b1b1b', '#1b1b1b', '#6b4a2a', '#8a8f96', '#c23b3b']), long: jk || Math.random() < .3, eyes: true, cap: Math.random() < .12 ? pick(['#c23b3b', '#1d4e89', '#222', '#d8cfb8']) : null,
+    vest: jk ? pick(JACKETS) : null, bag: r > .78 ? 'back' : r > .62 ? 'hand' : null, bagCol: pick(['#1d1f23', '#4a3a2a', '#2f3e52', '#7a5a3a', '#8d9096', '#b23a3a']),
+    sc: rand(.93, 1.07), build: rand(.9, 1.14) };
 }
 
 // ================= 자동차 모델 =================
@@ -1314,6 +1322,11 @@ const BEAMG = new THREE.PlaneGeometry(5.5, 14); BEAMG.rotateX(-Math.PI / 2);
 const GLOWPTS = new THREE.PointsMaterial({ map: GLOWTEX, size: 1.25, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
 const BEAMMAT = new THREE.MeshBasicMaterial({ map: GLOWTEX, color: 0xfff0c8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
 const LIGHT = { r: new THREE.MeshBasicMaterial({ color: 0xff2238 }), b: new THREE.MeshBasicMaterial({ color: 0x2a6bff }), off: new THREE.MeshLambertMaterial({ color: 0x3a3d44 }) };
+const PLATEM = Array.from({ length: 6 }, (_, k) => { // 번호판 (가상의 번호)
+  const t = canvasTex(128, 64, (g) => { g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, 128, 64); g.strokeStyle = '#2a2f3a'; g.lineWidth = 3; g.strokeRect(3, 3, 122, 58);
+    g.fillStyle = '#7a1e24'; g.fillRect(10, 8, 108, 6); const A = 'ABCDEFGHJKLMNPRSTUVWXYZ', D = '0123456789', r = mulberry32(900 + k), c = s => s[Math.floor(r() * s.length)];
+    g.fillStyle = '#1d2a5a'; g.font = 'bold 30px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(c(D) + c(A) + c(A) + c(A) + c(D) + c(D) + c(D), 64, 38); });
+  return new THREE.MeshStandardMaterial({ map: t, roughness: .45, metalness: .15 }); });
 const paintCache = new Map();
 const paint = c => {
   if (!paintCache.has(c)) { const col = new THREE.Color(c).convertSRGBToLinear(); paintCache.set(c, HQ ? new THREE.MeshPhysicalMaterial({ color: col, metalness: .3, roughness: .38, clearcoat: 1, clearcoatRoughness: .05 })
@@ -1619,9 +1632,15 @@ function carGeometry(type) {
   if (S.cab) { roofZ = lerp(S.cab.z0, S.cab.z1, .45); roofY = cab(.45)[3]; }
   if (S.police) { for (const s of [-1, 1]) LV.push([loftGeo(24, 6, t => sec(lerp(.3, .7, t)), s > 0 ? -.75 : Math.PI - .55, s > 0 ? .55 : Math.PI + .75, .005)]); DK.push([box(1.15, .08, .3), M4(0, roofY + .03, roofZ)]); }
   if (S.taxi) DK.push([box(.5, .06, .24), M4(0, roofY + .01, roofZ)]);
+  // 번호판 (앞·뒤): 차체 앞뒤 면에 붙임
+  const PLT = []; { const surf = (front, y) => { for (let q = 0; q <= 60; q++) { const t = front ? 1 - q / 60 * .3 : q / 60 * .3, b = sec(t); if (b[2] <= y && b[3] >= y && b[1] > .3) return b[0]; } return null; };
+    for (const front of [false, true]) { const zz = front ? zf - S.nose * .3 : zr + S.tail * .3, b = sec(tz(zz)), y = S.van && !front ? .62 : b[2] + (b[3] - b[2]) * (front ? .2 : .34), z = surf(front, y);
+      if (z != null) { const gp = new THREE.PlaneGeometry(.52, .26); if (!front) gp.rotateY(Math.PI); PLT.push([gp, M4(0, y, z + (front ? .012 : -.012))]); DK.push([box(.56, .3, .012), M4(0, y, z + (front ? .004 : -.004))]); } } }
+  // 문손잡이
+  if (S.cab && !S.roadster) for (const fr of S.van ? [.62] : [.66, .44]) { const z = lerp(S.cab.z0, S.cab.z1, fr), b = sec(tz(z)), y = b[3] - .16; const [x] = sidePt(sec, tz(z), y); for (const s of [-1, 1]) CH.push([box(.025, .035, .17), M4(s * (x + .006), y, z)]); }
   const G = {
     paint: mergeGeos(P), glass: GL.length ? mergeGeos(GL) : null, dark: mergeGeos(DK), head: mergeGeos(HD), tail: mergeGeos(TL), chrome: mergeGeos(CH), well: mergeGeos(WL),
-    stripe: ST.length ? mergeGeos(ST) : null, accent: AC.length ? mergeGeos(AC) : null, seat: SE.length ? mergeGeos(SE) : null, livery: LV.length ? mergeGeos(LV) : null,
+    plate: PLT.length ? mergeGeos(PLT) : null, stripe: ST.length ? mergeGeos(ST) : null, accent: AC.length ? mergeGeos(AC) : null, seat: SE.length ? mergeGeos(SE) : null, livery: LV.length ? mergeGeos(LV) : null,
     roofY, roofZ, shadow: new THREE.PlaneGeometry(W + .55, L + .45).rotateX(-Math.PI / 2),
   };
   carGeo.set(type, G); return G;
@@ -1652,7 +1671,7 @@ function makeCarModel(type, color) {
   const S = CARSPEC[type], G = carGeometry(type), g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const add = (geo, m, parent = body, shadow = false) => { if (!geo) return null; const o = new THREE.Mesh(geo, m); o.castShadow = shadow; parent.add(o); return o; };
   add(G.paint, paint(color), body, true); add(G.glass, CARMAT.glass); add(G.dark, CARMAT.dark); add(G.head, CARMAT.head); add(G.tail, CARMAT.tail); add(G.chrome, CARMAT.chrome); add(G.well, CARMAT.well);
-  add(G.stripe, paint(S.stripes || '#ffffff')); add(G.accent, CARMAT.accent); add(G.seat, CARMAT.seat); add(G.livery, paint('#f4f6fa'));
+  add(G.plate, pick(PLATEM)); add(G.stripe, paint(S.stripes || '#ffffff')); add(G.accent, CARMAT.accent); add(G.seat, CARMAT.seat); add(G.livery, paint('#f4f6fa'));
   const sh = add(G.shadow, SHADOWMAT, g); sh.position.y = .025; sh.renderOrder = -1;
   let lights = null;
   if (S.police) {
@@ -2896,8 +2915,14 @@ function mmCarrier(g, ox, oy, s) {
 let cars = [], peds = [], pickups = [], parts = [];
 const frustum = new THREE.Frustum(), projM = new THREE.Matrix4();
 function visible(x, y, z) { return frustum.containsPoint(new V3(x, y, z)); }
+function realColor(type) { // 실제 도로처럼: 흰색·검정·회색·은색이 대부분
+  const r = Math.random(), vivid = type === 'sport' || type === 'spyder' || type === 'vortex' || type === 'zephyr' || type === 'kestrel';
+  if (vivid && r < .45) return pick(['#c0392b', '#e67e22', '#f1c40f', '#2e86de', '#16a085', '#f5f6fa', '#111214']);
+  return r < .23 ? pick(['#eceeef', '#f4f4f2', '#e2e4e6']) : r < .43 ? pick(['#121316', '#1b1d21']) : r < .6 ? pick(['#5e6266', '#4a4e53', '#73777c']) : r < .73 ? pick(['#a9adb1', '#bcc0c4']) : r < .82 ? pick(['#1f3554', '#2e5a8a', '#25324a']) : r < .91 ? pick(['#9e1b1f', '#7a1a22', '#b3262b'])
+    : pick(['#c9b99a', '#24402f', '#4a3a2e', '#6b2f3a', '#3f5d6b', '#d0611f']);
+}
 function makeCar(type, x, z, a, color) {
-  if (!color) color = type === 'taxi' ? '#f6c21c' : pick(['#c0392b', '#2e86de', '#f5f6fa', '#222f3e', '#10ac84', '#8e44ad', '#e67e22', '#7f8c8d', '#b33939', '#1e3799', '#d1ccc0', '#f8c291']);
+  if (!color) color = type === 'taxi' ? '#f6c21c' : realColor(type);
   const m = makeCarMesh(type, color); scene.add(m.g);
   if (!CT[type].air && !CT[type].tank) { const b = new THREE.Mesh(BEAMG, BEAMMAT); b.position.set(0, .07, CT[type].len / 2 + 6.5); b.visible = false; m.g.add(b); m.beam = b; }
   const c = { type, T: CT[type], m, x, z, a, vx: 0, vz: 0, fwd: 0, lat: 0, steer: 0, driver: null, ai: null, speed: 0, color, roll: 0, pitch: 0, hp: CT[type].hp, dead: false, burn: 0, y: 0, jp: 0, jr: 0, air: false, thrt: 0, cool: 0, tur: 0, elev: 0 };
@@ -2944,7 +2969,7 @@ const PIN = 2.1, PL = BLOCK - 2 * PIN;
 function perim(b, t) { const x0 = b.x0 + PIN, z0 = b.z0 + PIN; t = ((t % (4 * PL)) + 4 * PL) % (4 * PL); if (t < PL) return [x0 + t, z0]; if (t < 2 * PL) return [x0 + PL, z0 + t - PL]; if (t < 3 * PL) return [x0 + PL - (t - 2 * PL), z0 + PL]; return [x0, z0 + PL - (t - 3 * PL)]; }
 function nearestT(b, x, z) { const x0 = b.x0 + PIN, z0 = b.z0 + PIN, px = clamp(x, x0, x0 + PL), pz = clamp(z, z0, z0 + PL); const dT = Math.abs(z - z0), dR = Math.abs(x - x0 - PL), dB = Math.abs(z - z0 - PL), dL = Math.abs(x - x0), m = Math.min(dT, dR, dB, dL); if (m === dT) return px - x0; if (m === dR) return PL + pz - z0; if (m === dB) return 2 * PL + x0 + PL - px; return 3 * PL + z0 + PL - pz; }
 function makePed(x, z, b, o) {
-  const h = makeHuman(o || randomOutfit()); scene.add(h.root);
+  const oo = o || randomOutfit(), h = makeHuman(oo); scene.add(h.root); if (oo.sc) h.root.scale.setScalar(oo.sc); // 키가 사람마다 다름
   const p = { h, x, z, a: 0, b, t: b ? nearestT(b, x, z) : 0, dir: Math.random() < .5 ? 1 : -1, sp: rand(1.1, 1.6), state: 'walk', timer: 0, vx: 0, vz: 0, ph: rand(0, 6) };
   peds.push(p); return p;
 }
