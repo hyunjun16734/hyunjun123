@@ -7010,7 +7010,7 @@ function updateCamera(dt) {
     const c = P.car;
     if (clock - cam.lastLook > 1.2 && c.speed > 2 && !c.T.tank && !c.T.air) { const ha = c.fwd < -1 ? c.a + Math.PI : c.a; cam.yaw += angDiff(ha, cam.yaw) * Math.min(1, dt * 2.5); cam.pitch = lerp(cam.pitch, .2, dt * 2); }
   }
-  const h = dress ? 1.02 : inCar ? (VT.air ? P.car.y + (VT.heli ? 3.4 : 4.6) : VT.tank ? 3.3 : VT.yacht ? 5.2 : 1.6) : (P.chute ? P.y + 1.5 : P.down > 0 ? .6 + (P.wy || 0) : 1.55 + P.y * .6 + (P.swim ? (P.wy - 1) * .85 : (P.wy || 0) < 0 ? P.wy * .85 : P.wy || 0));
+  const h = dress ? 1.02 : inCar ? (VT.air ? P.car.y + (VT.heli ? 3.4 : 4.6) : (VT.tank ? 3.3 : VT.yacht ? 5.2 : 1.6) + (VT.boat ? 0 : (P.car.wy || 0) + (P.car.y || 0) * .7)) : (P.chute ? P.y + 1.5 : P.down > 0 ? .6 + (P.wy || 0) : 1.55 + P.y * .6 + (P.swim ? (P.wy - 1) * .85 : (P.wy || 0) < 0 ? P.wy * .85 : P.wy || 0));
   tgtV.set(P.x, h, P.z);
   const cp = Math.cos(cam.pitch), fx = Math.sin(cam.yaw) * cp, fy = -Math.sin(cam.pitch), fz = Math.cos(cam.yaw) * cp;
   const rx = -Math.cos(cam.yaw), rz = Math.sin(cam.yaw);
@@ -7022,6 +7022,7 @@ function updateCamera(dt) {
   { const IR = !inCar && PLX.inRoom; if (IR) for (let s = .15; s <= dist; s += .15) { const x = tgtV.x - fx * s + rx * sh, z = tgtV.z - fz * s + rz * sh; if (x < IR.x0 + .6 || x > IR.x1 - .6 || z < IR.z0 + .6 || z > IR.z1 - .6) { dist = Math.max(.15, s - .15); break; } } } // 실내: 카메라가 벽 밖으로 못 나감
   cam.cur = dist = Math.min(dist, (cam.cur || dist) + dt * 6); // 벽에서 벗어날 때 부드럽게
   tmpV.set(tgtV.x - fx * dist + rx * sh, Math.max(.35, tgtV.y - fy * dist), tgtV.z - fz * dist + rz * sh);
+  if (onBridge(tmpV.x, tmpV.z)) { const by = bridgeY(tmpV.x, tmpV.z); if (tgtV.y > by - .5) tmpV.y = Math.max(tmpV.y, by + .5); } // 다리 위: 카메라가 상판 밑으로 안 내려감
   { const IR = !inCar && PLX.inRoom; if (IR && IR.ceil) tmpV.y = clamp(tmpV.y, (IR.y0 || 0) + .4, (IR.y0 || 0) + IR.h - .4); }
   if (!inCar && !P.swim && !P.chute && !(P.y > .05) && !dress && !scoped) { const hsp = Math.hypot(P.vx, P.vz); if (hsp > .4) { const k = Math.min(1, hsp / 6); tmpV.y += (Math.abs(Math.sin(P.ph)) - .5) * .07 * k; tmpV.x += Math.sin(P.ph) * rx * .035 * k; tmpV.z += Math.sin(P.ph) * rz * .035 * k; } } // 걸음에 따라 시점이 살짝 흔들림
   if (inCar && !VT.air && !VT.boat && P.car.speed > 22) { const v = (P.car.speed - 22) / 30 * (onSand(P.car.x, P.car.z) ? 3 : 1); tmpV.y += (Math.random() - .5) * .018 * v; tmpV.x += (Math.random() - .5) * .012 * v; } // 고속 노면 진동
