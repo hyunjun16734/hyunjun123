@@ -4174,6 +4174,7 @@ function fire() {
     for (const p of peds) { if (p.state === 'down') continue; tmpA.set(p.x, 1.2, p.z).sub(rayO); const l = tmpA.length(); if (l > W.range * .7) continue; const s = 1 - tmpA.dot(rayD) / l; if (s < bs * (1 - l / 200)) { bs = s; best = tmpA.clone().normalize(); } }
     for (const c of cars) { if (c === P.car || c.dead) continue; tmpA.set(c.x, .8, c.z).sub(rayO); const l = tmpA.length(); if (l > W.range * .7) continue; const s = 1 - tmpA.dot(rayD) / l; if (s < bs * .6 * (1 - l / 200)) { bs = s; best = tmpA.clone().normalize(); } }
     for (const Wd of ACT.wild) { if (Wd.dead || !Wd.M.g.visible) continue; tmpA.set(Wd.x, (Wd.gy || 0) + Wd.M.by, Wd.z).sub(rayO); const l = tmpA.length(); if (l > W.range * .8) continue; const s = 1 - tmpA.dot(rayD) / l; if (s < bs * (1 - l / 500)) { bs = s; best = tmpA.clone().normalize(); } }
+    for (const m of shells) { if (m.byPlayer || !m.missile) continue; tmpA.copy(m.p).sub(rayO); const l = tmpA.length(); if (l > W.range) continue; if (1 - tmpA.dot(rayD) / l < .1) { best = tmpA.clone().normalize(); break; } } // 날아오는 미사일 우선 조준
     if (best) rayD.copy(best);
   }
   pModel.root.updateMatrixWorld(true); const muz = GUNS[P.cur].userData.muzzle.getWorldPosition(new V3());
@@ -4185,6 +4186,7 @@ function fire() {
     const d = rayD.clone(), sw = W.spread * sprMul() * (FOC.on ? .6 : 1); d.x += rand(-sw, sw); d.y += rand(-sw, sw) * .7; d.z += rand(-sw, sw); d.normalize();
     const h = castRay(rayO, d, tmin, W.range), hp = rayO.clone().addScaledVector(d, h.t);
     if (k < 3) tracer(muz, hp);
+    if (shells.length && shootDownMissile(rayO, d, h.t)) { hitAny = true; continue; }
     if (ACT.wild.length && wildShot(rayO, d, h.t, W.dmg)) { hitAny = true; continue; }
     if (h.kind === 'ped') { const p = h.ped; if (p.state !== 'down') crime(p.soldier ? 4 : p.cop ? 3 : 2, p.cop ? .6 : .4); knock(p, d.x * 5, d.z * 5); if (p.cop) p.timer = 10; p.timer = Math.max(p.timer, 7); puff(hp.x, hp.y, hp.z, 2, 0xffffff, 1, .25); hitAny = true; }
     else if (h.kind === 'car') { if (h.car.police) crime(3, .08); damageCar(h.car, W.dmg * (h.car.T.tank ? .06 : .5), true); if (h.car.T.tank && !h.car.dead && Math.random() < .3) glow(hp.x, hp.y, hp.z, .5, .06, 0xffe0a0); puff(hp.x, hp.y, hp.z, 2, 0xffd36b, 2.5, .2); hitAny = true; }
@@ -4451,14 +4453,14 @@ function launch(from, dir, speed, o) {
 function updateShells(dt) {
   for (const s of [...shells]) {
     const near = s.homing && steerShell(s, dt);
-    if (near) { const tg = s.target; if (tg && tg.isDef) damageDef(tg, s.power * .7, s.byPlayer); else if (tg && tg !== 'P' && !tg.isFlare) damageCar(tg, s.power * (tg.T.air ? 2.5 : .9), s.byPlayer); else if (tg === 'P' && player.car) damageCar(player.car, s.power * (player.car.T.air ? 2.5 : player.car.T.tank ? .9 : .6), false); blast(s.p.x, Math.max(.3, s.p.y), s.p.z, s.R, s.power, s.byPlayer, s.src); scene.remove(s.m); shells.splice(shells.indexOf(s), 1); continue; }
+    if (near) { const tg = s.target; if (tg && tg.isDef) damageDef(tg, s.power * .7, s.byPlayer); else if (tg && tg !== 'P' && !tg.isFlare) damageCar(tg, s.power * (tg.T.air ? 2.5 : .9), s.byPlayer); else if (tg === 'P' && player.car) damageCar(player.car, s.power * (player.car.T.air ? 1.2 : player.car.T.tank ? .9 : .35), false); blast(s.p.x, Math.max(.3, s.p.y), s.p.z, s.R, s.power, s.byPlayer, s.src); scene.remove(s.m); shells.splice(shells.indexOf(s), 1); continue; }
     if (s.homing) s.m.lookAt(s.p.clone().add(s.d));
     const step = s.speed * dt, h = castRay(s.p, s.d, 0, step, s.src);
     let done = h.kind !== 'none';
     if (!done && !s.byPlayer && !player.car) { // 걸어다니는 플레이어 근접 판정
       const P = player, q = s.p.clone().addScaledVector(s.d, step / 2); if (Math.hypot(q.x - P.x, q.z - P.z) < 1.2 + step / 2 && q.y < 2.2) { done = true; h.t = step / 2; }
     }
-    if (done) { const hp = s.p.clone().addScaledVector(s.d, h.t); if (s.missile && h.kind === 'car') damageCar(h.car, s.power * (h.car.T.air ? 2.5 : s.homing ? .9 : .7), s.byPlayer); if (h.kind === 'aa') damageDef(h.def, s.power * (s.missile ? .7 : .4), s.byPlayer); blast(hp.x, Math.max(.3, hp.y), hp.z, s.R, s.power, s.byPlayer, s.src); scene.remove(s.m); shells.splice(shells.indexOf(s), 1); continue; }
+    if (done) { const hp = s.p.clone().addScaledVector(s.d, h.t); if (s.missile && h.kind === 'car') damageCar(h.car, s.power * (h.car === player.car && !s.byPlayer ? (h.car.T.air ? 1.2 : h.car.T.tank ? .9 : .35) : h.car.T.air ? 2.5 : s.homing ? .9 : .7), s.byPlayer); if (h.kind === 'aa') damageDef(h.def, s.power * (s.missile ? .7 : .4), s.byPlayer); blast(hp.x, Math.max(.3, hp.y), hp.z, s.R, s.power, s.byPlayer, s.src); scene.remove(s.m); shells.splice(shells.indexOf(s), 1); continue; }
     s.p.addScaledVector(s.d, step); s.m.position.copy(s.p); s.life -= dt;
     if (s.missile && Math.random() < dt * 30) { const b = s.p.clone().addScaledVector(s.d, -1.1); smoke(b.x, b.y, b.z, .55, s.homing ? 2.6 : 1.6, 0xd9d9d9, .5, .15, .12); }
     if (s.missile && Math.random() < dt * 12) { const b = s.p.clone().addScaledVector(s.d, -1.2); glow(b.x, b.y, b.z, 1.3, .08, 0xffc060); }
@@ -4520,6 +4522,7 @@ function jetCannon(c, aimDir, byPlayer, target) {
   if (byPlayer) {
     const o = camera.position.clone(), tmin = camera.position.distanceTo(muz) + 2, d = aimDir.clone(); d.x += rand(-.008, .008); d.y += rand(-.008, .008); d.normalize();
     const h = castRay(o, d, tmin, 320), hp = o.clone().addScaledVector(d, h.t); if (Math.random() < .5) tracer(muz, hp);
+    if (shells.length && shootDownMissile(o, d, h.t)) crossHit = .15;
     if (h.kind === 'ped') { if (h.ped.state !== 'down') { sysRec(h.ped.cop ? 'cop' : 'assault'); crime(h.ped.cop ? 3 : 2, .3); } knock(h.ped, d.x * 6, d.z * 6); h.ped.timer = 8; crossHit = .15; }
     else if (h.kind === 'car') { if (h.car.police) crime(3, .05); damageCar(h.car, 22, true); puff(hp.x, hp.y, hp.z, 1, 0xffd36b, 2, .2); crossHit = .15; }
     else if (h.kind === 'aa') { damageDef(h.def, 12, true); crossHit = .15; }
@@ -4904,11 +4907,22 @@ function fireMissile(from, dir, o) { // o: target, speed, vmax, acc, turn, life,
   smoke(from.x, from.y, from.z, 1.2, 1.8, 0xdddddd, .6, .5, .8); glow(from.x, from.y, from.z, 2.4, .15, 0xffc060);
   noise(.6, clamp(.45 - Math.hypot(from.x - player.x, from.z - player.z) / 700, .05, .4), 900);
 }
+function incomingN() { let n = 0; for (const s of shells) if (s.target === 'P') n++; return n; }
 function aiMissile(c, target, extra = {}) { // 적이 쏘는 유도 미사일
-  const tp = tgtPos(target); if (!tp) return;
+  const tp = tgtPos(target); if (!tp) return; if (target === 'P' && incomingN() >= 2) return;
   const from = new V3(c.x, (c.y || 0) + (c.T && c.T.air ? -.6 : 3.4), c.z), dir = tp.clone().sub(from).normalize();
   if (c.T && c.T.air) from.addScaledVector(dir, 3);
-  fireMissile(from, dir, { target, speed: (c.speed || 0) + 45, vmax: 135, acc: 65, turn: 1.55, life: 9, R: 8, power: 85, byPlayer: false, src: c, prox: 3.6, ...extra });
+  fireMissile(from, dir, { target, speed: (c.speed || 0) + 40, vmax: 115, acc: 50, turn: 1.2, life: 8, R: 7, power: 60, byPlayer: false, src: c, prox: 3, ...extra });
+}
+function shootDownMissile(o, d, tmax) { // 플레이어 총알이 적 미사일을 맞히면 공중 폭발
+  let hit = false;
+  for (const s of [...shells]) {
+    if (s.byPlayer || !s.missile) continue; const v = s.p.clone().sub(o), t = v.dot(d); if (t < 0 || t > tmax + 2) continue;
+    if (v.addScaledVector(d, -t).length() > 2.4) continue;
+    puff(s.p.x, s.p.y, s.p.z, 8, 0xffd35a, 3, .4); explosionFx(s.p.x, s.p.y, s.p.z, 3); smoke(s.p.x, s.p.y, s.p.z, 2.2, 3, 0x3a3734, .6, .4, .6); sfx.boom();
+    scene.remove(s.m); shells.splice(shells.indexOf(s), 1); hit = true; toast('미사일 격추!', '#9be37a'); sysXP('shoot', 3);
+  }
+  return hit;
 }
 function steerShell(s, dt) {
   if (s.acc) s.speed = Math.min(s.vmax, s.speed + s.acc * dt);
@@ -4919,13 +4933,14 @@ function steerShell(s, dt) {
   tp.addScaledVector(tgtVel(s.target), Math.min(dist / s.speed, 1.5) * .8);
   const want = tp.sub(s.p).normalize(), ang = s.d.angleTo(want), mx = s.turn * dt;
   if (ang > 2.1 && dist < 80) { s.target = null; return false; } // 지나쳐서 잠금 해제
+  if (s.target === 'P' && !s.byPlayer && ang > 1.1) { s.target = null; if (s.p.distanceTo(tgtPos('P')) < 250) toast('미사일 따돌림!', '#9be37a'); return false; } // 급선회 회피
   if (ang > 1e-4) { if (ang <= mx) s.d.copy(want); else s.d.lerp(want, mx / ang).normalize(); }
   return false;
 }
 // ================= 플레어 · 연막 =================
 const FLARES = [];
 function dropFlares(c) {
-  const P = player; if ((P.flareT || 0) > clock) return false; P.flareT = clock + (c.T.air ? 4.5 : c.T.wheeled ? 1.2 : 14);
+  const P = player; if ((P.flareT || 0) > clock) return false; P.flareT = clock + (c.T.air ? 3 : c.T.tank ? (c.T.wheeled ? 1.2 : 10) : 6);
   const made = [];
   if (c.T.air) {
     for (let k = 0; k < 10; k++) { const side = k % 2 ? 1 : -1, rx = -Math.cos(c.a) * side, rz = Math.sin(c.a) * side, f = { isFlare: true, p: new V3(c.x, c.y + .3, c.z), v: new V3((c.vx || 0) * .5 + rx * rand(5, 11), rand(-3, 3), (c.vz || 0) * .5 + rz * rand(5, 11)), life: rand(2.6, 3.6) }; FLARES.push(f); made.push(f); }
@@ -4933,9 +4948,9 @@ function dropFlares(c) {
   } else {
     const fx = Math.sin(c.a + (c.tur || 0)), fz = Math.cos(c.a + (c.tur || 0));
     for (let k = 0; k < 16; k++) { const a = (k / 15 - .5) * 2.2, d = rand(6, 16); smoke(c.x + (fx * Math.cos(a) - fz * Math.sin(a)) * d, rand(1, 3.5), c.z + (fz * Math.cos(a) + fx * Math.sin(a)) * d, rand(3.5, 5), rand(10, 14), 0xbfbfbf, .85, .3, .6); }
-    noise(.3, .3, 1500); toast('연막탄 발사! 유도 미사일이 빗나가요', '#d9d9d9');
+    noise(.3, .3, 1500); toast((c.T.tank ? '연막탄' : '연막') + ' 발사! 유도 미사일이 빗나가요', '#d9d9d9');
   }
-  for (const s of shells) if (s.target === 'P' && s.p.distanceTo(tgtPos('P')) < 500 && Math.random() < (c.T.air ? .85 : .75)) s.target = made.length ? pick(made) : null;
+  for (const s of shells) if (s.target === 'P' && s.p.distanceTo(tgtPos('P')) < 700 && Math.random() < (c.T.air ? .95 : .92)) { if (made.length) s.target = pick(made); else { s.target = null; s.d.y = Math.max(s.d.y, 0) + .7; s.d.x += rand(-.6, .6); s.d.z += rand(-.6, .6); s.d.normalize(); } } // 연막: 빗나간 미사일은 위로 꺾임
   return true;
 }
 function updateFlares(dt) {
@@ -4983,7 +4998,7 @@ function updateMissileWarn(dt) {
       $('mwDist').innerHTML = `${Math.round(nd)}m<small>${eta < 30 ? '약 ' + eta.toFixed(1) + '초' : ''}${cnt > 1 ? ' · ' + cnt + '발' : ''}</small>`;
       el.style.background = nd < 120 ? 'rgba(235,10,20,.95)' : nd < 300 ? 'rgba(210,40,30,.9)' : 'rgba(170,40,50,.85)'; }
     el.style.display = 'block'; el.style.opacity = Math.floor(clock * 6) % 2 ? 1 : .55; document.body.classList.add('mw');
-    const c = player.car; el.lastChild.textContent = c && (c.T.air || c.T.tank) ? (IS_TOUCH ? (c.T.air ? ' · [플레어]' : ' · [연막]') : (c.T.air ? ' · X 플레어' : ' · X 연막')) : ' · 건물 뒤로 피하세요';
+    const c = player.car; el.lastChild.textContent = c ? (IS_TOUCH ? (c.T.air ? ' · [플레어] · 급선회' : ' · [연막] · 건물 뒤로') : (c.T.air ? ' · X 플레어 · 급선회' : ' · X 연막 · 건물 뒤로')) : ' · 총으로 격추 · 건물 뒤로';
     mwarnT -= dt; if (mwarnT <= 0) { mwarnT = nd < 250 ? .16 : .4; beep(1300, .07, 'square', .04); }
   } else if (el.style.display !== 'none') { el.style.display = 'none'; document.body.classList.remove('mw'); }
 }
@@ -5041,9 +5056,9 @@ function updateSams(dt, tgt) {
     if (tgt) { const dx = tgt.x - S.x, dz = tgt.z - S.z, hd = Math.hypot(dx, dz); if (hd < 1100) { yaw = Math.atan2(dx, dz); pit = -clamp(Math.atan2(tgt.y, hd) + .25, .35, 1.3); on = true; } }
     S.tur.rotation.y += angDiff(yaw, S.tur.rotation.y) * Math.min(1, dt * (on ? 1.8 : .5)); S.rack.rotation.x = lerp(S.rack.rotation.x, pit, Math.min(1, dt * 2));
     S.cool -= dt; S.lock = on ? S.lock + dt : 0;
-    if (on && S.lock > 2.2 && S.cool <= 0) {
-      S.cool = rand(6, 8); S.g.updateMatrixWorld(true); const from = S.tubes[S.shot = ((S.shot || 0) + 1) % 4].getWorldPosition(new V3()), dir = tgtPos('P').sub(from).normalize(); dir.y = Math.max(dir.y, .35); dir.normalize();
-      fireMissile(from.addScaledVector(dir, 1.5), dir, { target: 'P', speed: 35, vmax: 150, acc: 75, turn: 1.65, life: 11, R: 9, power: 95, byPlayer: false, src: S, prox: 5 });
+    if (on && S.lock > 3 && S.cool <= 0 && incomingN() < 2) {
+      S.cool = rand(9, 12); S.g.updateMatrixWorld(true); const from = S.tubes[S.shot = ((S.shot || 0) + 1) % 4].getWorldPosition(new V3()), dir = tgtPos('P').sub(from).normalize(); dir.y = Math.max(dir.y, .35); dir.normalize();
+      fireMissile(from.addScaledVector(dir, 1.5), dir, { target: 'P', speed: 35, vmax: 130, acc: 60, turn: 1.35, life: 10, R: 8, power: 75, byPlayer: false, src: S, prox: 4 });
       for (let i = 0; i < 6; i++) smoke(S.x + rand(-2, 2), .8, S.z + rand(-2, 2), 2, 3, 0xcfcfcf, .55, .4, 1.5);
       if (clock - aaWarnT > 10) { aaWarnT = clock; toast('지대공 미사일 발사! 플레어로 피하세요', '#ff8a3d'); }
     }
@@ -5067,7 +5082,7 @@ function armyHeliAI(c, dt) {
     const wantY = Math.max(38, ty + 28, ahead + 16); lift = clamp((wantY - c.y) / 6, -1, 1); if (ahead > c.y - 6) fwd = Math.min(fwd, .15);
     H.cool -= dt; H.mcool -= dt; const err = Math.abs(angDiff(face, c.a));
     if (H.cool <= 0 && dist < 180 && err < .35 && P.down <= 0) { H.burst++; if (H.burst > 14) { H.burst = 0; H.cool = rand(1.6, 2.6); } else H.cool = .09; jetCannon(c, null, false, tgt); }
-    if (H.mcool <= 0 && dist < 420 && err < .7 && P.down <= 0) { H.mcool = rand(7, 10); aiMissile(c, 'P'); }
+    if (H.mcool <= 0 && P.car && dist < 420 && err < .7 && P.down <= 0) { H.mcool = rand(11, 15); aiMissile(c, 'P'); }
   }
   updateHeli(c, dt, { fwd, lift, desYaw, power: true });
 }
@@ -5105,7 +5120,7 @@ function updateMilx(dt) {
   else if (!c && P.cur === 'homing' && P.down <= 0 && !P.chute && (P.ammo.homing || 0) > 0) updateLock(dt, true, camera.position, dir, 520, .16);
   else updateLock(dt, false);
   if (flareHeld && c && !c.dead && c.T.tank && c.T.wheeled && (P.flareT || 0) <= clock) flarePressed = true; // 장갑차: 누르고 있으면 연막을 계속 뿜음
-  if (flarePressed) { flarePressed = false; if (c && !c.dead && (c.T.air || c.T.tank) && !dropFlares(c)) toast((c.T.air ? '플레어' : '연막탄') + ' 재장전 중 · ' + Math.ceil(P.flareT - clock) + '초', '#ffd9a0'); }
+  if (flarePressed) { flarePressed = false; if (c && !c.dead && !dropFlares(c)) toast((c.T.air ? '플레어' : '연막') + ' 재장전 중 · ' + Math.ceil(P.flareT - clock) + '초', '#ffd9a0'); }
   if (!c || !c.T.heli) missPressed = false;
   updateSams(dt, c && c.T.air && !c.dead && c.y > 8 && P.stars >= 4 ? c : null);
 }
@@ -5158,7 +5173,7 @@ function jetAI(c, dt) {
     desYaw = Math.atan2(dx, dz); desP = clamp(Math.atan2(dy, hd), -.75, .3); thr = .65;
     const err = Math.abs(angDiff(desYaw, c.a)) + Math.abs(desP - c.jp);
     if (err < .16 && Math.hypot(hd, dy) < 300 && c.cool <= 0) jetCannon(c, null, false, tgt);
-    if (P.car && J.mcool <= 0 && Math.hypot(hd, dy) < 750 && Math.abs(angDiff(desYaw, c.a)) < .6) { J.mcool = rand(9, 13); aiMissile(c, 'P'); }
+    if (P.car && J.mcool <= 0 && Math.hypot(hd, dy) < 750 && Math.abs(angDiff(desYaw, c.a)) < .6) { J.mcool = rand(13, 18); aiMissile(c, 'P'); }
     if (c.y < 55 || Math.hypot(hd, dy) < 75 || J.t <= 0) { J.mode = 'pull'; J.t = 3.5; }
   } else { desP = .6; thr = 1; if (J.t <= 0) { J.mode = 'orbit'; J.t = rand(6, 9); } }
   if (c.y < 45) desP = Math.max(desP, .55);
@@ -8885,7 +8900,7 @@ function updateHUD() {
   if (P.car !== radio.car) { radio.car = P.car; if (P.car) radio.until = performance.now() + 2600; }
   const rv = $('radio'), rk = P.car && performance.now() < radio.until ? String(radio.st) : '';
   if (rv.dataset.k !== rk) { rv.dataset.k = rk; rv.style.display = rk ? 'block' : 'none'; if (rk) rv.innerHTML = radio.st ? `♪ ${STATIONS[radio.st].name}<small>${STATIONS[radio.st].sub}</small>` : '라디오 끔'; }
-  if (IS_TOUCH) { const tr = $('tR'), v = P.car ? '' : 'none'; if (tr.style.display !== v) tr.style.display = v; const vg = P.car ? 'none' : ''; if ($('tG').style.display !== vg) $('tG').style.display = vg; const vx = VT && (VT.air || VT.tank) ? '' : 'none'; if ($('tX').style.display !== vx) { $('tX').style.display = vx; } $('tX').textContent = VT && VT.tank ? '연막' : '플레어'; const vm = VT && VT.heli && VT.gun ? '' : 'none'; if ($('tM').style.display !== vm) $('tM').style.display = vm; }
+  if (IS_TOUCH) { const tr = $('tR'), v = P.car ? '' : 'none'; if (tr.style.display !== v) tr.style.display = v; const vg = P.car ? 'none' : ''; if ($('tG').style.display !== vg) $('tG').style.display = vg; const vx = VT ? '' : 'none'; if ($('tX').style.display !== vx) { $('tX').style.display = vx; } $('tX').textContent = VT && !VT.air ? '연막' : '플레어'; const vm = VT && VT.heli && VT.gun ? '' : 'none'; if ($('tM').style.display !== vm) $('tM').style.display = vm; }
   drawMini();
 }
 
@@ -9154,6 +9169,7 @@ Object.assign(window.__g, { ACT, FISH, GAME, MODS, PRIZES, TREAS, startFishing, 
 Object.assign(window.__g, { LF, LIFE, LIFE0, lifeLoad, lifeTick, lifeEat, needEat, emoDo, emoToggle, lifeStand, hailTaxi, ticket, trafficTick, lifePlace, lifeDests, curbAt, BENCHES, sitBench, useWC, VEND, inCity, ride, copSees, SIGLIGHTS, sigState, morning, placeAct, removeCar, EXT0, MALLFOOD, BBQ, laneSpawn, patrolWant });
 Object.assign(window.__g, { carH, deployCops, makeCop });
 Object.assign(window.__g, { dropFlares, get flareHeld() { return flareHeld; } });
+Object.assign(window.__g, { incomingN, shootDownMissile, aiMissile, steerShell, updateShells });
 </script>
 </body>
 </html>
