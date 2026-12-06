@@ -222,6 +222,55 @@
     #tM{right:calc(120px + env(safe-area-inset-right,0px))!important;bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
     #knob{width:84px;height:84px;margin:-42px 0 0 -42px}
   }
+
+  #enbar,#focbar{position:absolute;left:50%;transform:translateX(-50%);width:130px;height:5px;border-radius:3px;background:rgba(0,0,0,.5);overflow:hidden;display:none}
+  #enbar{bottom:calc(112px + env(safe-area-inset-bottom,0px))} #focbar{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+  #enbar i,#focbar i{display:block;height:100%;background:#7ee0a8;border-radius:3px}
+  #focbar i{background:#ffd23f} #enbar.low i{background:#ff7a59;animation:blink .6s steps(2) infinite}
+  #wdesc{position:absolute;left:max(14px,env(safe-area-inset-left,0px));top:calc(114px + env(safe-area-inset-top,0px));font:800 11px system-ui,sans-serif;color:#7dff9a;background:rgba(0,0,0,.5);padding:2px 7px;border-radius:6px;display:none}
+  #phbtn{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:6px;background:var(--panel);border:0;color:#fff;font:800 13px system-ui,sans-serif;padding:7px 12px;border-radius:999px}
+  #phbtn kbd{font:800 11px system-ui,sans-serif;background:rgba(255,255,255,.16);border-radius:4px;padding:1px 5px}
+  #phdot{position:absolute;right:-4px;top:-5px;min-width:17px;height:17px;border-radius:9px;background:#ff3b5c;color:#fff;font-size:10px;display:none;align-items:center;justify-content:center}
+  @media (pointer:coarse){#phbtn{display:none}}
+  #tPh{right:calc(174px + env(safe-area-inset-right,0px));bottom:calc(194px + env(safe-area-inset-bottom,0px))}
+  #tV{right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(234px + env(safe-area-inset-bottom,0px))}
+  #tV.lit{background:rgba(255,210,63,.55);border-color:#ffd23f}
+  @media (max-height:480px) and (min-aspect-ratio:1/1){#tPh{right:calc(176px + env(safe-area-inset-right,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px))}#tV{right:calc(120px + env(safe-area-inset-right,0px));bottom:calc(120px + env(safe-area-inset-bottom,0px))}#enbar{bottom:calc(52px + env(safe-area-inset-bottom,0px))}#focbar{bottom:calc(60px + env(safe-area-inset-bottom,0px))}#wdesc{top:calc(78px + env(safe-area-inset-top,0px))}}
+  #focusfx{position:fixed;inset:0;pointer-events:none;z-index:1;display:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 40%,rgba(10,14,30,.6) 100%),rgba(40,60,110,.08)}
+  body.focus #focusfx{display:block} body.focus #c{filter:saturate(.45) contrast(1.12) brightness(.96)}
+  #phone{position:fixed;inset:0;z-index:7;display:flex;align-items:center;justify-content:flex-end;padding:16px max(28px,env(safe-area-inset-right,0px)) 16px 16px;box-sizing:border-box;background:rgba(4,6,14,.25)}
+  #phone[hidden]{display:none}
+  #phone .ph{width:min(330px,100%);height:min(640px,100%);background:#0e1222;border-radius:34px;border:7px solid #1b1f2c;box-shadow:0 0 0 2px #3a4152,0 24px 70px rgba(0,0,0,.7);display:flex;flex-direction:column;overflow:hidden;color:#eef1ff;font-family:system-ui,sans-serif;animation:phin .22s ease-out}
+  @keyframes phin{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+  #phone .ph-sb{display:flex;justify-content:space-between;align-items:center;padding:9px 20px 4px;font:700 12px system-ui,sans-serif;color:#cfd6ff}
+  #phone .ph-sb::after{content:'';order:1}
+  #phone .ph-hd{display:flex;align-items:center;gap:8px;padding:4px 12px 8px}
+  #phone .ph-hd b{flex:1;font-size:17px}
+  #phone .ph-hd button{font:800 13px system-ui,sans-serif;color:#fff;background:#252b44;border:0;border-radius:999px;padding:6px 12px;cursor:pointer}
+  #phBody{flex:1;overflow:auto;padding:0 12px 14px;display:flex;flex-direction:column;gap:8px}
+  .ph-home{display:flex;flex-direction:column;gap:18px;padding-top:6px}
+  .ph-wid{background:linear-gradient(150deg,#2a3c7a,#5b3a8a);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:3px}
+  .ph-wid b{font-size:40px;font-weight:300;letter-spacing:-.02em;font-variant-numeric:tabular-nums} .ph-wid span{font-weight:700} .ph-wid small{color:#c9cff5}
+  .ph-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px}
+  .ph-app{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;color:#e7eaff;font:600 11px system-ui,sans-serif;cursor:pointer;padding:0}
+  .ph-app i{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:22px;color:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+  .ph-app em{position:absolute;top:-4px;right:8px;background:#ff3b5c;color:#fff;font:800 10px system-ui,sans-serif;border-radius:9px;min-width:17px;height:17px;display:flex;align-items:center;justify-content:center;font-style:normal}
+  .ph-app:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:12px}
+  .ph-st,.ph-card,.ph-post{background:#181d33;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:5px}
+  .ph-st>div{display:flex;justify-content:space-between} .ph-st span{color:#aab3e0;font-weight:700;font-size:13px}
+  .ph-st i,.ph-card i{display:block;height:7px;border-radius:4px;background:#2a3152;overflow:hidden} .ph-st u,.ph-card u{display:block;height:100%;border-radius:4px}
+  .ph-st em{font-style:normal;font-size:11px;color:#8f98c8} .ph-st small,.ph-card small{font-size:12px;color:#aab3e0}
+  .ph-card b{font-size:17px} .ph-card.dark{background:linear-gradient(150deg,#3a1420,#1a1222)} .ph-card .stars{color:#ffd23f;font-size:22px;letter-spacing:1px} .ph-card .stars span{color:#3a4060}
+  .ph-card.wx{align-items:center;background:linear-gradient(170deg,#3a6fd8,#2a3c7a)} .ph-card.wx .big{font-size:44px} .ph-card.wx b{font-size:34px;font-weight:300}
+  .ph-desc{font-size:13px;line-height:1.7;background:#11152a;border-radius:10px;padding:7px 9px} .ph-desc span{display:block;color:#ff9aa8;font-weight:800;font-size:11px}
+  .ph-desc i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:3px;box-shadow:0 0 0 1px rgba(255,255,255,.3)}
+  .ph-list{background:#181d33;border-radius:14px;padding:4px 12px} .ph-list div{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #252b46;font-size:13px} .ph-list div:last-child{border:0} .ph-list span{color:#aab3e0}
+  .ph-post>div{display:flex;justify-content:space-between;font-size:13px} .ph-post p{margin:0;font-size:14px;line-height:1.45} .ph-post small{color:#8f98c8;font-size:11px} .ph-post.me{background:#1d2a44}
+  .ph-car{display:grid;grid-template-columns:14px 1fr;gap:2px 8px;align-items:center;padding:4px 0} .ph-car i{width:14px;height:14px;border-radius:4px} .ph-car small{grid-column:2}
+  .ph-dex{display:flex;flex-wrap:wrap;gap:4px} .ph-dex span{font-size:11px;padding:3px 7px;border-radius:999px;background:#11152a;color:#555d85} .ph-dex span.on{background:#2e2552;color:#e3d8ff}
+  .ph-note{font-size:12px;color:#aab3e0;padding:4px 2px;line-height:1.5}
+  body.phoning #hud{opacity:.55}
+  @media (max-height:480px){#phone{justify-content:center}#phone .ph{height:100%;width:min(560px,100%);border-radius:22px}.ph-grid{grid-template-columns:repeat(7,1fr)}}
   #mg{position:absolute;left:50%;bottom:calc(66px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--panel);padding:8px 14px;border-radius:12px;font-weight:700;display:none;min-width:260px;max-width:calc(100vw - 32px);text-align:center;pointer-events:none;font-size:14px}
   #mg small{display:block;margin-top:5px;font-size:11px;opacity:.8}
   .mgbar{position:relative;height:12px;border-radius:6px;background:rgba(0,0,0,.45);margin-top:6px;overflow:hidden}
@@ -245,11 +294,11 @@
 <canvas id="c"></canvas>
 <div id="fxv"></div><div id="fxg"></div><canvas id="fxd"></canvas><div id="fxs"></div>
 <div id="uw"></div>
-<div id="hud">
+<div id="focusfx"></div><div id="hud">
   <div id="money">$0</div>
   <div id="hpbar"><i id="hp"></i></div>
   <div id="arbar"><i id="ar"></i></div>
-  <div id="wanted" hidden aria-label="수배 등급"><b>★</b><b>★</b><b>★</b><b>★</b><b>★</b></div>
+  <div id="wanted" hidden aria-label="수배 등급"><b>★</b><b>★</b><b>★</b><b>★</b><b>★</b><b>★</b></div><div id="wdesc"></div><div id="enbar"><i></i></div><div id="focbar"><i></i></div><button id="phbtn" type="button" aria-label="휴대폰 열기">📱 휴대폰 <kbd>P</kbd><span id="phdot"></span></button>
   <div id="busted"></div>
   <div id="toasts"></div>
   <div id="mission" hidden></div>
@@ -281,6 +330,8 @@
   <div class="tb" id="tX" style="right:calc(96px + env(safe-area-inset-right,0px));bottom:calc(194px + env(safe-area-inset-bottom,0px));display:none">플레어</div>
   <div class="tb" id="tM" style="right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(234px + env(safe-area-inset-bottom,0px));display:none">미사일</div>
   <div class="tb" id="tG" style="right:calc(174px + env(safe-area-inset-right,0px));bottom:calc(112px + env(safe-area-inset-bottom,0px))">차고</div>
+  <div class="tb" id="tPh">폰</div>
+  <div class="tb" id="tV">집중</div>
   <div class="tb" id="tW" style="right:calc(96px + env(safe-area-inset-right,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px))">무기</div>
 </div>
 <div id="shop" hidden>
@@ -290,6 +341,7 @@
   </div>
 </div>
 <div id="mg2" hidden><div class="box"><header><b id="mg2T"></b><span id="mg2S"></span><button id="mg2X" type="button">그만하기</button></header><canvas id="mg2c"></canvas></div></div>
+<div id="phone" hidden><div class="ph" role="dialog" aria-modal="true" aria-label="휴대폰"><div class="ph-sb"><span id="phTime"></span><span id="phTemp"></span></div><div class="ph-hd"><button id="phBack" type="button">‹ 홈</button><b id="phTitle"></b><button id="phX" type="button">닫기</button></div><div id="phBody"></div></div></div>
 <div id="map" hidden>
   <header><b>지도</b><span>휠·두 손가락으로 확대 · 끌어서 이동 · 누르면 목적지</span><button id="mapIn" type="button" aria-label="확대">＋</button><button id="mapOut" type="button" aria-label="축소">－</button><button id="mapMe" type="button">내 위치</button><button id="mapGarage" type="button">내 차고</button><button id="mapClear" type="button">목적지 지우기</button><button id="mapClose" class="pri" type="button">닫기</button></header>
   <canvas id="mapc"></canvas>
@@ -305,7 +357,9 @@
     마우스 시점 회전 &nbsp; 클릭 / <kbd>E</kbd> 펀치 · 사격 &nbsp; <kbd>F</kbd> 차 타기 · 내리기<br>
     <kbd>1</kbd>~<kbd>5</kbd> · <kbd>Q</kbd> · 휠 무기 바꾸기 &nbsp; 총포상 · 자동차 매장은 시작 지점 길 건너편<br>
     범죄를 저지르면 경찰 수배 ★ · 경찰 눈을 피해 숨으면 해제<br>
-    ★3 경찰 헬기 · ★5 군대 출동 · 동쪽 군사 기지에서 전차 · 전투기 · 헬기 탈취<br>
+    ★3 경찰 헬기 · ★5 군대 출동 · 총동원령에서 버티면 ★6 · 옷·차를 바꾸면 경찰이 못 알아봐요<br>
+    동쪽 군사 기지에서 전차 · 전투기 · 헬기 탈취<br>
+    <kbd>P</kbd> 휴대폰 (건강 · 범죄 기록 · SNS · 날씨 예보 · 도감) &nbsp; <kbd>V</kbd> 집중 (슬로모션)<br>
     매장에서 오토바이 · 헬기 구매 · 헬기 <kbd>Space</kbd> 상승 <kbd>Shift</kbd> 하강 · 공중에서 <kbd>F</kbd> 낙하산<br>
     <kbd>M</kbd> 지도 · GPS &nbsp; <kbd>R</kbd> 장전 · 차 안에선 라디오 &nbsp; <kbd>C</kbd> 카메라 &nbsp; <kbd>N</kbd> 소리 &nbsp; <kbd>Esc</kbd> 마우스<br>
     편의점에서 간식 · 복권 (총을 들면 강도) · 옷가게에서 옷 갈아입기<br>
@@ -315,7 +369,8 @@
     왼쪽 조이스틱 이동 · 오른쪽 화면을 끌어서 시점 회전<br>
     <kbd class="t">탑승</kbd> 차 타기 · 내리기 (하늘에선 낙하산) &nbsp; <kbd class="t">펀치</kbd> 공격 &nbsp; <kbd class="t">무기</kbd> 바꾸기<br>
     헬기는 <kbd class="t">상승</kbd> <kbd class="t">하강</kbd> &nbsp; 미니맵을 누르면 지도 · GPS<br>
-    범죄를 저지르면 경찰 수배 ★ · ★3 경찰 헬기 · ★5 군대 출동<br>
+    범죄를 저지르면 경찰 수배 ★ · ★3 경찰 헬기 · ★5 군대 출동 · 최고 ★6<br>
+    <kbd class="t">폰</kbd> 휴대폰 &nbsp; <kbd class="t">집중</kbd> 슬로모션<br>
     총포상 · 자동차 매장은 시작 지점 길 건너편 · 그 뒤 골목엔 편의점 · 옷가게<br>
     노란 빛기둥 = 배달 미션 · 하늘색 빛기둥 = 레이스
   </div>
@@ -4083,7 +4138,7 @@ function fire() {
   ejectCasing(muz.clone().addScaledVector(rayD, -.25), P.cur);
   if (!IS_TOUCH) { cam.pitch = clamp(cam.pitch - (P.cur === 'shotgun' ? .035 : P.cur === 'sniper' ? .045 : .01), pitchMin(), pitchMax()); cam.yaw += rand(-.004, .004); }
   for (let k = 0; k < W.pellets; k++) {
-    const d = rayD.clone(); d.x += rand(-W.spread, W.spread); d.y += rand(-W.spread, W.spread) * .7; d.z += rand(-W.spread, W.spread); d.normalize();
+    const d = rayD.clone(), sw = W.spread * sprMul() * (FOC.on ? .6 : 1); d.x += rand(-sw, sw); d.y += rand(-sw, sw) * .7; d.z += rand(-sw, sw); d.normalize();
     const h = castRay(rayO, d, tmin, W.range), hp = rayO.clone().addScaledVector(d, h.t);
     if (k < 3) tracer(muz, hp);
     if (ACT.wild.length && wildShot(rayO, d, h.t, W.dmg)) { hitAny = true; continue; }
@@ -4093,7 +4148,7 @@ function fire() {
     else if (h.kind !== 'none') { puff(hp.x, hp.y, hp.z, 2, h.kind === 'ground' ? 0x8a8a8a : 0xbdb6aa, 1.2, .5); const n = h.kind === 'ground' ? new V3(0, 1, 0) : wallNormal(hp); if (n) { bulletHole(hp, n); if (h.kind === 'wall' && Math.random() < .5) glow(hp.x + n.x * .05, hp.y, hp.z + n.z * .05, .45, .06, 0xffd080); } }
   }
   const fl = new THREE.Mesh(flashG, flashM); fl.position.copy(muz); fl.scale.setScalar(P.cur === 'shotgun' ? 2.2 : 1.4); scene.add(fl); fx.push({ o: fl, life: .045 });
-  if (hitAny) crossHit = .15;
+  if (hitAny) { crossHit = .15; sysXP('shoot', 1); if (FOC.on) FOC.e = Math.min(1, FOC.e + .02); }
   if (peds.some(q => d2(q.x, q.z, P.x, P.z) < 40) || policeNear(60)) crime(1, .02);
   scare(P.x, P.z, 35, 4, 7, L_GUN); ACT.shotT = clock; ACT.shotX = P.x; ACT.shotZ = P.z;
   for (const c of cars) if (c.ai && d2(c.x, c.z, P.x, P.z) < 45) c.ai.panic = 4;
@@ -4239,7 +4294,7 @@ let regCur = '', regCand = '', regT = 0, regShow = 0, faceT = 0;
 function updateRealism(dt) {
   updatePlaces(dt);
   updateLA(dt); updateAmb(dt); updateScreenFX(dt); updateBirds(dt); updateExhaust(dt);
-  { const E = ENV, tw = .28 + E.cloud * .15 + E.rain * .45 + (E.wx === 'storm' ? .55 : 0); WINDU.uW.value = lerp(WINDU.uW.value, tw, Math.min(1, dt * .5)); WINDU.uT.value += dt * (.8 + WINDU.uW.value * .7); }
+  { const E = ENV, tw = .28 + E.cloud * .15 + E.rain * .45 + (E.wx === 'storm' ? .55 : 0) + (E.dust || 0) * .75; WINDU.uW.value = lerp(WINDU.uW.value, tw, Math.min(1, dt * .5)); WINDU.uT.value += dt * (.8 + WINDU.uW.value * .7); }
   const P = player, E = ENV, cx = camera.position.x, cz = camera.position.z;
   // 지역 이름: 1.2초 머물면 표시
   { const r = regionAt(P.x, P.z); if (r !== regCand) { regCand = r; regT = 0; } regT += dt; if (regT > 1.2 && regCand !== regCur && started) { const first = !regCur; regCur = regCand; if (!first) { const el = $('area'); el.textContent = regCur; el.classList.add('on'); regShow = 3; } } if (regShow > 0) { regShow -= dt; if (regShow <= 0) $('area').classList.remove('on'); } }
@@ -4420,7 +4475,7 @@ function jetCannon(c, aimDir, byPlayer, target) {
   if (byPlayer) {
     const o = camera.position.clone(), tmin = camera.position.distanceTo(muz) + 2, d = aimDir.clone(); d.x += rand(-.008, .008); d.y += rand(-.008, .008); d.normalize();
     const h = castRay(o, d, tmin, 320), hp = o.clone().addScaledVector(d, h.t); if (Math.random() < .5) tracer(muz, hp);
-    if (h.kind === 'ped') { if (h.ped.state !== 'down') crime(h.ped.cop ? 3 : 2, .3); knock(h.ped, d.x * 6, d.z * 6); h.ped.timer = 8; crossHit = .15; }
+    if (h.kind === 'ped') { if (h.ped.state !== 'down') { sysRec(h.ped.cop ? 'cop' : 'assault'); crime(h.ped.cop ? 3 : 2, .3); } knock(h.ped, d.x * 6, d.z * 6); h.ped.timer = 8; crossHit = .15; }
     else if (h.kind === 'car') { if (h.car.police) crime(3, .05); damageCar(h.car, 22, true); puff(hp.x, hp.y, hp.z, 1, 0xffd36b, 2, .2); crossHit = .15; }
     else if (h.kind === 'aa') { damageDef(h.def, 12, true); crossHit = .15; }
     else if (h.kind !== 'none') puff(hp.x, hp.y, hp.z, 1, 0x9a9a9a, 1.5, .4);
@@ -4554,8 +4609,8 @@ function bikeFall(c, sp) { // 오토바이에서 튕겨 나감
 // ================= 경찰 수배 =================
 function crime(min, add) {
   const P = player, before = P.stars;
-  P.heat = Math.min(5.99, Math.max(P.heat, min) + add);
-  P.stars = Math.min(5, Math.floor(P.heat));
+  P.heat = Math.min(mobil ? 6.99 : 5.99, Math.max(P.heat, min) + add);
+  P.stars = Math.min(6, Math.floor(P.heat)); sysCrime();
   if (P.stars > 0) P.lastSeen = clock;
   if (P.stars > before) { toast(P.stars === 1 ? '경찰이 출동했어요!' : '수배 등급 ' + '★'.repeat(P.stars), '#5aa9ff'); beep(520, .12, 'square', .05); setTimeout(() => beep(390, .16, 'square', .05), 120); policeT = Math.min(policeT, .3); }
 }
@@ -4975,7 +5030,7 @@ function armyHeliAI(c, dt) {
 let mobil = false, fiveT = 0, artT = 12;
 const ART = [];
 function startMobil() {
-  mobil = true; artT = 8; armyT = 0; truckT = 0;
+  mobil = true; artT = 8; armyT = 0; truckT = 0; snsPost('베이 속보', '[속보] 총동원령 발령 · ' + (regionAt(player.x, player.z) || '시내') + ' 일대 군 병력 투입', 0, '📢');
   bigMsg('총동원령 발령!', '전차 · 장갑차 · 전투기 · 공격헬기 · 포병이 몰려와요', '#ff5a3d');
   [220, 180, 220, 180].forEach((f, i) => setTimeout(() => beep(f, .35, 'sawtooth', .05), i * 380));
 }
@@ -5169,7 +5224,7 @@ function removePolice() { for (const p of [...peds]) if (p.cop && !p.post) remov
 const bustFine = s => 200 + s * 250, surrenderCost = s => Math.round(bustFine(s) * .5 / 10) * 10; // 밸런스: 자수하면 벌금 절반
 function busted() {
   const P = player, fine = Math.min(P.money, bustFine(P.stars));
-  P.money -= fine; if (P.car) { P.car.driver = null; P.car = null; }
+  P.money -= fine; sysBusted(fine); if (P.car) { P.car.driver = null; P.car = null; }
   clearWanted(); removePolice();
   P.x = HOSPITAL.x; P.z = HOSPITAL.z; P.down = 0; P.y = 0; P.chute = null; P.vx = P.vz = 0; pModel.root.visible = true; cam.dist = 4.3;
   bigMsg('체포됐습니다', '벌금 -$' + fine, '#5aa9ff'); sfx.fail(); if (mission) endMission(false, ''); if (favor) endFavor(false, '체포돼서 의뢰를 못 끝냈어요');
@@ -5178,15 +5233,16 @@ let intT;
 function updateWanted(dt) {
   const P = player;
   if (P.stars === 0) { P.heat = Math.max(0, P.heat - dt * .02); P.arrestT = 0; if (sirenG && AC) sirenG.gain.setTargetAtTime(0, AC.currentTime, .2); return; }
+  sysWanted(dt);
   // 경찰 증원
   policeT -= dt;
   const units = cars.filter(c => c.police && !c.dead && !c.T.air && (c.driver === 'police' || c.deployed) && d2(c.x, c.z, P.x, P.z) < 260).length;
-  if (policeT <= 0) { policeT = 2.2; if (units < P.stars + (P.stars >= 4 ? 1 : 0)) spawnPolice(); }
+  if (policeT <= 0) { policeT = 2.2 * (1 - notorK() * .3); if (units < P.stars + (P.stars >= 4 ? 1 : 0)) spawnPolice(); }
   if (P.stars >= 5) fiveT += dt;
   if (!mobil && P.stars >= 4 && (fiveT > 40 || defKills > 0)) startMobil();
-  if (mobil) { artT -= dt; if (artT <= 0) { artT = rand(16, 22); if (P.down <= 0) artillery(); } }
+  if (mobil) { artT -= dt; if (artT <= 0) { artT = P.stars >= 6 ? rand(9, 13) : rand(16, 22); if (P.down <= 0) artillery(); } }
   if (P.stars >= 5 || mobil) { ahT = (ahT || 0) - dt; if (ahT <= 0) { ahT = 9; if (cars.filter(c => c.army && c.T.heli && !c.dead && !c.leave).length < (mobil ? 2 : 1)) spawnArmyHeli(); } }
-  if (P.stars >= 5 || mobil) { armyT -= dt; if (armyT <= 0) { armyT = mobil ? 3.5 : 5; if (cars.filter(c => c.army && c.T.tank && !c.dead && c.driver === 'army').length < (mobil ? 4 : 2)) { const nt = Math.random() < .45 ? 'apc' : 'tank'; if (spawnArmyTank(nt) && !cars.some(c => c.army && c.T.tank && c !== cars[cars.length - 1])) toast('군대가 출동했어요! ' + CT[nt].name + ' 접근 중', '#9fd36b'); } if (mobil && cars.filter(c => c.army && c.T.air && !c.T.heli && !c.dead && !c.leave).length < 2) spawnArmyJet(); } } // 밸런스: 전투기는 총동원령 때만
+  if (P.stars >= 5 || mobil) { armyT -= dt; if (armyT <= 0) { armyT = mobil ? 3.5 : 5; if (cars.filter(c => c.army && c.T.tank && !c.dead && c.driver === 'army').length < (mobil ? (P.stars >= 6 ? 6 : 4) : 2)) { const nt = Math.random() < .45 ? 'apc' : 'tank'; if (spawnArmyTank(nt) && !cars.some(c => c.army && c.T.tank && c !== cars[cars.length - 1])) toast('군대가 출동했어요! ' + CT[nt].name + ' 접근 중', '#9fd36b'); } if (mobil && cars.filter(c => c.army && c.T.air && !c.T.heli && !c.dead && !c.leave).length < (P.stars >= 6 ? 3 : 2)) spawnArmyJet(); } } // 밸런스: 전투기는 총동원령 때만
   if (P.stars >= 4) { truckT -= dt; if (truckT <= 0) { truckT = mobil ? 8 : 14; if (cars.filter(c => c.army && c.type === 'truck' && c.driver === 'army' && !c.dead).length < (mobil ? 2 : 1) && peds.filter(q => q.soldier && !q.post && q.state === 'chase').length < (mobil ? 10 : 6) && spawnArmyTank('truck')) toast('군용 트럭이 병력을 싣고 오고 있어요!', '#9fd36b'); } }
   if (P.car && P.car.stolen && P.car.T.mil && P.car.T.air && P.stars >= 4 && !mobil) { // 훔친 군용기 → 전투기 요격
     if (!P.radarWarn) { P.radarWarn = true; toast('군 레이더에 추적당하는 중 · 기체를 버리고 숨어야 수배가 풀려요', '#ff8a3d'); }
@@ -5204,7 +5260,7 @@ function updateWanted(dt) {
       || !!(P.car && P.car.stolen && P.car.T.mil && P.car.T.air && !P.car.dead); // 훔친 군용기는 군 레이더가 계속 추적
     if (seen) P.lastSeen = clock;
   }
-  if (clock - P.lastSeen > 9 + P.stars * 3.5) { clearWanted(); toast('수배가 해제됐어요', '#7dff9a'); sfx.win(); return; }
+  if (clock - P.lastSeen > escapeNeed()) { sysEscape(); clearWanted(); toast('수배가 해제됐어요', '#7dff9a'); sfx.win(); return; }
   // 체포
   if (arrestNear) { P.arrestT += dt; if (P.arrestT > (P.car ? 1.6 : 1.1)) { busted(); return; } } else P.arrestT = Math.max(0, P.arrestT - dt * 2);
   arrestNear = false;
@@ -5380,7 +5436,7 @@ function buy(id) {
   else if (k === 'lotto') { if (P.money < 10) return false; P.money -= 10; const r = Math.random(), win = r < .001 ? 5000 : r < .016 ? 100 : r < .136 ? 20 : 0; P.money += win; msg = win ? `복권 당첨! +$${win}` : '꽝! 다음 기회에'; if (win >= 100) sfx.win(); }
   else if (k === 'rob') {
     const S = SHOPS.find(q => q.kind === 'mart'), armed = P.cur !== 'fist' && (P.ammo[P.cur] || 0) > 0; if (!armed || S.robUntil > clock) return false;
-    const v2 = irand(25, 70) * 10; P.money += v2; S.robUntil = clock + 120; closeShop(); crime(2, .6); sfx.coin(); noise(.4, .25, 1400);
+    const v2 = irand(25, 70) * 10; P.money += v2; S.robUntil = clock + 120; closeShop(); sysRec('rob'); crime(2, .6); sfx.coin(); noise(.4, .25, 1400);
     bigMsg('강도 성공!', '+$' + v2 + ' · 경찰이 출동해요!', '#ff6b6b'); return true;
   }
   else if (k === 'cl') {
@@ -5533,10 +5589,10 @@ function updateEnv(dt) {
   if (started && !shopOpen && !mapOpen) {
     E.tod = (E.tod + dt / E.daySec) % 1;
     if (!E.lock) { E.wT -= dt; if (E.wT <= 0) { // 맑음 → 흐림/안개/비/뇌우 → 맑음
-      const r = Math.random(), was = E.wx, w = E.wx !== 'clear' ? (r < .8 ? 'clear' : 'cloudy') : r < .42 ? 'clear' : r < .64 ? 'cloudy' : r < .8 ? 'fog' : r < .94 ? 'rain' : 'storm'; E.wx = w; // LA: 대부분 맑음 · 비는 드묾
-      E.rainTo = w === 'rain' ? rand(.6, .9) : w === 'storm' ? 1 : 0; E.cloudTo = w === 'clear' ? 0 : w === 'fog' ? .5 : w === 'cloudy' ? .85 : 1; E.fogTo = w === 'fog' ? 1 : 0;
-      E.wT = { clear: rand(100, 220), cloudy: rand(80, 160), fog: rand(60, 120), rain: rand(60, 130), storm: rand(50, 100) }[w];
-      const msg = { cloudy: '하늘에 구름이 잔뜩 꼈어요', fog: '바다 안개(해무)가 밀려와요 · 운전 조심', rain: 'LA에 보기 드문 비가 내려요', storm: '천둥번개가 치기 시작해요!' }[w]; if (msg && w !== was) toast(msg, '#a8c8ff');
+      const was = E.wx, w = E.next || wxRoll(E.wx); E.next = wxRoll(w); E.wx = w; // LA: 대부분 맑음 · 비는 드묾 · 다음 날씨는 미리 정해 둠(휴대폰 예보)
+      E.rainTo = w === 'rain' ? rand(.6, .9) : w === 'storm' ? 1 : w === 'drizzle' ? rand(.2, .3) : 0; E.cloudTo = w === 'clear' || w === 'santaana' ? 0 : w === 'heat' ? .05 : w === 'fog' ? .5 : w === 'cloudy' ? .85 : w === 'drizzle' ? .75 : 1; E.fogTo = w === 'fog' ? 1 : 0;
+      E.wT = { clear: rand(100, 220), cloudy: rand(80, 160), fog: rand(60, 120), rain: rand(60, 130), storm: rand(50, 100), drizzle: rand(60, 120), santaana: rand(90, 160), heat: rand(100, 180) }[w];
+      const msg = { cloudy: '하늘에 구름이 잔뜩 꼈어요', fog: '바다 안개(해무)가 밀려와요 · 운전 조심', rain: 'LA에 보기 드문 비가 내려요', storm: '천둥번개가 치기 시작해요!', drizzle: '이슬비가 흩뿌려요 · 노면이 살짝 미끄러워요', santaana: '샌타애나 강풍 · 건조하고 뜨거운 바람이 불어요', heat: '폭염 경보 · 더 빨리 지쳐요' }[w]; if (msg && w !== was) { toast(msg, '#a8c8ff'); snsPost('@la_weather', WXN[w][1] + ' ' + msg, 0, ''); }
     } }
     E.cloud += clamp(E.cloudTo - E.cloud, -dt * .05, dt * .05); E.fog += clamp(E.fogTo - E.fog, -dt * .04, dt * .04);
     E.wet += clamp(E.rain - E.wet, -dt * .006, dt * .05); // 비 그친 뒤에도 한동안 젖어 있음
@@ -5562,6 +5618,7 @@ function updateEnv(dt) {
   if (E.fog > 0) { const ef = E.fog * (1 - hiK); scene.fog.near = lerp(scene.fog.near, 5, ef); scene.fog.far = lerp(scene.fog.far, 72, ef); _ec.setRGB(.72, .75, .78).multiplyScalar(lerp(.12, 1, day)); scene.fog.color.lerp(_ec, ef * .85); }
   { const sk2 = c01((camera.position.x - BR.x0 - 40) / 260) * (1 - hiK * .7), kf = SFV.karl * sk2; SFV.sfK = sk2; // 샌프란시스코: LA 스모그 대신 차가운 바다 안개
     if (sk2 > 0) { _ec.setRGB(.76, .8, .85).multiplyScalar(lerp(.1, 1, day)); scene.fog.color.lerp(_ec, sk2 * .8); scene.fog.near = lerp(scene.fog.near, 16, kf * .7); scene.fog.far = lerp(scene.fog.far, 200, kf * .65); } }
+  wxFog(day);
   if (hiK > 0) { scene.fog.near = Math.max(scene.fog.near, lerp(scene.fog.near, 240, hiK)); scene.fog.far = Math.max(scene.fog.far, lerp(scene.fog.far, 1250, hiK)); }
   if (E.flash > 0) { _ec.setRGB(.75, .8, 1); scene.fog.color.lerp(_ec, E.flash * .6); }
   const sk = window.__sky.material.color; sk.setRGB(lerp(.07, 1, day), lerp(.09, 1, day), lerp(.2, 1, day));
@@ -5941,7 +5998,7 @@ function skidSnd(v, slip = .5) { // 고무 스틱-슬립 끽~ 소리: 톱니파 
   } else skidN.on = false;
   skidN.target = muted ? 0 : v * .17; skidG.gain.setTargetAtTime(skidN.target, now, v > 0 ? .035 : .09);
 }
-function carGrip(c) { const T = c.T; const g = T.grip || (T.boat ? 9 : T.bike ? 24 : T.tank ? 30 : T.mass >= 1.6 ? 15 : T.max > 50 ? 25 : 19); return g * (ENV.rain > .25 && !T.boat && !T.tank ? 1 - ENV.rain * .25 : 1); }
+function carGrip(c) { const T = c.T; const g = T.grip || (T.boat ? 9 : T.bike ? 24 : T.tank ? 30 : T.mass >= 1.6 ? 15 : T.max > 50 ? 25 : 19); return g * gripMul(c) * (ENV.rain > .25 && !T.boat && !T.tank ? 1 - ENV.rain * .25 : 1); }
 const GEARS = [0, .13, .27, .43, .61, .8, 1.01];
 function engRpm(c) { // 0..1 회전수: 기어마다 올라갔다가 변속하면 떨어짐
   const T = c.T, v = Math.abs(c.fwd || 0) / T.max; if (T.air || T.boat || T.tank) return clamp(.15 + v * .85, 0, 1);
@@ -6162,7 +6219,7 @@ function enterOrExit() {
 }
 function boardCar(best) {
   if (best.T.mil) {
-    if (!best.stolen) { best.stolen = true; crime(best.driver === 'army' ? 5 : 4, 0); toast('군 장비 탈취! 수배 ★' + player.stars, '#9fd36b'); }
+    if (!best.stolen) { best.stolen = true; sysRec('mil'); crime(best.driver === 'army' ? 5 : 4, 0); toast('군 장비 탈취! 수배 ★' + player.stars, '#9fd36b'); }
     best.base = false; best.owned = true; best.army = false;
     toast(best.T.heli ? HELI_HELP + ' · ' + (IS_TOUCH ? '[기관포]' : '클릭 기관포') : best.T.air ? (IS_TOUCH ? '조이스틱 위·아래 출력 · 화면 끌어서 조종 · [기관포] [미사일]' : 'W/S 출력 · 마우스로 조종 · 클릭 기관포 · Space 미사일') : best.T.wheeled ? (IS_TOUCH ? '조이스틱 이동 · 화면 끌어서 포탑 · [기관포] 누르고 있으면 연사' : 'WASD 이동 · 마우스로 포탑 조준 · 클릭을 누르고 있으면 기관포 연사') : best.T.tank ? (IS_TOUCH ? '조이스틱 이동 · 화면 끌어서 포탑 · [포 발사]' : 'WASD 이동 · 마우스로 포탑 조준 · 클릭 포 발사') : '군용 차량 · 험한 길도 거뜬해요', '#c9d3ff');
     if (best.T.air && !best.T.heli) toast('활주로에서 출력을 올리고 위를 보면 이륙', '#c9d3ff');
@@ -6174,7 +6231,7 @@ function boardCar(best) {
     const rx = -Math.cos(best.a), rz = Math.sin(best.a);
     const p = makePed(best.x - rx * 2, best.z - rz * 2, null); p.state = 'flee'; p.timer = 6; p.a = best.a;
     for (const o of cars) if (o.ai && d2(o.x, o.z, best.x, best.z) < 30) o.ai.panic = 4;
-    toast('차량을 빼앗았어요!', '#ff8ac6');
+    toast('차량을 빼앗았어요!', '#ff8ac6'); sysRec('theft');
   } else { toast(best.T.name + ' 탑승'); if (best.T.heli) toast(HELI_HELP, '#c9d3ff'); }
   best.fallen = false;
   best.driver = 'player'; best.ai = null; best.pai = best.pai || null; player.car = best; pModel.root.visible = false; sfx.door();
@@ -6265,9 +6322,9 @@ function updatePlayer(dt) {
   if (touch.active) { f = -touch.jy; r = touch.jx; }
   const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), rx = -fz, rz = fx;
   let mx = fx * f + rx * r, mz = fz * f + rz * r; const ml = Math.hypot(mx, mz);
-  const run = K.shift || (touch.active && ml > .92);
+  const run = sprintTick(K.shift || (touch.active && ml > .92), ml, dt);
   const wm = seaFoot(P, dt);
-  const sp = ml > .1 ? (P.swim ? (run ? 2.6 : 1.7) : (run ? 6.6 * runMul() : 3) * wm) * Math.min(1, ml) : 0;
+  const sp = ml > .1 ? (P.swim ? (run ? 2.6 : 1.7) * swimMul() : (run ? 6.6 * runMul() * enMul() : 3) * wm) * Math.min(1, ml) : 0;
   if (ml > .1) { mx /= ml; mz /= ml; }
   if (P.drunk > 0 && ml > .1) { const w = Math.sin(clock * 1.7) * .5 * Math.min(1, P.drunk / 20), cw = Math.cos(w), sw = Math.sin(w); const nx = mx * cw - mz * sw; mz = mx * sw + mz * cw; mx = nx; }
   const tvx = mx * sp, tvz = mz * sp, k = 1 - Math.pow(P.y > 0 ? .3 : .0005, dt);
@@ -6939,7 +6996,7 @@ const GAME = { // [이름, 가죽·고기 값, 체력, 몸 길이, 키, 도망 �
   lion: ['퓨마 (보호종)', 0, 130, 1.7, .75, 11, 2, '#b08a5a', [1, 1]],
 };
 const PRIZES = { key: ['서핑보드 열쇠고리', 60], glasses: ['네온 선글라스', 250], shark: ['상어 인형', 400], trophy: ['황금 조이스틱 트로피', 1200] };
-const EXT0 = () => ({ rod: 0, lic: 0, fish: [], pelts: {}, tix: 0, prizes: {}, wine: 0, treas: {}, best: {}, air: 0, lung: 0, lungXP: 0, golfBest: 0, hoopsBest: 0, arcadeHi: 0, skeeHi: 0, poolW: 0, catchN: 0, huntN: 0 });
+const EXT0 = () => ({ rod: 0, lic: 0, fish: [], pelts: {}, tix: 0, prizes: {}, wine: 0, treas: {}, best: {}, air: 0, lung: 0, lungXP: 0, golfBest: 0, hoopsBest: 0, arcadeHi: 0, skeeHi: 0, poolW: 0, catchN: 0, huntN: 0, sys: SYS0() });
 player.ext = EXT0();
 function extLoad(e) {
   const d = EXT0(), n = (v, a, b) => clamp(Math.floor(+v || 0), a, b); if (!e || typeof e !== 'object') return d;
@@ -6950,6 +7007,7 @@ function extLoad(e) {
   if (e.prizes && typeof e.prizes === 'object') for (const k in PRIZES) { const v = n(e.prizes[k], 0, 99); if (v) d.prizes[k] = v; }
   if (e.best && typeof e.best === 'object') for (const k in FISH) if (isFinite(+e.best[k]) && +e.best[k] > 0) d.best[k] = clamp(+e.best[k], .1, 99);
   if (e.treas && typeof e.treas === 'object') for (let i = 0; i < 12; i++) if (e.treas[i]) d.treas[i] = 1;
+  d.sys = sysLoad(e.sys);
   return d;
 }
 function actAdd(x, z, r, label, fn, o = {}) { const A = { x, z, r, label, fn, ...o }; ACT.list.push(A); return A; }
@@ -7062,7 +7120,7 @@ function fishLanded(G) {
   if (F[7] && f.w < F[7]) { bigMsg(F[0] + ' ' + f.w + ' lb', '법정 최소 크기 미달 · 바다로 돌려보냈어요', '#9fe0ff'); P.ext.catchN++; return; }
   const rec = !P.ext.best[f.k] || f.w > P.ext.best[f.k]; if (rec) P.ext.best[f.k] = f.w;
   P.ext.fish.push({ k: f.k, w: f.w }); P.ext.catchN++; sfx.win();
-  bigMsg(F[0] + ' ' + f.w + ' lb', `약 $${Math.round(f.w * F[3])} · 아이스박스 ${P.ext.fish.length}/12${rec ? ' · 개인 기록!' : ''}`, '#7fe3ff'); saveGame();
+  if (rec && f.w >= 6) snsPost('나', F[0] + ' ' + f.w + ' lb 낚았다 🎣 개인 기록!', 1); bigMsg(F[0] + ' ' + f.w + ' lb', `약 $${Math.round(f.w * F[3])} · 아이스박스 ${P.ext.fish.length}/12${rec ? ' · 개인 기록!' : ''}`, '#7fe3ff'); saveGame();
 }
 function fishValue() { return player.ext.fish.reduce((s, f) => s + Math.round(f.w * FISH[f.k][3]), 0); }
 
@@ -7583,6 +7641,219 @@ function updateActivities(dt) {
   if (ACT.mg && player.car) mgEnd(true);
 }
 
+// ================= 시스템: 체력 스탯 · 범죄 기록 · 인상착의 · 포커스 · 휴대폰 · SNS · 날씨 예보 =================
+function SYS0() { return { stam: 0, stamXP: 0, shoot: 0, shootXP: 0, drive: 0, driveXP: 0, rec: { inc: 0, assault: 0, cop: 0, theft: 0, mil: 0, rob: 0, busts: 0, escapes: 0, maxStars: 0, fines: 0, score: 0 }, driven: {}, sns: [] }; }
+function sysLoad(e) {
+  const d = SYS0(), n = (v, a, b) => clamp(Math.floor(+v || 0), a, b); if (!e || typeof e !== 'object') return d;
+  for (const k of ['stam', 'shoot', 'drive']) d[k] = n(e[k], 0, 10);
+  for (const k of ['stamXP', 'shootXP', 'driveXP']) d[k] = clamp(+e[k] || 0, 0, 1e6);
+  if (e.rec && typeof e.rec === 'object') for (const k in d.rec) d.rec[k] = k === 'score' ? clamp(+e.rec[k] || 0, 0, 999) : n(e.rec[k], 0, 1e7);
+  d.rec.maxStars = clamp(d.rec.maxStars, 0, 6);
+  if (e.driven && typeof e.driven === 'object') for (const k in CT) if (e.driven[k]) d.driven[k] = 1;
+  if (Array.isArray(e.sns)) d.sns = e.sns.filter(p => p && typeof p.t === 'string' && typeof p.h === 'string').slice(0, 24).map(p => ({ h: p.h.slice(0, 24), t: p.t.slice(0, 140), tm: String(p.tm || '').slice(0, 8), lk: n(p.lk, 0, 99999), me: p.me ? 1 : 0, ic: String(p.ic || '').slice(0, 2) }));
+  return d;
+}
+const SY = () => player.ext.sys || (player.ext.sys = SYS0());
+const SYS = { en: 1, breathT: 0, xpT: 0, lx: null, lz: null, losT: 0, mem: null, desc: null, mis: 0, misTold: false, snsT: 40, unread: 0, notT: 0 };
+const FOC = { on: false, e: 1, t: 0 };
+// ── 체력 스탯 ──
+const STATN = { stam: ['체력', '달리기·수영·자전거로 올라요', '#4fd18b'], shoot: ['사격', '총으로 맞히면 올라요', '#ff8a5b'], drive: ['운전', '차를 몰고 달리면 올라요', '#5ab4ff'] };
+const xpNeed = (k, l) => ({ stam: 520, shoot: 36, drive: 2200 })[k] * (1 + l * .45);
+function sysXP(k, v) {
+  const S = SY(); if (S[k] >= 10) return; S[k + 'XP'] += v;
+  if (S[k + 'XP'] >= xpNeed(k, S[k])) { S[k + 'XP'] = 0; S[k]++; const eff = { stam: '더 오래, 더 빨리 달려요', shoot: '총이 덜 흔들려요', drive: '코너에서 덜 미끄러져요' }[k];
+    toast(`${STATN[k][0]} Lv.${S[k]} · ${eff}`, STATN[k][2]); beep(880, .1, 'sine', .04); setTimeout(() => beep(1320, .14, 'sine', .04), 110);
+    if (S[k] % 3 === 0) snsPost('나', pick({ stam: ['오늘 해변 따라 한참 뛰었다 숨차', '러닝 기록 갱신 🏃'], shoot: ['사격장 다녀옴 · 손이 안 떨림', '집중하니까 잘 맞네'], drive: ['코너링 감 잡았다', '해안도로 드라이브 최고'] }[k]), 1); saveGame(); }
+}
+const swimMul = () => 1 + SY().stam * .025 * (1 - Math.max(0, .3 - SYS.en) * 2);
+const enMul = () => SYS.en > .25 ? 1 : lerp(.68, 1, SYS.en / .25);
+const sprMul = () => 1 - SY().shoot * .04;
+const gripMul = c => c && c === player.car ? 1 + SY().drive * .012 : 1;
+function sprintTick(run, ml, dt) { // 달리기 지구력: 다 쓰면 숨이 차서 느려짐
+  const P = player, S = SY(), moving = ml > .1, hot = ENV.wx === 'heat' ? 1.35 : ENV.wx === 'santaana' ? 1.15 : 1;
+  if (run && moving && !P.car) { SYS.en = Math.max(0, SYS.en - dt * hot / ((P.swim ? 22 : 16) + S.stam * 3)); }
+  else SYS.en = Math.min(1, SYS.en + dt * (moving ? .09 : .2));
+  if (SYS.en < .3 && run && moving) { SYS.breathT -= dt; if (SYS.breathT <= 0) { SYS.breathT = .55 + SYS.en; noise(.18, .025, 900); } }
+  return run;
+}
+// ── 범죄 기록 · 악명 ──
+const NOTOR = ['평범한 시민', '동네 말썽꾼', '요주의 인물', '현상수배범', '공공의 적', '전설의 무법자'];
+const notorK = () => clamp(SY().rec.score / 60, 0, 1), notorLv = () => Math.min(5, Math.floor(SY().rec.score / 12));
+function sysRec(k, n = 1) { const R = SY().rec; R[k] = (R[k] || 0) + n; R.score = Math.min(999, R.score + ({ assault: 1, cop: 3, theft: 2, mil: 5, rob: 3, busts: 2, escapes: 1, inc: .5 }[k] || 0) * n); }
+let lastInc = -99;
+function sysCrime() { const P = player, R = SY().rec; if (clock - lastInc > 4) { lastInc = clock; sysRec('inc'); } if (P.stars > R.maxStars) { R.maxStars = P.stars; } if (!SYS.desc && P.stars > 0) seenDesc(); }
+// ── 인상착의 ──
+const outKey = () => JSON.stringify(player.outfit || {});
+function vehKey(c) { return c ? c.type + '|' + (c.color || '') + '|' + (c.uid || (c.uid = Math.random().toString(36).slice(2, 8))) : 'foot'; }
+function seenDesc() { const P = player; SYS.desc = { out: outKey(), veh: vehKey(P.car), car: P.car ? P.car.T.name : '도보', col: P.car ? P.car.color || '' : '', shirt: (P.outfit || {}).shirt, pants: (P.outfit || {}).pants, cap: (P.outfit || {}).cap }; }
+function descMis() { // 경찰이 아는 인상착의와 지금 모습이 얼마나 다른지 (0~2)
+  const D = SYS.desc; if (!D) return 0; let m = 0;
+  if (outKey() !== D.out && !(player.car && !player.car.T.bike)) m++; // 차 안에서는 옷이 잘 안 보임
+  if (vehKey(player.car) !== D.veh) m++;
+  return m;
+}
+function escapeNeed() { const P = player, m = SYS.mis; return (9 + P.stars * 3.5 + notorK() * 6) * (m >= 2 ? .5 : m === 1 ? .7 : 1); }
+function wantedSix(dt) { // 총동원령 중 오래 버티면 ★6
+  const P = player; if (!mobil || P.stars >= 6) return;
+  if (fiveT > 75 || P.heat >= 6) { P.heat = 6.5; P.stars = 6; SY().rec.maxStars = 6; bigMsg('★★★★★★ 최고 수배', '도시 전체가 당신을 쫓아요 · 탈출구가 거의 없어요', '#ff3d3d'); beep(160, .6, 'sawtooth', .06);
+    snsPost('베이 속보', '[속보] 군·경찰 합동 작전 확대 · ' + (regionAt(P.x, P.z) || '도심') + ' 일대 통제', 0, '📢'); }
+}
+function sysEscape() { const P = player; sysRec('escapes'); if (P.stars >= 2) SYS.mem = { out: SYS.desc ? SYS.desc.out : outKey(), veh: SYS.desc ? SYS.desc.veh : vehKey(P.car), until: clock + 150 }; const D = SYS.desc; SYS.desc = null; SYS.mis = 0; SYS.misTold = false;
+  if (P.stars >= 2) snsPost(pick(['@bay_watch', '@scanner_la', '@nightshift_k']), `경찰이 용의자를 놓쳤대요. ${D && D.car !== '도보' ? D.car + '를 타고' : '걸어서'} 도주 · ${D && D.shirt ? colName(D.shirt) + ' 상의' : '인상착의 불명'}`, 0, '🚨'); }
+function sysBusted(fine) { sysRec('busts'); SY().rec.fines += fine; SYS.mem = null; SYS.desc = null; SYS.mis = 0; snsPost('@scanner_la', (streetAt(player.x, player.z) || regionAt(player.x, player.z) || '시내') + '에서 수배자 체포 · 벌금 $' + fine, 0, '🚓'); }
+function colName(h) { if (!h) return '?'; const c = new THREE.Color(h), hsl = {}; c.getHSL(hsl); if (hsl.l < .16) return '검은'; if (hsl.l > .85) return '흰'; if (hsl.s < .18) return '회색'; const d = hsl.h * 360; return d < 15 || d >= 340 ? '빨간' : d < 45 ? '주황' : d < 70 ? '노란' : d < 165 ? '초록' : d < 200 ? '하늘색' : d < 255 ? '파란' : d < 300 ? '보라' : '분홍'; }
+function sysWanted(dt) { // updateWanted 앞에서: 목격 시 인상착의 갱신 · 불일치 알림
+  const P = player; if (P.stars === 0) return;
+  if (clock - P.lastSeen < .05) seenDesc();
+  SYS.mis = descMis();
+  if (SYS.mis && clock - P.lastSeen > 2.5 && !SYS.misTold) { SYS.misTold = true; toast(SYS.mis >= 2 ? '옷과 차가 바뀌어 경찰이 당신을 못 알아봐요 · 수배가 빨리 풀려요' : '경찰이 아는 인상착의와 달라요 · 수배가 더 빨리 풀려요', '#7dff9a'); }
+  if (!SYS.mis) SYS.misTold = false;
+  wantedSix(dt);
+}
+function memTick(dt) { // 수배가 풀린 뒤에도 잠시 경찰이 인상착의를 기억함
+  const P = player, M = SYS.mem; if (!M || P.stars > 0) return; if (clock > M.until) { SYS.mem = null; return; }
+  SYS.losT -= dt; if (SYS.losT > 0) return; SYS.losT = .5;
+  const t = P.car || P, match = (outKey() === M.out && !(P.car && !P.car.T.bike) ? 1 : 0) + (P.car && vehKey(P.car) === M.veh ? 1 : 0); if (!match) return;
+  const cop = cars.some(c => c.police && !c.dead && c.driver === 'police' && d2(c.x, c.z, t.x, t.z) < 22 && clearLine(c.x, c.z, t.x, t.z)) || peds.some(q => q.cop && q.state !== 'down' && d2(q.x, q.z, t.x, t.z) < 12);
+  if (cop && Math.random() < .07 * match) { SYS.mem = null; crime(1, .4); toast('경찰이 인상착의를 알아봤어요! · 옷이나 차를 바꾸면 덜 들켜요', '#5aa9ff'); }
+}
+// ── 포커스(슬로모션) ──
+function focusToggle() {
+  const P = player; if (!started || shopOpen || mapOpen || phoneOpen || ACT.mg) return;
+  if (FOC.on) { FOC.on = false; focusFx(); return; }
+  if (FOC.e < .15 || P.hp <= 0) { toast('집중력이 부족해요 · 잠시 쉬면 다시 차요', '#ffd23f'); return; }
+  FOC.on = true; FOC.t = 0; focusFx(); beep(180, .35, 'sine', .05); noise(.4, .03, 300);
+}
+function focusFx() { document.body.classList.toggle('focus', FOC.on); if (AC && master && !muted) { const t = AC.currentTime; master.gain.setTargetAtTime(FOC.on ? .45 : .7, t, .15); } }
+function focusScale(dt) { // 실제 시간으로 소모 · 반환값은 세계 시간 배율
+  if (FOC.on) { FOC.t += dt; FOC.e = Math.max(0, FOC.e - dt / 7.5); if (FOC.e <= 0 || player.hp <= 0 || ACT.mg || shopOpen) { FOC.on = false; focusFx(); beep(140, .25, 'sine', .04); } }
+  else FOC.e = Math.min(1, FOC.e + dt / 45);
+  return FOC.on ? .33 : 1;
+}
+// ── SNS (베이라인) ──
+const SNS_H = ['@malibu_wave', '@sunset_yuna', '@bay_runner', '@neonbeat', '@pier_kid', '@hollyhills_j', '@foggy_sf', '@tacotruck_ray', '@canyon_mom', '@surfdad_k', '@lofi_minji', '@la_traffic'];
+function snsPost(h, t, me, ic) { const S = SY(); S.sns.unshift({ h: me ? '@나' : h, t, tm: hhmm(), lk: me ? irand(3, 40) : irand(0, 900), me: me ? 1 : 0, ic: ic || '' }); if (S.sns.length > 24) S.sns.length = 24; if (!phoneOpen || PH.app !== 'sns') { SYS.unread = Math.min(9, SYS.unread + 1); } if (phoneOpen) phoneRender(); }
+const hhmm = () => { const h = ENV.tod * 24; return String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.floor((h % 1) * 60)).padStart(2, '0'); };
+function snsAmbient() {
+  const P = player, E = ENV, rg = regionAt(P.x, P.z) || '', T = Math.round(tempC());
+  const pool = [
+    E.wx === 'heat' && ['폭염 실화냐 ' + T + '도… 에어컨 없는 차 탄 사람?', '해변 모래 너무 뜨거워서 발바닥 익음'],
+    E.wx === 'santaana' && ['샌타애나 바람 불어서 머리 다 날아감', '건조주의보 · 산불 조심하세요 🔥'],
+    E.wx === 'drizzle' && ['이슬비라 우산 쓰기도 애매함', '도로 미끄러워요 다들 천천히'],
+    E.rain > .35 && ['LA에 비라니… 차 막히는 거 실화?', '비 오는 날 라디오 들으면서 드라이브'],
+    E.fog > .5 && ['해무 때문에 금문교 안 보임', '안개 낀 바다 사진 각'],
+    E.night > .6 && ['밤바다 산책 중', '네온 펄스 클럽 줄 너무 김', '야경 미쳤다'],
+    E.day > .6 && ['오늘 말리부 파도 좋다 🏄', '피어에서 고등어 잡음', '타코 트럭 앞에 줄 섰다', '선셋 대로 꽉 막힘'],
+    P.stars > 0 && ['경찰차 사이렌 계속 들림', '헬기 떠있는데 무슨 일?', (rg || '시내') + ' 쪽 경찰 엄청 많음'],
+    rg && [rg + ' 왔는데 사람 많다', rg + ' 분위기 좋네'],
+    ['주말엔 캐니언 하이킹', '아케이드 블래스터 신기록 깨고 싶다', '미니골프 홀인원 한 사람?', '와이너리 시음 추천'],
+  ].filter(Boolean).flat();
+  snsPost(pick(SNS_H), pick(pool), 0, '');
+}
+// ── 날씨 예보 · 기온 ──
+function wxRoll(cur) { const r = Math.random(); if (cur !== 'clear') return r < .78 ? 'clear' : 'cloudy';
+  return r < .34 ? 'clear' : r < .5 ? 'cloudy' : r < .62 ? 'fog' : r < .71 ? 'drizzle' : r < .8 ? 'santaana' : r < .89 ? 'heat' : r < .96 ? 'rain' : 'storm'; }
+const WXN = { clear: ['맑음', '☀'], cloudy: ['흐림', '☁'], fog: ['해무', '🌫'], drizzle: ['이슬비', '🌦'], santaana: ['샌타애나 강풍', '💨'], heat: ['폭염', '🔥'], rain: ['비', '🌧'], storm: ['뇌우', '⛈'] };
+function tempC(wx = ENV.wx, tod = ENV.tod) { const h = tod * 24, base = 17 + 7 * Math.max(-1, Math.cos((h - 15) / 24 * Math.PI * 2)); return base + ({ heat: 10, santaana: 7, rain: -4, storm: -5, fog: -3, drizzle: -2, cloudy: -1 }[wx] || 0) + (player.x > SFC.x0 ? -5 : 0); }
+function windKmh(wx = ENV.wx) { return ({ santaana: 62, storm: 55, rain: 28, drizzle: 16, cloudy: 14, fog: 6, heat: 8, clear: 12 }[wx] || 12) + Math.sin(clock * .3) * 3; }
+let dustT = 0;
+function wxTick(dt) { // 샌타애나: 흙먼지 · 폭염: 아지랑이 같은 따뜻한 빛
+  const E = ENV, P = player; E.dust = (E.dust || 0) + clamp((E.wx === 'santaana' ? 1 : 0) - (E.dust || 0), -dt * .05, dt * .05); E.hot = (E.hot || 0) + clamp((E.wx === 'heat' ? 1 : 0) - (E.hot || 0), -dt * .05, dt * .05);
+  if (E.dust > .35 && !P.suite && !inRoomAt(P.x, P.z)) { dustT -= dt; if (dustT <= 0) { dustT = .5; const a = rand(0, 6.28), r = rand(4, 14), x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r; smoke(x, baseGround(x, z) + .3, z, rand(1.5, 3), 2.4, 0xc9a777, .14 * E.dust, .25, 2); } }
+}
+function inRoomAt(x, z) { try { return ROOMS.some(R => x > R.x0 && x < R.x1 && z > R.z0 && z < R.z1); } catch (e) { return false; } }
+function wxFog(day) { // updateEnv 끝에서 안개 색 보정
+  const E = ENV; if (E.dust > 0) { _ec.setRGB(.85, .63, .4).multiplyScalar(lerp(.25, 1, day)); scene.fog.color.lerp(_ec, E.dust * .5); scene.fog.near *= 1 - E.dust * .5; scene.fog.far *= 1 - E.dust * .4; }
+  if (E.hot > 0) { _ec.setRGB(1, .9, .72).multiplyScalar(lerp(.2, 1, day)); scene.fog.color.lerp(_ec, E.hot * .25); scene.fog.near *= 1 - E.hot * .2; }
+}
+// ── 매 프레임 ──
+function sysTick(dt) {
+  const P = player, S = SY(); if (P.car || ACT.mg) SYS.en = Math.min(1, SYS.en + dt * .2);
+  if (SYS.lx != null && P.hp > 0) { const dd = Math.hypot(P.x - SYS.lx, P.z - SYS.lz); if (dd < 30) {
+    if (P.car) { const c = P.car; if (!c.T.air && !c.T.boat && !c.T.tank) { if (c.T.bike === 'cycle') sysXP('stam', dd * .8); else if (Math.abs(c.speed || 0) > 8) sysXP('drive', dd); } }
+    else if (P.swim) sysXP('stam', dd * 1.6); else if (Math.hypot(P.vx, P.vz) > 5) sysXP('stam', dd); } }
+  SYS.lx = P.x; SYS.lz = P.z;
+  if (P.car && !S.driven[P.car.type] && CT[P.car.type]) { S.driven[P.car.type] = 1; const n = Object.keys(S.driven).length; if (n > 1) toast(`차량 도감 새 기록 · ${CT[P.car.type].name} (${n}/${Object.keys(CT).length})`, '#c8b6ff'); }
+  if (P.stars === 0) { S.rec.score = Math.max(0, S.rec.score - dt * .004); memTick(dt); }
+  if (!S.sns.length) { for (let i = 0; i < 3; i++) snsAmbient(); SYS.unread = 0; }
+  SYS.snsT -= dt; if (SYS.snsT <= 0) { SYS.snsT = rand(70, 140); snsAmbient(); }
+  wxTick(dt);
+}
+function sysHUD() {
+  const eb = $('enbar'), fb = $('focbar'), show = SYS.en < .995, fs = FOC.on || FOC.e < .995;
+  eb.style.display = show ? 'block' : 'none'; if (show) { eb.firstChild.style.width = (SYS.en * 100).toFixed(1) + '%'; eb.classList.toggle('low', SYS.en < .25); }
+  fb.style.display = fs ? 'block' : 'none'; if (fs) fb.firstChild.style.width = (FOC.e * 100).toFixed(1) + '%';
+  const bd = $('phdot'), u = SYS.unread ? String(SYS.unread) : ''; if (bd.textContent !== u) { bd.textContent = u; bd.style.display = u ? 'flex' : 'none'; }
+  const wd = $('wdesc'), wk = player.stars > 0 && SYS.mis ? (SYS.mis >= 2 ? '인상착의 불일치 ×2' : '인상착의 불일치') : ''; if (wd.textContent !== wk) { wd.textContent = wk; wd.style.display = wk ? 'block' : 'none'; }
+  if (IS_TOUCH) { const tv = $('tV'), on = !player.car || !player.car.T.gun; tv.style.display = on ? '' : 'none'; tv.classList.toggle('lit', FOC.on); }
+}
+// ── 휴대폰 ──
+let phoneOpen = false;
+const PH = { app: null };
+const APPS = [['fit', '건강', '#2fbf71', '♥'], ['crime', '범죄 기록', '#c62828', '★'], ['sns', '베이라인', '#1e88e5', '◎'], ['wx', '날씨', '#f5a623', '☀'], ['car', '차고·도감', '#7e57c2', '🚗'], ['rec', '활동 기록', '#00897b', '🏆'], ['map', '지도', '#455a64', '⌖']];
+function phoneToggle(v) {
+  if (v === undefined) v = !phoneOpen; if (v && (!started || shopOpen || mapOpen || ACT.mg)) return;
+  phoneOpen = v; $('phone').hidden = !v; document.body.classList.toggle('phoning', v);
+  if (v) { for (const k in K) K[k] = false; fireHeld = false; touch.jx = touch.jy = 0; touch.active = false; if (document.pointerLockElement) document.exitPointerLock(); if (FOC.on) { FOC.on = false; focusFx(); } PH.app = null; phoneRender(); beep(1200, .05, 'sine', .03); }
+  else { last = performance.now(); punchPressed = fPressed = jumpPressed = false; }
+}
+function phoneOpenApp(a) { if (a === 'map') { phoneToggle(false); openMap(); return; } PH.app = a; if (a === 'sns') SYS.unread = 0; phoneRender(); $('phBody').scrollTop = 0; }
+function stBar(lbl, lv, xp, need, col, sub) { return `<div class="ph-st"><div><b>${lbl}</b><span>Lv.${lv}/10</span></div><i><u style="width:${lv * 10}%;background:${col}"></u></i>${lv < 10 && need ? `<em>다음 레벨 ${Math.round(xp / need * 100)}%</em>` : ''}<small>${sub}</small></div>`; }
+function phoneRender() {
+  const P = player, S = SY(), R = S.rec, X = P.ext; let h = '', ttl = '';
+  $('phTime').textContent = hhmm(); $('phTemp').textContent = Math.round(tempC()) + '°';
+  if (!PH.app) {
+    ttl = ''; h = `<div class="ph-home"><div class="ph-wid"><b>${hhmm()}</b><span>${WXN[ENV.wx][1]} ${WXN[ENV.wx][0]} · ${Math.round(tempC())}°C</span><small>${regionAt(P.x, P.z) || streetAt(P.x, P.z) || '로스앤젤레스'}</small></div><div class="ph-grid">` + APPS.map(([id, n, c, ic]) => `<button type="button" class="ph-app" data-app="${id}"><i style="background:${c}">${ic}</i><span>${n}</span>${id === 'sns' && SYS.unread ? `<em>${SYS.unread}</em>` : ''}</button>`).join('') + '</div></div>';
+  } else if (PH.app === 'fit') {
+    ttl = '건강';
+    h += stBar('체력', S.stam, S.stamXP, xpNeed('stam', S.stam), '#4fd18b', `전력 질주 ${Math.round(16 + S.stam * 3)}초 · 수영 속도 +${Math.round(S.stam * 2.5)}%`);
+    h += stBar('근력', P.str || 0, 0, 0, '#ff5a5a', `달리기 속도 +${Math.round(((P.str || 0) * 2.5))}% · 체육관에서 올려요`);
+    h += stBar('폐활량', X.lung || 0, X.lungXP || 0, 45, '#29b6f6', `숨 참기 ${Math.round(breathMax())}초 · 잠수하면 올라요`);
+    h += stBar('사격', S.shoot, S.shootXP, xpNeed('shoot', S.shoot), '#ff8a5b', `탄 퍼짐 -${S.shoot * 4}%`);
+    h += stBar('운전', S.drive, S.driveXP, xpNeed('drive', S.drive), '#5ab4ff', `접지력 +${(S.drive * 1.2).toFixed(1)}%`);
+    h += `<div class="ph-note">지금 숨: ${Math.round(SYS.en * 100)}% · 체력 ${Math.round(P.hp)} · 방탄 ${Math.round(P.armor)}${ENV.wx === 'heat' ? '<br>폭염이라 더 빨리 지쳐요' : ''}</div>`;
+  } else if (PH.app === 'crime') {
+    ttl = '범죄 기록'; const lv = notorLv();
+    h += `<div class="ph-card dark"><small>악명</small><b>${NOTOR[lv]}</b><i><u style="width:${Math.round(notorK() * 100)}%;background:#ff5252"></u></i><small>악명이 높을수록 경찰이 끈질겨요 · 조용히 지내면 서서히 잊혀요</small></div>`;
+    h += `<div class="ph-card"><small>현재 수배</small><b class="stars">${'★'.repeat(P.stars)}<span>${'★'.repeat(6 - P.stars)}</span></b>`;
+    if (P.stars > 0) { const D = SYS.desc; h += D ? `<div class="ph-desc"><span>경찰이 아는 모습</span>${D.shirt ? `<i style="background:${D.shirt}"></i>${colName(D.shirt)} 상의 ` : ''}${D.pants ? `<i style="background:${D.pants}"></i>${colName(D.pants)} 바지 ` : ''}${D.cap ? '· 모자 ' : ''}<br>${D.car === '도보' ? '도보로 이동' : (D.col ? colName(D.col) + ' ' : '') + D.car}</div><small>${SYS.mis ? '✔ 지금 모습이 달라서 경찰이 헷갈려해요' : '옷을 갈아입거나 다른 차로 바꾸면 수배가 빨리 풀려요'}</small>` : ''; }
+    else if (SYS.mem) h += `<small>경찰이 아직 인상착의를 기억해요 (${Math.ceil(SYS.mem.until - clock)}초) · 순찰차 근처를 조심하세요</small>`;
+    else h += '<small>깨끗해요</small>';
+    h += '</div><div class="ph-list">' + [['체포', R.busts], ['도주 성공', R.escapes], ['폭행', R.assault], ['경찰 공격', R.cop], ['차량 탈취', R.theft], ['군 장비 탈취', R.mil], ['강도', R.rob], ['최고 수배', '★' + R.maxStars], ['낸 벌금', '$' + R.fines.toLocaleString()]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('') + '</div>';
+  } else if (PH.app === 'sns') {
+    ttl = '베이라인';
+    h += S.sns.length ? S.sns.map(p => `<div class="ph-post${p.me ? ' me' : ''}"><div><b>${p.ic ? p.ic + ' ' : ''}${p.h}</b><small>${p.tm}</small></div><p>${p.t.replace(/</g, '&lt;')}</p><small>♥ ${p.lk.toLocaleString()}</small></div>`).join('') : '<div class="ph-note">아직 새 글이 없어요</div>';
+  } else if (PH.app === 'wx') {
+    ttl = '날씨'; const nx = ENV.next || 'clear', mins = Math.max(1, Math.round(ENV.wT / ENV.daySec * 24 * 60)), hum = { rain: 92, storm: 95, fog: 88, drizzle: 84, santaana: 9, heat: 22, cloudy: 64, clear: 48 }[ENV.wx], wave = ({ storm: 2.8, rain: 1.6, santaana: .5, clear: 1.1, cloudy: 1.3, fog: .9, drizzle: 1.2, heat: .8 }[ENV.wx]);
+    h += `<div class="ph-card wx"><span class="big">${WXN[ENV.wx][1]}</span><b>${Math.round(tempC())}°C</b><small>${WXN[ENV.wx][0]} · ${regionAt(P.x, P.z) || 'LA'}</small></div>`;
+    h += '<div class="ph-list">' + [['바람', Math.round(windKmh()) + ' km/h' + (ENV.wx === 'santaana' ? ' (내륙→바다)' : '')], ['습도', hum + '%'], ['파고 (말리부)', wave.toFixed(1) + ' m'], ['자외선', ENV.day > .6 && ENV.cloud < .5 ? '높음' : '낮음'], ['노면', ENV.wet > .2 ? '젖음 · 미끄럼 주의' : '건조']].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('') + '</div>';
+    h += `<div class="ph-card"><small>예보</small><b>${WXN[nx][1]} 약 ${mins}분 뒤 ${WXN[nx][0]}</b><small>${{ santaana: '건조하고 뜨거운 바람 · 산불 주의', heat: '폭염 · 빨리 지쳐요', storm: '천둥번개 · 운전 조심', rain: '비 · 노면이 미끄러워요', fog: '바다 안개 · 시야 짧음', drizzle: '가벼운 비', cloudy: '구름 많음', clear: '맑고 쾌청' }[nx]}</small></div>`;
+  } else if (PH.app === 'car') {
+    ttl = '차고 · 도감'; const all = Object.keys(CT), got = all.filter(k => S.driven[k]).length;
+    h += `<div class="ph-card"><small>내 차 ${P.garage.length}대</small>` + (P.garage.length ? P.garage.map(e => CT[e.t] ? `<div class="ph-car"><i style="background:${e.col || '#888'}"></i><b>${CT[e.t].name}</b><small>${e.mods ? Object.entries(e.mods).filter(([k, v]) => v && MODS[k]).map(([k, v]) => MODS[k][0] + (v > 1 ? ' ' + v : '')).join(' · ') || '순정' : '순정'}</small></div>` : '').join('') : '<small>아직 산 차가 없어요</small>') + '</div>';
+    h += `<div class="ph-card"><small>차량 도감 ${got}/${all.length} · 한 번이라도 몰아본 차</small><div class="ph-dex">` + all.map(k => `<span class="${S.driven[k] ? 'on' : ''}">${S.driven[k] ? CT[k].name : '???'}</span>`).join('') + '</div></div>';
+  } else if (PH.app === 'rec') {
+    ttl = '활동 기록'; const fk = Object.keys(FISH).filter(k => k !== 'junk'), gotF = fk.filter(k => X.best[k]).length;
+    h += '<div class="ph-list">' + [['낚은 물고기', X.catchN + '마리'], ['어종 도감', gotF + '/' + fk.length], ['사냥', X.huntN + '마리'], ['보물', Object.keys(X.treas).length + '/' + TREAS.length], ['농구 최고', X.hoopsBest + '점'], ['미니골프 최고', X.golfBest ? X.golfBest + '타' : '-'], ['블래스터 최고', X.arcadeHi.toLocaleString()], ['스키볼 최고', X.skeeHi.toLocaleString()], ['당구 승리', X.poolW + '판'], ['티켓', X.tix.toLocaleString() + '장'], ['와인', X.wine + '병']].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('') + '</div>';
+    if (gotF) h += '<div class="ph-card"><small>개인 기록 (lb)</small>' + fk.filter(k => X.best[k]).map(k => `<div class="ph-car"><i style="background:${FISH[k][6]}"></i><b>${FISH[k][0]}</b><small>${X.best[k]} lb</small></div>`).join('') + '</div>';
+  }
+  $('phTitle').textContent = ttl; $('phBack').style.visibility = PH.app ? 'visible' : 'hidden'; $('phBody').innerHTML = h;
+}
+function buildPhone() {
+  $('phBody').addEventListener('click', e => { const b = e.target.closest('[data-app]'); if (b) phoneOpenApp(b.dataset.app); });
+  $('phBack').addEventListener('click', () => { PH.app = null; phoneRender(); });
+  $('phX').addEventListener('click', () => phoneToggle(false));
+  $('phone').addEventListener('click', e => { if (e.target.id === 'phone') phoneToggle(false); });
+  $('phbtn').addEventListener('click', () => phoneToggle(true));
+  addEventListener('keydown', e => {
+    if (e.code === 'KeyP' && !e.repeat && !mapOpen && !shopOpen) { phoneToggle(); e.preventDefault(); return; }
+    if (phoneOpen && (e.code === 'Escape' || e.code === 'Backspace')) { if (PH.app && e.code === 'Backspace') { PH.app = null; phoneRender(); } else phoneToggle(false); e.preventDefault(); return; }
+    if (e.code === 'KeyV' && !e.repeat && !phoneOpen) focusToggle();
+  });
+  if (IS_TOUCH) { const on = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(); }); on('tPh', () => phoneToggle(true)); on('tV', focusToggle); }
+  setInterval(() => { if (phoneOpen && (PH.app === 'crime' || !PH.app)) phoneRender(); }, 1000);
+}
+
 // ================= 진짜처럼: 실내 바닥 재질 · 동물 소리 · 숲/습지 소리 · 물살 · 안개 · 반딧불 · 조명 =================
 const RL = { flies: null, fliesD: [], mist: [], lights: [], strobe: [], murT: 0, envT: 0, wakeT: 0, halos: [] };
 const shadeHex = (hex, v) => { const c = new THREE.Color(hex); c.offsetHSL(0, 0, v); return '#' + c.getHexString(); };
@@ -8079,7 +8350,7 @@ function update(dt) {
   }
   updateShells(dt); updateGrenades(dt); updateMilx(dt); updateStreet(dt); updateCasings(dt); updateSea(dt); updateSF(dt); updateCarrier(dt);
   updateBase(dt);
-  updateActivities(dt);
+  updateActivities(dt); sysTick(dt);
   if (HEADL) { const c = player.car, on = c && !c.dead && !c.T.air && !c.T.boat && ENV.night > .15; HEADL.intensity = on ? 2.6 * ENV.night : 0;
     if (on) { const fx = Math.sin(c.a), fz = Math.cos(c.a); HEADL.position.set(c.x + fx * c.T.len * .45, (c.y || 0) + (c.wy || 0) + .8, c.z + fz * c.T.len * .45); HEADL.target.position.set(c.x + fx * 24, (c.y || 0) + (c.wy || 0) - .2, c.z + fz * 24); HEADL.target.updateMatrixWorld(); } }
   // 손상된 차: 연기 → 불 → 폭발
@@ -8313,8 +8584,8 @@ function updateHUD() {
   if (!ht && !(P.car && (P.car.y || 0) > 4)) for (const S of SHOPS) if (d2(S.x, S.z, P.x, P.z) < 5) ht = S.drive ? (P.car ? S.name + ' · 노란 칸 안에 차를 세우세요' : S.name + ' · 차를 타고 노란 칸으로 들어오세요') : P.car ? '차에서 내려 ' + S.name + ' 안으로 걸어 들어가세요' : S.kind === 'hroom' ? S.name + ' · 침대 옆으로 가면 잘 수 있어요' : S.room ? S.name + ' · 안쪽 카운터(직원) 앞으로 가세요' : S.name + ' · 입구로 걸어 들어가세요';
   if (!ht) ht = swimHint();
   hint.style.display = ht ? 'block' : 'none'; hint.textContent = ht;
-  const hh = ENV.tod * 24, wx = ENV.wx === 'storm' && ENV.rain > .35 ? '뇌우' : ENV.rain > .35 ? '비' : ENV.fog > .5 ? '안개' : ENV.cloud > .5 ? '흐림' : ENV.night > .6 ? '맑은 밤' : '맑음';
-  let ck = String(Math.floor(hh)).padStart(2, '0') + ':' + String(Math.floor((hh % 1) * 6) * 10).padStart(2, '0') + ' · ' + wx;
+  const hh = ENV.tod * 24, wx = ENV.wx === 'storm' && ENV.rain > .35 ? '뇌우' : ENV.rain > .35 ? '비' : ENV.wx === 'drizzle' && ENV.rain > .1 ? '이슬비' : ENV.fog > .5 ? '안개' : ENV.dust > .5 ? '강풍' : ENV.hot > .5 ? '폭염' : ENV.cloud > .5 ? '흐림' : ENV.night > .6 ? '맑은 밤' : '맑음';
+  let ck = String(Math.floor(hh)).padStart(2, '0') + ':' + String(Math.floor((hh % 1) * 6) * 10).padStart(2, '0') + ' · ' + wx + ' ' + Math.round(tempC()) + '°';
   { const sn = streetAt(P.x, P.z); if (sn) ck += `<small class="st">${sn}</small>`; }
   if (waypoint) ck += `<small>목적지 ${Math.round(d2(waypoint.x, waypoint.z, P.x, P.z))}m</small>`;
   const cke = $('clock'); if (cke.dataset.k !== ck) { cke.dataset.k = ck; cke.innerHTML = ck; }
@@ -8342,7 +8613,7 @@ function init() {
   buildBase();
   buildSams();
   makeOffers();
-  buildActivities();
+  buildActivities(); buildPhone();
   return sc;
 }
 player.outfit = { ...P_OUTFIT0 };
@@ -8350,15 +8621,15 @@ const starter = init();
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
-  if (started && !shopOpen && !mapOpen) update(dt);
-  else if (!mapOpen) { if (DRESS[shopOpen]) dressTick(now / 1000); else cam.yaw += dt * .08; }
+  if (started && !shopOpen && !mapOpen && !phoneOpen) update(dt * focusScale(dt));
+  else if (!mapOpen && !phoneOpen) { if (DRESS[shopOpen]) dressTick(now / 1000); else cam.yaw += dt * .08; }
   updateEnv(dt);
   updateCamera(dt);
   updateRain(dt);
   radioTick();
   uwFx(dt);
   renderer.render(scene, camera);
-  if (started) updateHUD();
+  if (started) { updateHUD(); sysHUD(); }
   requestAnimationFrame(loop);
 }
 $('hud').style.visibility = 'hidden';
@@ -8367,7 +8638,7 @@ const SAVED = readSave();
 if (SAVED) { applySave(SAVED); $('start').textContent = '이어하기'; $('wipe').hidden = false; }
 $('wipe').addEventListener('click', () => {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) { }
-  const P = player; P.money = 1500; P.weapons = ['fist']; P.ammo = {}; P.cur = 'fist'; P.armor = 0; ENV.tod = 12 / 24; P.apt = 0; P.str = 0; P.shoes = 0; P.rings = 0; P.seen = {};
+  const P = player; P.money = 1500; P.weapons = ['fist']; P.ammo = {}; P.cur = 'fist'; P.armor = 0; ENV.tod = 12 / 24; P.apt = 0; P.str = 0; P.shoes = 0; P.rings = 0; P.seen = {}; P.ext = EXT0();
   $('wipe').hidden = true; $('start').textContent = '게임 시작'; SAVED_USED.v = false;
 });
 const SAVED_USED = { v: !!SAVED };
@@ -8585,6 +8856,7 @@ function updateSF(dt) {
 })();
 
 window.__g = { HOSPITAL, newAI, BR, SFC, LAC, CITIES, bridgeY, onBridge, cityAt, seaGround, SFV, bustFine, surrenderCost, MV, mapZoomAt, mapTap, get mapScale() { return mapScale; }, liftGo, startBoard, seatOf, DOORS, set instantBoard(v) { INSTANT_BOARD = v; }, PLC, PLX, ANIM, ROOMS, AIR, placeAct, SWAMP, LAKE, waterK, swampK, inAirR, meshH, DEX, sunDir, LA, hillH, streetAt, districtOf, LANDMARKS, WAKES, setFace, pedFace, regionAt, BENCHES, lightning, toastQ, CARR, deckAt, carrTop, carrSolid, carrPush, carrBoard, carrLadderD, updateCarrier, baseGround, makeYachtMesh, collide, SEA, WL, SHORE, PIER, sandY, groundAt, seaDepth, onSand, cityOut, sinkCar, spawnBoat, updateSea, seaFoot, skidSnd, get skidG() { return skidG; }, get skidN() { return skidN; }, get peds() { return peds; }, GUNS, initAudio, summonCar, summonSpot, sigState, SIGLIGHTS, STREET, CAS, HOLES, wallNormal, aiDrive, get ECHO() { return ECHO; }, DEFS, SAMS, damageDef, destroyDef, restoreDef, LOCK, updateLock, FLARES, dropFlares, fireMissile, aiMissile, spawnArmyHeli, armyHeliAI, startMobil, artillery, ART, get mobil() { return mobil; }, get defKills() { return defKills; }, get fiveT() { return fiveT; }, set fiveT(v) { fiveT = v; }, SMK, GLW, DEB, SCR, explosionFx, tgtPos, playerMissile, pressMiss: () => { missPressed = true; }, pressFlare: () => { flarePressed = true; }, pitchFavor, get favorsDone() { return favorsDone; }, updateFavor, talkTo, talkTarget, get favor() { return favor; }, startFavor, endFavor, STALLS, SAYING, say, scare, spawnChat, dressKind, pedKind, kindOutfit, updateNPCs, npcState, GUARDS, AA, TOWERS, ARMORY, setScoped: v => { scoped = v; }, GREN, get scopeShown() { return scopeShown; }, updateEnvMap, CARSPEC, THUMBS, carThumb, skidM, GLOWPTS, GROUND_M, cityMesh, makeCarMesh, dressView, applyOutfit, SNACKS, CLOTH, renderShop, get clock() { return clock; }, pModel, updateHeli, heliAI, spawnPoliceHeli, roofAt, bailChute, bikeFall, get touchDown() { return touchDown; }, ENV, setTime: h => { ENV.tod = h / 24; }, setRain: v => { ENV.rain = ENV.rainTo = v; ENV.lock = true; }, updateEnv, openMap, closeMap, get mapOpen() { return mapOpen; }, get waypoint() { return waypoint; }, setWaypoint: (x, z) => { waypoint = x == null ? null : { x, z }; gps = null; gpsT = 0; }, get gps() { return gps; }, gpsRoute, gpsNext, updateGPS, radio, radioNext, STATIONS, saveGame, readSave, applySave, cityMesh, rainMesh, get POOL() { return POOL; }, BEAMMAT, player, get cars() { return cars; }, get peds() { return peds; }, get pickups() { return pickups; }, get mission() { return mission; }, get offers() { return offers; }, K, touch, starter, enterOrExit, cam, renderer, scene, camera, blocks, update, updateCamera, updateHUD, solidAt, knock, makePed, SHOPS, DISPLAY, DEALER, CT, WEAPONS, openShop, closeShop, buy, selectWeapon, cycleWeapon, fire, castRay, damageCar, explode, get shopOpen() { return shopOpen; }, crime, clearWanted, spawnPolice, busted, makeCop, clearLine, BASE, BASEB, SLOTS, spawnArmyTank, spawnArmyJet, launch, blast, updateJet, get shells() { return shells; }, makeCar, setFire: v => { fireHeld = v; }, get started() { return started; }, press: k => { if (k === 'f') fPressed = true; if (k === 'punch') punchPressed = true; if (k === 'jump') jumpPressed = true; } };
+Object.assign(window.__g, { SYS, FOC, SY, SYS0, sysXP, sysRec, focusToggle, focusScale, phoneToggle, phoneOpenApp, phoneRender, isPhone: () => phoneOpen, snsPost, tempC, wxRoll, escapeNeed, descMis, seenDesc, notorK, notorLv, WXN, ENV, crime, outKey, setMobil: v => { mobil = v; }, getMobil: () => mobil, setFive: v => { fiveT = v; } });
 Object.assign(window.__g, { ACT, FISH, GAME, MODS, PRIZES, TREAS, startFishing, startHoops, startGolf, startBlaster, startSkee, startPool, mgEnd, wildShot, wildPopulate, spawnWild, applyMods, extLoad, actNear, actTry, breathMax, MPIER, mpTop, BILL, poolShoot, uwFx });
 </script>
 </body>
