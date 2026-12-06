@@ -304,6 +304,9 @@
   #mg2 header span{flex:1;font-size:12px;opacity:.75}
   #mg2 header button{background:#2a2e38;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer}
   #mg2c{display:block;border-radius:8px;touch-action:none}
+  /* 터치 버튼 배치: 3열 격자 · 버튼 사이 세로 22px · 가로 16px */
+  @media (pointer:coarse){#touch .tb{width:66px;height:66px;font-size:13px}#tP{right:calc(16px + env(safe-area-inset-right,0px))!important;bottom:calc(20px + env(safe-area-inset-bottom,0px))!important}#tW{right:calc(108px + env(safe-area-inset-right,0px))!important;bottom:calc(20px + env(safe-area-inset-bottom,0px))!important}#tJ,#tD{right:calc(16px + env(safe-area-inset-right,0px))!important;bottom:calc(112px + env(safe-area-inset-bottom,0px))!important}#tF{right:calc(108px + env(safe-area-inset-right,0px))!important;bottom:calc(112px + env(safe-area-inset-bottom,0px))!important}#tG,#tR{right:calc(200px + env(safe-area-inset-right,0px))!important;bottom:calc(112px + env(safe-area-inset-bottom,0px))!important}#tV{right:calc(16px + env(safe-area-inset-right,0px))!important;bottom:calc(204px + env(safe-area-inset-bottom,0px))!important}#tE{right:calc(108px + env(safe-area-inset-right,0px))!important;bottom:calc(204px + env(safe-area-inset-bottom,0px))!important}#tPh{right:calc(200px + env(safe-area-inset-right,0px))!important;bottom:calc(204px + env(safe-area-inset-bottom,0px))!important}#tM{right:calc(16px + env(safe-area-inset-right,0px))!important;bottom:calc(296px + env(safe-area-inset-bottom,0px))!important}#tX{right:calc(108px + env(safe-area-inset-right,0px))!important;bottom:calc(204px + env(safe-area-inset-bottom,0px))!important}#speed,#weap{bottom:calc(382px + env(safe-area-inset-bottom,0px))!important}#enbar{left:max(16px,env(safe-area-inset-left,0px));transform:none;bottom:calc(96px + env(safe-area-inset-bottom,0px))}#focbar{left:max(16px,env(safe-area-inset-left,0px));transform:none;bottom:calc(104px + env(safe-area-inset-bottom,0px))}#emo{padding-bottom:calc(382px + env(safe-area-inset-bottom,0px))}#radio{bottom:calc(382px + env(safe-area-inset-bottom,0px))}}
+  @media (pointer:coarse) and (max-height:480px) and (min-aspect-ratio:1/1){#touch .tb{width:56px;height:56px;font-size:11px}#tP{right:calc(8px + env(safe-area-inset-right,0px))!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}#tW{right:calc(84px + env(safe-area-inset-right,0px))!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}#tJ,#tD{right:calc(8px + env(safe-area-inset-right,0px))!important;bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}#tF{right:calc(84px + env(safe-area-inset-right,0px))!important;bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}#tG,#tR{right:calc(160px + env(safe-area-inset-right,0px))!important;bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}#tV{right:calc(8px + env(safe-area-inset-right,0px))!important;bottom:calc(160px + env(safe-area-inset-bottom,0px))!important}#tE{right:calc(84px + env(safe-area-inset-right,0px))!important;bottom:calc(160px + env(safe-area-inset-bottom,0px))!important}#tPh{right:calc(160px + env(safe-area-inset-right,0px))!important;bottom:calc(160px + env(safe-area-inset-bottom,0px))!important}#tM{right:calc(8px + env(safe-area-inset-right,0px))!important;bottom:calc(236px + env(safe-area-inset-bottom,0px))!important}#tX{right:calc(160px + env(safe-area-inset-right,0px))!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}#speed,#weap{right:calc(232px + env(safe-area-inset-right,0px))!important;bottom:calc(6px + env(safe-area-inset-bottom,0px))!important}#enbar{left:50%;transform:translateX(-50%);bottom:calc(52px + env(safe-area-inset-bottom,0px))}#focbar{left:50%;transform:translateX(-50%);bottom:calc(60px + env(safe-area-inset-bottom,0px))}#emo{padding-bottom:12px}#radio{bottom:auto}}
 </style>
 </head>
 <body>
@@ -349,6 +352,7 @@
   <div class="tb" id="tPh">폰</div>
   <div class="tb" id="tV">집중</div>
   <div class="tb" id="tE">표현</div>
+  <div class="tb" id="tD" style="display:none">드리프트</div>
   <div class="tb" id="tW" style="right:calc(96px + env(safe-area-inset-right,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px))">무기</div>
 </div>
 <div id="shop" hidden>
@@ -4038,7 +4042,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyE') { if (!e.repeat) punchPressed = true; fireHeld = true; }
   if (/^Digit[1-9]$/.test(e.code)) selectWeapon(WORDER[+e.code[5] - 1], true);
   if (e.code === 'KeyQ' && !e.repeat) { if (player.car && player.car.T.heli && player.car.T.gun) missPressed = true; else if (!player.car) cycleWeapon(1); }
-  if (e.code === 'KeyX' && !e.repeat) flarePressed = true;
+  if (e.code === 'KeyX') { if (!e.repeat) flarePressed = true; flareHeld = true; }
   if (e.code === 'KeyH' && !e.repeat && player.car && !player.car.T.air) { honk(player.car, true); const c = player.car; scare(c.x + Math.sin(c.a) * 8, c.z + Math.cos(c.a) * 8, 12, .4, 1.2); }
   if (e.code === 'KeyC' && !e.repeat) cam.far = !cam.far;
   if (e.code === 'KeyM' && !e.repeat) openMap();
@@ -4047,7 +4051,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyN' && !e.repeat) { muted = !muted; if (master) master.gain.value = muted ? 0 : .7; toast(muted ? '소리 끔' : '소리 켬'); }
 });
 $('weap').addEventListener('pointerdown', e => { if (!player.car && player.cur !== 'fist') { e.stopPropagation(); startReload(); } });
-addEventListener('keyup', e => { if (KM[e.code]) K[KM[e.code]] = false; if (e.code === 'KeyE') fireHeld = false; });
+addEventListener('keyup', e => { if (KM[e.code]) K[KM[e.code]] = false; if (e.code === 'KeyE') fireHeld = false; if (e.code === 'KeyX') flareHeld = false; });
 const cv = $('c');
 let locked = false, dragging = false;
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; $('lockhint').style.display = (!locked && started && !IS_TOUCH) ? 'block' : 'none'; });
@@ -4076,7 +4080,7 @@ if (IS_TOUCH) {
   look.addEventListener('pointermove', e => { if (e.pointerId !== lid) return; cam.yaw -= (e.clientX - lx) * .006; cam.pitch = clamp(cam.pitch + (e.clientY - ly) * .004, pitchMin(), pitchMax()); lx = e.clientX; ly = e.clientY; cam.lastLook = clock; });
   const lend = e => { if (e.pointerId === lid) lid = null; }; look.addEventListener('pointerup', lend); look.addEventListener('pointercancel', lend);
   const btn = (id, fn) => { const el = $(id); el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); el.classList.add('on'); fn(true); }); const off = () => { el.classList.remove('on'); fn(false); }; el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off); };
-  btn('tF', v => { if (v) fPressed = true; }); btn('tJ', v => { if (v) jumpPressed = true; K.space = v; }); btn('tP', v => { if (v) punchPressed = true; fireHeld = v; }); btn('tW', v => { if (player.car && player.car.T.heli) touchDown = v; else { touchDown = false; if (v) cycleWeapon(1); } }); btn('tR', v => { if (v) radioNext(); }); btn('tG', v => { if (v && !shopOpen) openShop('garage'); }); btn('tX', v => { if (v) flarePressed = true; }); btn('tM', v => { if (v) missPressed = true; });
+  btn('tF', v => { if (v) fPressed = true; }); btn('tJ', v => { if (v) jumpPressed = true; K.space = v; }); btn('tP', v => { if (v) punchPressed = true; fireHeld = v; }); btn('tW', v => { if (player.car && player.car.T.heli) touchDown = v; else { touchDown = false; if (v) cycleWeapon(1); } }); btn('tR', v => { if (v) radioNext(); }); btn('tG', v => { if (v && !shopOpen) openShop('garage'); }); btn('tX', v => { flareHeld = v; if (v) flarePressed = true; }); btn('tD', v => { K.hb = v; }); btn('tM', v => { if (v) missPressed = true; });
 }
 
 // ================= HUD =================
@@ -4920,7 +4924,7 @@ function steerShell(s, dt) {
 // ================= 플레어 · 연막 =================
 const FLARES = [];
 function dropFlares(c) {
-  const P = player; if ((P.flareT || 0) > clock) return false; P.flareT = clock + (c.T.air ? 4.5 : 14);
+  const P = player; if ((P.flareT || 0) > clock) return false; P.flareT = clock + (c.T.air ? 4.5 : c.T.wheeled ? 1.2 : 14);
   const made = [];
   if (c.T.air) {
     for (let k = 0; k < 10; k++) { const side = k % 2 ? 1 : -1, rx = -Math.cos(c.a) * side, rz = Math.sin(c.a) * side, f = { isFlare: true, p: new V3(c.x, c.y + .3, c.z), v: new V3((c.vx || 0) * .5 + rx * rand(5, 11), rand(-3, 3), (c.vz || 0) * .5 + rz * rand(5, 11)), life: rand(2.6, 3.6) }; FLARES.push(f); made.push(f); }
@@ -5089,7 +5093,7 @@ function updateArtillery(dt) {
 }
 function whistle() { if (!AC || muted) return; const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(1600, AC.currentTime); o.frequency.exponentialRampToValueAtTime(380, AC.currentTime + 1.1); g.gain.setValueAtTime(.05, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + 1.2); o.connect(g); g.connect(master); o.start(); o.stop(AC.currentTime + 1.25); }
 
-let missPressed = false, flarePressed = false;
+let missPressed = false, flarePressed = false, flareHeld = false;
 const _ld = new V3();
 function updateMilx(dt) {
   const P = player, c = P.car;
@@ -5099,6 +5103,7 @@ function updateMilx(dt) {
   else if (c && !c.dead && c.T.heli && c.T.gun && c.rot > .85) updateLock(dt, true, camera.position, dir, 600, .25);
   else if (!c && P.cur === 'homing' && P.down <= 0 && !P.chute && (P.ammo.homing || 0) > 0) updateLock(dt, true, camera.position, dir, 520, .16);
   else updateLock(dt, false);
+  if (flareHeld && c && !c.dead && c.T.tank && c.T.wheeled && (P.flareT || 0) <= clock) flarePressed = true; // 장갑차: 누르고 있으면 연막을 계속 뿜음
   if (flarePressed) { flarePressed = false; if (c && !c.dead && (c.T.air || c.T.tank) && !dropFlares(c)) toast((c.T.air ? '플레어' : '연막탄') + ' 재장전 중 · ' + Math.ceil(P.flareT - clock) + '초', '#ffd9a0'); }
   if (!c || !c.T.heli) missPressed = false;
   updateSams(dt, c && c.T.air && !c.dead && c.y > 8 && P.stars >= 4 ? c : null);
@@ -6337,7 +6342,7 @@ function updatePlayer(dt) {
       if (cityOut(c.x, c.z) > 950) { const TC = cityAt(c.x, c.z); cam.yaw += angDiff(Math.atan2(TC.cx - c.x, TC.cz - c.z), cam.yaw) * Math.min(1, dt * 1.5); if (!c.warnT || clock - c.warnT > 5) { toast('작전 구역을 벗어나고 있어요', '#ffd23f'); c.warnT = clock; } }
       P.x = c.x; P.z = c.z; P.a = c.a; P.y = 0; jumpPressed = punchPressed = false; return;
     }
-    updateCar(c, dt, clamp(thr, -1, 1), clamp(steer, -1, 1), K.space && !c.T.tank);
+    updateCar(c, dt, clamp(thr, -1, 1), clamp(steer, -1, 1), (K.space || K.hb) && !c.T.tank);
     if (c.T.tank) {
       const rel = angDiff(cam.yaw, c.a); c.tur = angDiff(c.tur + clamp(angDiff(rel, c.tur), -1.5 * dt, 1.5 * dt), 0); c.m.turret.rotation.y = c.tur;
       c.elev = lerp(c.elev, clamp(-(cam.pitch - .22) * .9, -.08, .4), Math.min(1, dt * 5)); c.m.barrel.rotation.x = -c.elev;
@@ -8059,7 +8064,9 @@ function lifeHUD() {
   const L = LF(), el = $('needs'); if (!el) return; let any = false;
   for (const i of el.children) { const k = i.dataset.k, v = L[k], bad = k === 'blad' ? v > 60 : v < 40; any = any || bad; if (i.classList.contains('on') !== bad) i.classList.toggle('on', bad); if (bad) { const w = (k === 'blad' ? 100 - v : v).toFixed(0) + '%'; const b = i.querySelector('b'); if (b.style.width !== w) b.style.width = w; i.classList.toggle('crit', k === 'blad' ? v > 85 : v < 15); } }
   el.style.display = any && !player.car ? 'flex' : any ? 'flex' : 'none';
-  if (IS_TOUCH) { const t = $('tE'), sh = player.car ? 'none' : ''; if (t.style.display !== sh) t.style.display = sh; }
+  if (IS_TOUCH) { const t = $('tE'), sh = player.car ? 'none' : ''; if (t.style.display !== sh) t.style.display = sh;
+    const c = player.car, dr = !!c && !c.dead && !c.T.air && !c.T.heli && !c.T.boat && !c.T.tank && c.T.bike !== 'cycle' && c.T.bike !== 'scooter', dv = dr ? '' : 'none', jv = dr ? 'none' : '';
+    if ($('tD').style.display !== dv) $('tD').style.display = dv; if ($('tJ').style.display !== jv) $('tJ').style.display = jv; if (!dr) K.hb = false; }
 }
 function lifePhone() {
   const L = LF(), P = player; let h = '<div class="ph-card"><small>생활 상태</small>';
@@ -9145,6 +9152,7 @@ Object.assign(window.__g, { SYS, FOC, SY, SYS0, sysXP, sysRec, focusToggle, focu
 Object.assign(window.__g, { ACT, FISH, GAME, MODS, PRIZES, TREAS, startFishing, startHoops, startGolf, startBlaster, startSkee, startPool, mgEnd, wildShot, wildPopulate, spawnWild, applyMods, extLoad, actNear, actTry, breathMax, MPIER, mpTop, BILL, poolShoot, uwFx });
 Object.assign(window.__g, { LF, LIFE, LIFE0, lifeLoad, lifeTick, lifeEat, needEat, emoDo, emoToggle, lifeStand, hailTaxi, ticket, trafficTick, lifePlace, lifeDests, curbAt, BENCHES, sitBench, useWC, VEND, inCity, ride, copSees, SIGLIGHTS, sigState, morning, placeAct, removeCar, EXT0, MALLFOOD, BBQ, laneSpawn, patrolWant });
 Object.assign(window.__g, { carH, deployCops, makeCop });
+Object.assign(window.__g, { dropFlares, get flareHeld() { return flareHeld; } });
 </script>
 </body>
 </html>
