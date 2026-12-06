@@ -2241,7 +2241,7 @@ function seaFoot(P, dt) {
     if (P.wy > tgt + .05) P.wy = Math.max(tgt, P.wy - dt * (P.wy - tgt > .25 ? 6.5 : 3)); else P.wy = lerp(P.wy, tgt, Math.min(1, dt * 10));
   }
   if (P.swim) { pushOut(P, SEA.pil, .3); P.ph += dt * 2.3; }
-  pushOut(P, SEA.obs, .3);
+  if ((P.wy || 0) < 4) pushOut(P, SEA.obs, .3); // 다리 위에선 밑을 지나는 배에 밀리지 않음
   const hs = Math.hypot(P.vx, P.vz);
   P.swimMove = lerp(P.swimMove, P.swim ? c01(hs / 1.4) : 0, Math.min(1, dt * 4));
   P.wasPier = onPier(P.x, P.z) && !P.swim; P.lpx = P.x; P.lpz = P.z;
@@ -2314,7 +2314,7 @@ function updateSea(dt) {
       c.wet = false; c.floodT = 0;
       if (onSand(c.x, c.z) && c.speed > 6 && !T.tank) { c.vx *= Math.pow(.82, dt); c.vz *= Math.pow(.82, dt); if (near && Math.random() < dt * c.speed * .7) puff(c.x - Math.sin(c.a) * 2, .25 + c.wy, c.z - Math.cos(c.a) * 2, 1, 0xd8c497, 1.8, .8); }
     }
-    if (c === P.car) pushOut(c, SEA.obs, 1.1);
+    if (c === P.car && c.wy < 4) pushOut(c, SEA.obs, 1.1);
     c.wy = onBridge(c.x, c.z) && Math.abs(g2 - c.wy) < 1.5 ? g2 : lerp(c.wy, g2, Math.min(1, dt * 8)); c.m.g.position.y = c.y + c.wy;
   }
   // 보행자는 물에 들어가지 않음
