@@ -1521,7 +1521,7 @@ const CT = {
   scooter: { name: '볼트 전동킥보드', max: 7, acc: 3, brake: 6, turn: 2.8, len: 1.15, wid: .5, h: .4, mass: .15, hp: 30, bike: 'scooter', quiet: true, price: 300, desc: '전동 킥보드 · 시속 25km 제한' },
   jetski: { name: '웨이브러너 제트스키', max: 27, acc: 11, brake: 8, turn: 2.1, len: 3.2, wid: 1.2, h: .5, mass: .6, hp: 90, boat: true, jetski: true, price: 2200 },
   airboat: { name: '스웜프 러너 에어보트', max: 22, acc: 7, brake: 6, turn: 1.4, len: 4.6, wid: 2.3, h: .6, mass: 1.1, hp: 140, boat: true, airboat: true, price: 3000 },
-  kayak: { name: '씨 카약', max: 3.2, acc: 1.3, brake: 2, turn: 1.3, len: 3.8, wid: .7, h: .3, mass: .2, hp: 40, boat: true, kayak: true, quiet: true, human: true, price: 0 },
+  kayak: { name: '씨 카약', max: 2.4, acc: 1.1, brake: 2, turn: 1.3, len: 3.8, wid: .7, h: .3, mass: .2, hp: 40, boat: true, kayak: true, quiet: true, human: true, price: 0 },
   zephyr: { name: '제피라 X', max: 82, acc: 23, brake: 38, turn: 2.3, len: 4.8, wid: 2.08, h: .4, mass: 1, hp: 140, price: 14000, design: 'hyper', desc: '하이퍼카 · 네온 언더글로우' },
 };
 // ================= 차량 모델: 단면을 이어 붙인(loft) 곡면 차체 + 반사 재질 =================
@@ -2460,7 +2460,7 @@ const nearLadder = P => Math.abs(P.z - WORLD / 2) < 1.7 && P.x < PIER.ex0 + .4 &
     for (let k = 0; k <= K; k++) ad(C.x0, C.z1 - D * k / K, Math.PI); for (let i = 1; i < NA; i++) ad(C.x0, C.z0, Math.PI + P2 * i / NA);
     SP.push({ ...SP[0] }); const nS = SP.length, pos = [], uv = [], col = [], idx = [];
     ES.forEach(e => SP.forEach(S => { const x = S.bx + S.nx * e, z = S.bz + S.nz * e; pos.push(x, sandY(x, z), z); uv.push(x / 7, z / 7); const c = sandCol(e); col.push(c.r, c.g, c.b); }));
-    for (let j = 0; j < ES.length - 1; j++) for (let i = 0; i < nS - 1; i++) { const a = j * nS + i, b = a + 1, c = a + nS, d = c + 1; if (C === MAL && cityAt((pos[a * 3] + pos[d * 3]) / 2, (pos[a * 3 + 2] + pos[d * 3 + 2]) / 2) !== MAL) continue; idx.push(a, c, b, b, c, d); }
+    for (let j = 0; j < ES.length - 1; j++) for (let i = 0; i < nS - 1; i++) { const a = j * nS + i, b = a + 1, c = a + nS, d = c + 1; if (C === MAL && (cityAt((pos[a * 3] + pos[d * 3]) / 2, (pos[a * 3 + 2] + pos[d * 3 + 2]) / 2) !== MAL || Math.min(pos[a * 3 + 2], pos[b * 3 + 2], pos[c * 3 + 2], pos[d * 3 + 2]) < -124)) continue; idx.push(a, c, b, b, c, d); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
     if (g.attributes.normal.getY(nS * 3 + 2) < 0) { for (let k = 0; k < idx.length; k += 3) { const t = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = t; } g.setIndex(idx); g.computeVertexNormals(); }
     const sf = new THREE.Mesh(g, sandM); sf.receiveShadow = true; scene.add(sf); }
@@ -2680,7 +2680,7 @@ function makeSmallBoat(type, color) {
   } else { // 카약
     add(H.hull, pm, 0, -.1, 0, 0, 0, 0, .3, .42, .72); add(H.deck, pm, 0, -.1, 0, 0, 0, 0, .3, .42, .72);
     add(new THREE.TorusGeometry(.24, .04, 6, 16), D, 0, .2, -.15, Math.PI / 2, 0, 0, 1, 1.5, 1); add(box(.36, .03, .7), D, 0, .07, -.15);
-    const pad = new THREE.Group(); pad.position.set(0, .82, .15); body.add(pad); out.paddle = pad;
+    const pad = new THREE.Group(); pad.position.set(0, .5, .12); body.add(pad); out.paddle = pad;
     const sh = new THREE.Mesh(VG.cyl, D); sh.scale.set(.018, 2.1, .018); sh.rotation.z = Math.PI / 2; pad.add(sh);
     for (const sx of [-1, 1]) { const bl = new THREE.Mesh(box(.02, .16, .42), paint('#f2c230')); bl.position.set(sx * 1.05, 0, 0); bl.rotation.x = sx * .6; pad.add(bl); }
     out.seat = { x: 0, y: -.18, z: -.15 };
@@ -2812,7 +2812,7 @@ function updateSea(dt) {
       pierPush(c, T.yacht ? T.wid * .52 : 1.15);
       const pl = c01(c.fwd / T.max);
       c.wy = Math.max(WL - (T.yacht ? .22 : .14) + bob + pl * (T.yacht ? .06 : .1), g);
-      if (c.m.fan) c.m.fan.rotation.z += dt * (c.driver ? 14 + c.speed * 3 : 0); if (c.m.paddle) c.m.paddle.rotation.z = c.speed > .4 ? Math.sin(clock * 3) * .55 : c.m.paddle.rotation.z * .9;
+      if (c.m.fan) c.m.fan.rotation.z += dt * (c.driver ? 14 + c.speed * 3 : 0); if (c.m.paddle) { const pd = c.m.paddle, on = c.driver && Math.abs(c.speed) > .3, ph = clock * 2.6; pd.rotation.z = on ? Math.sin(ph) * .62 : pd.rotation.z * .9; pd.rotation.y = on ? Math.cos(ph) * .32 * Math.sign(c.speed) : pd.rotation.y * .9; if (on && c === player.car && Math.abs(Math.sin(ph)) > .97 && (c.padT || 0) < clock) { c.padT = clock + .5; const sd = Math.sign(Math.sin(ph)), rx = -Math.cos(c.a), rz = Math.sin(c.a); wakeAt(c.x + rx * sd * 1, c.z + rz * sd * 1, 0, 0, .3, .35, 1.6); waterSnd(.08); } }
       if (c.m.fan && c === P.car && Math.random() < dt * 8) noise(.06, .02 + c01(c.speed / 20) * .04, 140);
       c.m.g.position.set(c.x, c.y + c.wy, c.z);
       c.m.body.rotation.x = (c.pitch - pl * .09 + Math.sin(t * 1.1 + c.x * .05) * .025) * Y; c.m.body.rotation.z = (c.roll * 2 + Math.sin(t * .9 + c.z * .06) * .03) * Y;
@@ -2907,7 +2907,7 @@ const LA = { haze: [], wheel: null, gond: [], rimM: null, towerM: [], beacons: [
     bI.count = k; scene.add(bI);
     const hs = [], HC = ['#f4efe4', '#e9dcc4', '#f2e6d8', '#d9cbb0', '#ffffff'];
     const rf = [];
-    for (let t = 0; t < 900 && hs.length < 80; t++) { const x = -100 + R() * 900, z = -150 - R() * 130, y = hillH(x, z); if (y < 5 || y > 56 || (x > 300 && x < 560 && y > 34)) continue; const w = 6 + R() * 4, hh = 3.6 + R() * 2, d = 5 + R() * 3, ry = R() * 3; hs.push([box(w, hh + 4, d), M4(x, y - 2 + (hh + 4) / 2 - 2, z, 0, ry, 0)]); rf.push([box(w + .8, .9, d + .8), M4(x, y - 2 + hh + 2 - 1.6, z, 0, ry, 0)]); }
+    for (let t = 0; t < 900 && hs.length < 80; t++) { const x = -100 + R() * 900, z = -150 - R() * 130, y = hillH(x, z); if (y < 5 || y > 56 || (x > 300 && x < 560 && y > 34)) continue; const w = 6 + R() * 4, hh = 3.6 + R() * 2, d = 5 + R() * 3, ry = R() * 3, cr = Math.cos(ry), sr = Math.sin(ry); let lo = y; for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]]) { const px = u * w * .55, pz = v * d * .55; lo = Math.min(lo, meshH(x + px * cr + pz * sr, z - px * sr + pz * cr), hillH(x + px * cr + pz * sr, z - px * sr + pz * cr)); } const bot = lo - 1.2, top = y + hh; hs.push([box(w, top - bot, d), M4(x, (top + bot) / 2, z, 0, ry, 0)]); rf.push([box(w + .8, .9, d + .8), M4(x, y - 2 + hh + 2 - 1.6, z, 0, ry, 0)]); }
     if (hs.length) { scene.add(new THREE.Mesh(mergeGeos(hs), hazeMat({ color: 0xf1ebdf }))); scene.add(new THREE.Mesh(mergeGeos(rf), hazeMat({ color: 0xb5562f }))); }
   }
   // 할리우드 사인 (남쪽 비탈, 도시를 바라봄)
@@ -4300,8 +4300,9 @@ function updateRealism(dt) {
   { const r = regionAt(P.x, P.z); if (r !== regCand) { regCand = r; regT = 0; } regT += dt; if (regT > 1.2 && regCand !== regCur && started) { const first = !regCur; regCur = regCand; if (!first) { const el = $('area'); el.textContent = regCur; el.classList.add('on'); regShow = 3; } } if (regShow > 0) { regShow -= dt; if (regShow <= 0) $('area').classList.remove('on'); } }
   // 항적
   for (const c of cars) {
-    if (!c.T.boat || c.dead || c.speed < 2.5 || d2(c.x, c.z, cx, cz) > 220) continue;
-    c.wakeT = (c.wakeT || 0) - dt; if (c.wakeT > 0) continue; c.wakeT = c.T.yacht ? .05 : .035;
+    if (!c.T.boat || c.dead || c.speed < (c.T.kayak ? .8 : 2.5) || d2(c.x, c.z, cx, cz) > 220) continue;
+    c.wakeT = (c.wakeT || 0) - dt; if (c.wakeT > 0) continue; c.wakeT = c.T.yacht ? .05 : c.T.kayak ? .16 : .035;
+    if (c.T.kayak) { const fx = Math.sin(c.a), fz = Math.cos(c.a); wakeAt(c.x - fx * c.T.len * .45, c.z - fz * c.T.len * .45, -fx * .15, -fz * .15, .35, .16 + c.speed * .04, 2.2); continue; } // 카약은 잔잔한 물결만
     const fx = Math.sin(c.a), fz = Math.cos(c.a), rx = -fz, rz = fx, sp = c.speed, k = Math.min(1, sp / 20), back = c.T.len * .48, half = c.T.wid * .45;
     for (const sd of [-1, 1]) wakeAt(c.x - fx * back + rx * sd * half, c.z - fz * back + rz * sd * half, rx * sd * (1.5 + sp * .14) - fx * .5, rz * sd * (1.5 + sp * .14) - fz * .5, c.T.wid * .7, .75 * k + .2, 6);
     wakeAt(c.x - fx * back, c.z - fz * back, -fx * .6, -fz * .6, c.T.wid * 1.3, k + .2, 5);
@@ -7627,7 +7628,7 @@ function buildActivities() {
     blade(0, 0, 0, 1, .03); for (let i = 0; i < 5; i++) { const y = .15 + i * .17, s = i % 2 ? 1 : -1; P.push(0, y, 0, s * .16, y + .1, .04, s * .05, y + .2, 0); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals();
     const I = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ color: '#6b6a24', side: THREE.DoubleSide, transparent: true, opacity: .92 }), n), dm = new THREE.Object3D(); let k = 0;
-    for (let t = 0; t < n * 6 && k < n; t++) { const x = rand(-400, -40), z = rand(70, 210), y = sandY(x, z); if (y > -2.6 || Math.abs(x - MPIER.cx) < 10) continue; dm.position.set(x, y, z); dm.rotation.set(rand(-.12, .12), rand(0, 6.28), rand(-.12, .12)); const hh = (WL - y) * rand(.7, 1.05); dm.scale.set(rand(1.5, 2.6), hh, 1); dm.updateMatrix(); I.setMatrixAt(k++, dm.matrix); }
+    for (let t = 0; t < n * 6 && k < n; t++) { const x = rand(-400, -40), z = rand(70, 210), y = sandY(x, z); if (y > -2.6 || Math.abs(x - MPIER.cx) < 10) continue; dm.position.set(x, y, z); dm.rotation.set(rand(-.12, .12), rand(0, 6.28), rand(-.12, .12)); const hh = Math.max(.6, (WL - y - .45) * rand(.6, .82)); dm.scale.set(rand(1.5, 2.6), hh, 1); dm.updateMatrix(); I.setMatrixAt(k++, dm.matrix); }
     I.count = k; I.frustumCulled = false; scene.add(I); ACT.kelp = I; }
   // 바닷속 보물
   TREAS.forEach(([x, z, name], i) => { const y = sandY(x, z), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rand(0, 6);
@@ -7785,7 +7786,7 @@ function sysHUD() {
   fb.style.display = fs ? 'block' : 'none'; if (fs) fb.firstChild.style.width = (FOC.e * 100).toFixed(1) + '%';
   const bd = $('phdot'), u = SYS.unread ? String(SYS.unread) : ''; if (bd.textContent !== u) { bd.textContent = u; bd.style.display = u ? 'flex' : 'none'; }
   const wd = $('wdesc'), wk = player.stars > 0 && SYS.mis ? (SYS.mis >= 2 ? '인상착의 불일치 ×2' : '인상착의 불일치') : ''; if (wd.textContent !== wk) { wd.textContent = wk; wd.style.display = wk ? 'block' : 'none'; }
-  if (IS_TOUCH) { const tv = $('tV'), on = !player.car || !player.car.T.gun; tv.style.display = on ? '' : 'none'; tv.classList.toggle('lit', FOC.on); }
+  if (IS_TOUCH) { const tv = $('tV'), on = !player.car || !player.car.T.gun; tv.style.display = on ? '' : 'none'; tv.classList.toggle('lit', FOC.on); const tp = $('tPh'), po = player.car ? 'none' : ''; if (tp.style.display !== po) tp.style.display = po; }
 }
 // ── 휴대폰 ──
 let phoneOpen = false;
@@ -7793,6 +7794,7 @@ const PH = { app: null };
 const APPS = [['fit', '건강', '#2fbf71', '♥'], ['crime', '범죄 기록', '#c62828', '★'], ['sns', '베이라인', '#1e88e5', '◎'], ['wx', '날씨', '#f5a623', '☀'], ['car', '차고·도감', '#7e57c2', '🚗'], ['rec', '활동 기록', '#00897b', '🏆'], ['map', '지도', '#455a64', '⌖']];
 function phoneToggle(v) {
   if (v === undefined) v = !phoneOpen; if (v && (!started || shopOpen || mapOpen || ACT.mg)) return;
+  if (v && player.car && Math.abs(player.car.speed || 0) > 2.5) { toast('운전 중에는 휴대폰을 쓸 수 없어요 · 먼저 멈추세요', '#ffd23f'); return; }
   phoneOpen = v; $('phone').hidden = !v; document.body.classList.toggle('phoning', v);
   if (v) { for (const k in K) K[k] = false; fireHeld = false; touch.jx = touch.jy = 0; touch.active = false; if (document.pointerLockElement) document.exitPointerLock(); if (FOC.on) { FOC.on = false; focusFx(); } PH.app = null; phoneRender(); beep(1200, .05, 'sine', .03); }
   else { last = performance.now(); punchPressed = fPressed = jumpPressed = false; }
