@@ -5218,7 +5218,7 @@ function updateBaseFx(dt) {
     bigMsg('무기고 털기!', '저격총 · 로켓 · 수류탄 · 유도 미사일 획득 · 수배 ★' + P.stars, '#9fd36b'); sfx.buy();
   }
 }
-function clearWanted() { const P = player; const had = P.stars > 0; P.heat = 0; P.stars = 0; P.arrestT = 0; if (had) standDown(); armyLeave(); mobil = false; fiveT = 0; defKills = 0; ART.length = 0; for (const s of shells) if (s.target === 'P') s.target = null; }
+function clearWanted() { const P = player; const had = P.stars > 0; P.heat = 0; P.stars = 0; P.arrestT = 0; SYS.desc = null; SYS.mis = 0; SYS.misTold = false; if (had) standDown(); armyLeave(); mobil = false; fiveT = 0; defKills = 0; ART.length = 0; for (const s of shells) if (s.target === 'P') s.target = null; }
 function armyLeave() { for (const c of cars) if (c.army && c !== player.car) { if (c.T.air) c.leave = true; else if (!c.dead) { c.driver = null; c.army = false; } } }
 function removePolice() { for (const p of [...peds]) if (p.cop && !p.post) removePed(p); for (const g of GUARDS) { g.state = 'post'; g.down = 0; } for (const c of [...cars]) if ((c.police || c.army) && c !== player.car) removeCar(c); for (const s of shells) scene.remove(s.m); shells = []; }
 const bustFine = s => 200 + s * 250, surrenderCost = s => Math.round(bustFine(s) * .5 / 10) * 10; // 밸런스: 자수하면 벌금 절반
