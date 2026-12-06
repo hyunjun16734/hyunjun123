@@ -307,6 +307,7 @@
   /* 터치 버튼 배치: 3열 격자 · 버튼 사이 세로 22px · 가로 16px */
   @media (pointer:coarse){#touch .tb{width:66px;height:66px;font-size:13px}#tP{right:calc(16px + env(safe-area-inset-right,0px))!important;bottom:calc(20px + env(safe-area-inset-bottom,0px))!important}#tW{right:calc(108px + env(safe-area-inset-right,0px))!important;bottom:calc(20px + env(safe-area-inset-bottom,0px))!important}#tJ,#tD{right:calc(16px + env(safe-area-inset-right,0px))!important;bottom:calc(112px + env(safe-area-inset-bottom,0px))!important}#tF{right:calc(108px + env(safe-area-inset-right,0px))!important;bottom:calc(112px + env(safe-area-inset-bottom,0px))!important}#tG,#tR{right:calc(200px + env(safe-area-inset-right,0px))!important;bottom:calc(112px + env(safe-area-inset-bottom,0px))!important}#tV{right:calc(16px + env(safe-area-inset-right,0px))!important;bottom:calc(204px + env(safe-area-inset-bottom,0px))!important}#tE{right:calc(108px + env(safe-area-inset-right,0px))!important;bottom:calc(204px + env(safe-area-inset-bottom,0px))!important}#tPh{right:calc(200px + env(safe-area-inset-right,0px))!important;bottom:calc(204px + env(safe-area-inset-bottom,0px))!important}#tM{right:calc(16px + env(safe-area-inset-right,0px))!important;bottom:calc(296px + env(safe-area-inset-bottom,0px))!important}#tX{right:calc(108px + env(safe-area-inset-right,0px))!important;bottom:calc(204px + env(safe-area-inset-bottom,0px))!important}#speed,#weap{bottom:calc(382px + env(safe-area-inset-bottom,0px))!important}#enbar{left:max(16px,env(safe-area-inset-left,0px));transform:none;bottom:calc(96px + env(safe-area-inset-bottom,0px))}#focbar{left:max(16px,env(safe-area-inset-left,0px));transform:none;bottom:calc(104px + env(safe-area-inset-bottom,0px))}#emo{padding-bottom:calc(382px + env(safe-area-inset-bottom,0px))}#radio{bottom:calc(382px + env(safe-area-inset-bottom,0px))}}
   @media (pointer:coarse) and (max-height:480px) and (min-aspect-ratio:1/1){#touch .tb{width:56px;height:56px;font-size:11px}#tP{right:calc(8px + env(safe-area-inset-right,0px))!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}#tW{right:calc(84px + env(safe-area-inset-right,0px))!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}#tJ,#tD{right:calc(8px + env(safe-area-inset-right,0px))!important;bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}#tF{right:calc(84px + env(safe-area-inset-right,0px))!important;bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}#tG,#tR{right:calc(160px + env(safe-area-inset-right,0px))!important;bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}#tV{right:calc(8px + env(safe-area-inset-right,0px))!important;bottom:calc(160px + env(safe-area-inset-bottom,0px))!important}#tE{right:calc(84px + env(safe-area-inset-right,0px))!important;bottom:calc(160px + env(safe-area-inset-bottom,0px))!important}#tPh{right:calc(160px + env(safe-area-inset-right,0px))!important;bottom:calc(160px + env(safe-area-inset-bottom,0px))!important}#tM{right:calc(8px + env(safe-area-inset-right,0px))!important;bottom:calc(236px + env(safe-area-inset-bottom,0px))!important}#tX{right:calc(160px + env(safe-area-inset-right,0px))!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}#speed,#weap{right:calc(232px + env(safe-area-inset-right,0px))!important;bottom:calc(6px + env(safe-area-inset-bottom,0px))!important}#enbar{left:50%;transform:translateX(-50%);bottom:calc(52px + env(safe-area-inset-bottom,0px))}#focbar{left:50%;transform:translateX(-50%);bottom:calc(60px + env(safe-area-inset-bottom,0px))}#emo{padding-bottom:12px}#radio{bottom:auto}}
+.ph-wbtn{display:block;width:100%;margin:8px 0;padding:11px;border:0;border-radius:12px;background:#1f7fb8;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -5444,6 +5445,7 @@ function renderShop() {
     h += shopRow('rob', '$', '계산대 털기', left > 0 ? `방금 털린 가게예요 · ${left}초 뒤에 다시 가능` : armed ? '총으로 위협해 돈을 빼앗아요 · 경찰 수배 ★2' : P.weapons.length > 1 ? '총을 꺼내 들어야 해요 (1~5 키 · Q)' : '총이 있어야 해요 · 총포상은 길 건너편', '$250~700', '', '털기', armed && left <= 0, '#b8324a');
     h += '<div class="sect">먹거리</div>';
     for (const [id, F] of Object.entries(SNACKS)) h += shopRow('snack:' + id, F.icon, F.name, F.hp ? `체력 +${F.hp} · 현재 ${Math.round(P.hp)}` : `방탄 +${F.armor} · 현재 ${Math.round(P.armor)}%`, '$' + F.price, '', '구매', P.money >= F.price && (F.hp ? P.hp < 100 || needEat() : P.armor < 100), F.col);
+    h += '<div class="sect">음료</div>' + ['water', 'coffee'].map(k => { const V = VEND[k]; return shopRow('pl:vend:' + k, V[2], V[0], Object.entries(V[3]).filter(([q, v]) => q !== 'blad' && v > 0).map(([q, v]) => NEEDS[q][1] + ' +' + v).join(' · '), '$' + V[1], '', '구매', P.money >= V[1], '#2f8fc0'); }).join('');
     h += '<div class="sect">즉석 복권</div>';
     h += shopRow('lotto', '복', '즉석 복권', '최고 $5,000 당첨! · 확률은 낮아요', '$10', '', '긁기', P.money >= 10, '#c08a1e');
   } else if (kind === 'cloth') {
@@ -5621,6 +5623,7 @@ function drawMini() {
   mg.restore();
   const dot = (x, z, col, r, clampEdge) => { let dx = (x - player.x) * MS * sc, dz = (z - player.z) * MS * sc; let rx = dx * Math.cos(th) - dz * Math.sin(th), ry = dx * Math.sin(th) + dz * Math.cos(th); const l = Math.hypot(rx, ry); if (l > C - 12) { if (!clampEdge) return; rx = rx / l * (C - 12); ry = ry / l * (C - 12); } mg.fillStyle = col; mg.strokeStyle = '#000'; mg.lineWidth = 3; mg.beginPath(); mg.arc(C + rx, C + ry, r, 0, 7); mg.fill(); mg.stroke(); };
   for (const p of pickups) dot(p.x, p.z, p.kind === 'cash' ? '#2bd46a' : '#ff4f7b', 4, false);
+  if (LIFE.spots && !(player.car && player.car.T.air)) for (const L of [LIFE.spots.vend, LIFE.spots.fount]) for (const v of L) if (Math.abs(v[0] - player.x) < 150 && Math.abs(v[1] - player.z) < 150) dot(v[0], v[1], '#4fc3f7', 3, false);
   dot(HOSPITAL.x, HOSPITAL.z + 10, '#ff3344', 7, true);
   for (const S of SHOPS) if (!S.noPin) dot(S.x, pinZ(S), S.col, 9, true);
   const fl = Math.floor(clock * 6) % 2;
@@ -7871,7 +7874,10 @@ function lifeEat(n, key = '') {
 }
 function lifeRest() { const L = LF(); L.energy = 100; L.food = Math.max(15, L.food - 18); L.water = Math.max(15, L.water - 20); L.blad = Math.min(95, L.blad + 25); }
 function lifeDrainMul() { const L = LF(); return 1 + (L.food < 20 ? .45 : 0) + (L.water < 20 ? .55 : 0) + (L.energy < 15 ? .5 : 0) + (L.blad > 88 ? .25 : 0); }
-function needWarn(k, text) { if ((LIFE.warn[k] || -999) > clock - 150) return; LIFE.warn[k] = clock; toast(NEEDS[k][1] + ' ' + text, NEEDS[k][2]); }
+function waterSpots() { const out = []; const S = LIFE.spots || { vend: [], fount: [] }; for (const v of S.vend) out.push({ x: v[0], z: v[1], n: '자판기' }); for (const v of S.fount) out.push({ x: v[0], z: v[1], n: '음수대' }); const M = SHOPS.find(q => q.kind === 'mart'); if (M) out.push({ x: M.x, z: pinZ(M), n: '편의점' }); return out; }
+function findWater(auto) { const P = player, px = P.car ? P.car.x : P.x, pz = P.car ? P.car.z : P.z; let best = null, bd = 1e9; for (const w of waterSpots()) { const d = Math.hypot(w.x - px, w.z - pz); if (d < bd) { bd = d; best = w; } } if (!best) return null;
+  waypoint = { x: best.x, z: best.z }; gps = null; gpsT = 0; toast('💧 가장 가까운 ' + best.n + ' · ' + Math.round(bd) + 'm · GPS 표시' + (auto ? '' : ''), '#4fc3f7'); return { ...best, d: bd }; }
+function needWarn(k, text) { if ((LIFE.warn[k] || -999) > clock - 150) return; LIFE.warn[k] = clock; toast(NEEDS[k][1] + ' ' + text, NEEDS[k][2]); if (k === 'water' && !waypoint && !objective() && !PLX.inRoom) setTimeout(() => findWater(true), 1600); }
 // ── 욕구: 게임 1시간(=실제 1분)마다 줄어듦 ──
 function needsTick(dt) {
   const P = player, L = LF(), h = dt / (ENV.daySec / 24), run = !P.car && Math.hypot(P.vx, P.vz) > 5, hot = ENV.wx === 'heat' ? 1.6 : ENV.wx === 'santaana' ? 1.3 : 1, act = P.act && P.act.kind;
@@ -7882,7 +7888,7 @@ function needsTick(dt) {
   L.blad = Math.min(100, L.blad + h * 3);
   if (P.swim && !P.car && L.hyg > 60) L.hyg = 60; // 바닷물에 젖어 끈적 → 샤워 필요
   if (L.food < 25) needWarn('food', '배가 고파요 · 노점·편의점·식당·자판기에서 먹을 수 있어요');
-  if (L.water < 25) needWarn('water', '목이 말라요 · 자판기·음수대·카페에서 마시세요');
+  if (L.water < 25) needWarn('water', '목이 말라요 · 자판기·음수대·편의점·카페에서 마시세요');
   if (L.energy < 20) needWarn('energy', '졸려요 · 집·호텔 침대에서 자거나 누워서 쉬세요 (B → 눕기)');
   if (L.hyg < 22) needWarn('hyg', '땀 냄새가 나요 · 해변 샤워장이나 집·호텔에서 씻으세요');
   if (L.blad > 80) needWarn('blad', '화장실이 급해요 · 공원·해변 화장실이나 실내 화장실');
@@ -8044,6 +8050,7 @@ function buildLife() {
   for (const B of BENCHES) if (!B.stop) lifeAct(B.x + Math.sin(B.ry) * .5, B.z + Math.cos(B.ry) * .5, '벤치에 앉기', () => sitBench(B), { r: 1.3, ok: () => !B.occ });
   // 실내: 화장실 · (집 · 호텔) 샤워
   LIFE.roomAct = actAdd(0, 0, .8, '샤워하기', () => { if (PLX.inRoom && LF().blad > 55) useWC(true); else homeShower(); }, { ok: () => { const R = PLX.inRoom, L = LF(); return !!R && (L.blad > 55 || (L.hyg < 75 && (R.kind === 'apt' || R.kind === 'hotel' || P.suite))); } });
+  LIFE.spots = { vend: lists.vend, fount: lists.fount };
   // 메시
   const inst = (geo, mat, list, set) => { if (!list.length) return; const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((v, k) => { d.position.set(v[0], 0, v[1]); d.rotation.set(0, v[2], 0); d.scale.set(1, 1, 1); set && set(v); d.updateMatrix(); m.setMatrixAt(k, d.matrix); }); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m; };
   const B_ = (w, h, dd, x, y, z) => [new THREE.BoxGeometry(w, h, dd), M4(x, y, z)];
@@ -8088,7 +8095,8 @@ function lifePhone() {
   const L = LF(), P = player; let h = '<div class="ph-card"><small>생활 상태</small>';
   for (const [k, [n, ic, c]] of Object.entries(NEEDS)) { const v = k === 'blad' ? 100 - L[k] : L[k]; h += `<div class="ph-st" style="background:none;padding:4px 0"><div><b>${ic} ${k === 'blad' ? '화장실 여유' : { food: '포만감', water: '수분', energy: '기운', hyg: '청결' }[k]}</b><span>${Math.round(v)}%</span></div><i><u style="width:${v}%;background:${c}"></u></i></div>`; }
   h += '</div><div class="ph-list">' + [['은행 잔고', '$' + L.bank.toLocaleString()], ['지갑 현금', '$' + P.money.toLocaleString()], ['교통 위반 딱지', L.tix + '장'], ['낸 과태료', '$' + L.tixFines.toLocaleString()]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('') + '</div>';
-  h += '<div class="ph-note">🍔 노점·편의점·식당·자판기 · 💧 자판기·음수대 · 😴 집·호텔 침대, 눕기 · 🚿 해변 샤워·집·호텔 · 🚻 공원·해변·실내 화장실<br>B 키(터치: 표현)로 앉기·눕기·손 흔들기·박수·춤·팔굽혀펴기·택시 부르기<br>시내 제한속도 50km/h · 다리 90km/h · 경찰 앞에서 신호 위반·과속하면 딱지</div>';
+  h += '<button class="ph-wbtn" data-water="1">💧 가까운 물 찾기 (GPS)</button>';
+  h += '<div class="ph-note">🍔 노점·편의점·식당·자판기 · 💧 자판기·음수대·편의점 · 😴 집·호텔 침대, 눕기 · 🚿 해변 샤워·집·호텔 · 🚻 공원·해변·실내 화장실<br>B 키(터치: 표현)로 앉기·눕기·손 흔들기·박수·춤·팔굽혀펴기·택시 부르기<br>시내 제한속도 50km/h · 다리 90km/h · 경찰 앞에서 신호 위반·과속하면 딱지</div>';
   return h;
 }
 
@@ -8148,7 +8156,7 @@ function phoneRender() {
   $('phTitle').textContent = ttl; $('phBack').style.visibility = PH.app ? 'visible' : 'hidden'; $('phBody').innerHTML = h;
 }
 function buildPhone() {
-  $('phBody').addEventListener('click', e => { const b = e.target.closest('[data-app]'); if (b) phoneOpenApp(b.dataset.app); });
+  $('phBody').addEventListener('click', e => { if (e.target.closest('[data-water]')) { findWater(); return; } const b = e.target.closest('[data-app]'); if (b) phoneOpenApp(b.dataset.app); });
   $('phBack').addEventListener('click', () => { PH.app = null; phoneRender(); });
   $('phX').addEventListener('click', () => phoneToggle(false));
   $('phone').addEventListener('click', e => { if (e.target.id === 'phone') phoneToggle(false); });
@@ -9170,6 +9178,7 @@ Object.assign(window.__g, { LF, LIFE, LIFE0, lifeLoad, lifeTick, lifeEat, needEa
 Object.assign(window.__g, { carH, deployCops, makeCop });
 Object.assign(window.__g, { dropFlares, get flareHeld() { return flareHeld; } });
 Object.assign(window.__g, { incomingN, shootDownMissile, aiMissile, steerShell, updateShells });
+Object.assign(window.__g, { findWater, waterSpots, gpsTarget, openShop, phoneOpenApp, phoneToggle });
 </script>
 </body>
 </html>
