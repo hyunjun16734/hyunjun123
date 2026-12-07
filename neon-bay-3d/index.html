@@ -427,7 +427,7 @@ const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: !IS_TOUCH,
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, IS_TOUCH ? 1.5 : 1.75));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = IS_TOUCH ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; // 폰: 가벼운 그림자 필터
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xe2cdb8, 70, 430);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 1400);
@@ -4533,7 +4533,7 @@ function jetCannon(c, aimDir, byPlayer, target) {
     const P = player, sp = P.car ? P.car.speed : Math.hypot(P.vx, P.vz), hit = Math.random() < clamp(.2 - sp * .006, .05, .2);
     const tx = target.x + (hit ? 0 : rand(-6, 6)), tz = target.z + (hit ? 0 : rand(-6, 6)); const end = new V3(tx, hit ? (target.y || 0) + 1 : 0, tz);
     tracer(muz, end); if (!hit) puff(tx, .2, tz, 1, 0xaaaaaa, 1.2, .4);
-    if (hit) { if (P.car) damageCar(P.car, 9); else { hurt(rand(4, 7)); P.hurtT = .3; } }
+    if (hit) { if (P.car) damageCar(P.car, 6); else { hurt(rand(3, 6)); P.hurtT = .3; } }
   }
 }
 
@@ -4617,7 +4617,7 @@ function heliAI(c, dt) {
       const sp = P.car ? P.car.speed : Math.hypot(P.vx, P.vz), hit = Math.random() < clamp(.42 - dist / 260 - sp * .02, .08, .42);
       const from = new V3(c.x - Math.cos(c.a) * 1.4, c.y + 1.2, c.z + Math.sin(c.a) * 1.4), tx = tgt.x + (hit ? 0 : rand(-2, 2)), tz = tgt.z + (hit ? 0 : rand(-2, 2));
       tracer(from, new V3(tx, hit ? ty + 1.1 : .2, tz)); noise(.08, clamp(.3 - dist / 300, .05, .25), 1700);
-      if (hit) { if (P.car) { damageCar(P.car, 4.5); hurt(1); } else { hurt(rand(3, 5) + (P.stars - 3)); P.hurtT = .35; shake = Math.max(shake, .15); } }
+      if (hit) { if (P.car) { damageCar(P.car, 4.5); hurt(1); } else { hurt(rand(3, 5) + Math.max(0, P.stars - 3) * .6); P.hurtT = .35; shake = Math.max(shake, .15); } }
     }
   }
   updateHeli(c, dt, { fwd, lift, desYaw, power: true });
@@ -4793,15 +4793,15 @@ function copUpdate(p, dt, gone) {
 }
 const C_REACH = c => c.T.wid / 2 + 1.1;
 function copShoot(p, d) {
-  const P = player; p.cool = p.soldier ? ((p.burst = ((p.burst || 0) + 1) % 3) ? .14 : rand(1.1, 1.8)) : rand(1.3, 2) - P.stars * .1;
+  const P = player; p.cool = p.soldier ? ((p.burst = ((p.burst || 0) + 1) % 3) ? .14 : rand(1.7, 2.5)) : rand(1.3, 2) - P.stars * .1;
   p.h.root.updateMatrixWorld(true); const muz = p.gun.userData.muzzle.getWorldPosition(new V3());
-  const sp = P.car ? P.car.speed : Math.hypot(P.vx, P.vz), hit = Math.random() < clamp(.55 - d / 60 - sp * .03, .1, .55);
+  const sp = P.car ? P.car.speed : Math.hypot(P.vx, P.vz), hit = Math.random() < clamp(.45 - d / 60 - sp * .04, .08, .45);
   const tx = (P.car ? P.car.x : P.x) + (hit ? 0 : rand(-1.6, 1.6)), tz = (P.car ? P.car.z : P.z) + (hit ? 0 : rand(-1.6, 1.6));
   tracer(muz, new V3(tx, hit ? 1.1 : rand(.3, 2), tz));
   const fl = new THREE.Mesh(flashG, flashM); fl.position.copy(muz); fl.scale.setScalar(1.2); scene.add(fl); fx.push({ o: fl, life: .045 });
   const v = clamp(.32 - d / 120, .05, .3); noise(.08, v, p.soldier ? 1500 : 1900);
   if (hit) {
-    if (P.car) { damageCar(P.car, 3.2); hurt(1.2); } else { hurt(rand(3, 5) + (P.stars - 2) * 1.2); P.hurtT = .35; shake = Math.max(shake, .15); }
+    if (P.car) { damageCar(P.car, 2.5); hurt(1); } else { hurt(rand(3, 5) + Math.max(0, P.stars - 2) * .6); P.hurtT = .35; shake = Math.max(shake, .15); }
   }
 }
 let heliT = 4, policeT = 1, arrestNear = false, losT = 0, sirenO = null, sirenG = null;
@@ -5150,12 +5150,12 @@ function tankAI(c, dt) {
   if (c.T.wheeled && c.cool <= 0 && c.pai.los && d < 95 && Math.abs(angDiff(rel, c.tur)) < .12 && P.down <= 0) { // 장갑차: 기관포 점사
     c.burst = ((c.burst || 0) + 1) % 5; c.cool = c.burst ? .17 : rand(2.2, 3.2); c.m.g.updateMatrixWorld(true); const muz = c.m.muzzle.getWorldPosition(new V3());
     const err = 1.2 + d * .045, t = new V3(tgt.x + rand(-err, err), (tgt.y || 0) + .8, tgt.z + rand(-err, err));
-    launch(muz, t.sub(muz), 150, { R: 2.4, power: 15, byPlayer: false, src: c, life: 1.6 });
+    launch(muz, t.sub(muz), 150, { R: 2.4, power: 9, byPlayer: false, src: c, life: 1.6 });
     const fl = new THREE.Mesh(flashG, flashM); fl.position.copy(muz); fl.scale.setScalar(2.4); scene.add(fl); fx.push({ o: fl, life: .05 }); noise(.1, clamp(.35 - d / 300, .06, .35), 900);
   } else if (!c.T.wheeled && c.cool <= 0 && c.pai.los && d < 120 && Math.abs(angDiff(rel, c.tur)) < .1 && P.down <= 0) {
-    c.cool = rand(3.5, 5); c.m.g.updateMatrixWorld(true); const muz = c.m.muzzle.getWorldPosition(new V3());
+    c.cool = rand(5, 7); c.m.g.updateMatrixWorld(true); const muz = c.m.muzzle.getWorldPosition(new V3());
     const err = 1.5 + d * .05, t = new V3(tgt.x + rand(-err, err), (tgt.y || 0) + .8, tgt.z + rand(-err, err));
-    launch(muz, t.sub(muz), 110, { R: 7, power: 70, byPlayer: false, src: c, life: 2.5 });
+    launch(muz, t.sub(muz), 110, { R: 7, power: 55, byPlayer: false, src: c, life: 2.5 });
     const fl = new THREE.Mesh(flashG, flashM); fl.position.copy(muz); fl.scale.setScalar(5); scene.add(fl); fx.push({ o: fl, life: .08 });
     puff(muz.x, muz.y, muz.z, 5, 0xcfcfcf, 2, .8); noise(.5, clamp(.5 - d / 300, .08, .5), 500);
   }
@@ -7997,9 +7997,9 @@ function trafficTick(dt) {
   const P = player, c = P.car; if (!c || c.dead || c.driver !== 'player' || c.T.air || c.T.boat || c.T.tank || c.police || c.army || P.stars > 0 || c.T.bike === 'cycle' || c.T.bike === 'scooter') { LIFE.inX = false; return; }
   if (!SIGSET) SIGSET = new Set(SIGLIGHTS.map(s => s.ix + ',' + s.iz));
   const kmh = Math.abs(c.speed || 0) * 3.6, city = inCity(c.x, c.z), lim = onBridge(c.x, c.z) ? 90 : city ? 50 : 80;
-  if (kmh > lim + 12 && copSees(c.x, c.z, 55)) ticket(`과속 ${Math.round(kmh)}km/h (제한 ${lim})`, Math.round((100 + (kmh - lim) * 4) / 10) * 10);
+  if (kmh > lim + 25 && copSees(c.x, c.z, 55)) ticket(`과속 ${Math.round(kmh)}km/h (제한 ${lim})`, clamp(Math.round((60 + (kmh - lim) * 2) / 10) * 10, 60, 250));
   const ix = Math.round((c.x - ROAD / 2) / CELL), iz = Math.round((c.z - ROAD / 2) / CELL), inside = city && Math.abs(c.x - ic(ix)) < ROAD / 2 && Math.abs(c.z - ic(iz)) < ROAD / 2, key = ix + ',' + iz;
-  if (inside && (!LIFE.inX || LIFE.inXk !== key) && SIGSET.has(key) && kmh > 8) { const axis = Math.abs(c.vx) > Math.abs(c.vz) ? 0 : 1; if (sigState(ix, iz, axis) === 'r' && copSees(c.x, c.z, 60)) ticket('신호 위반', 150); }
+  if (inside && (!LIFE.inX || LIFE.inXk !== key) && SIGSET.has(key) && kmh > 8) { const axis = Math.abs(c.vx) > Math.abs(c.vz) ? 0 : 1; if (sigState(ix, iz, axis) === 'r' && copSees(c.x, c.z, 60)) ticket('신호 위반', 100); }
   LIFE.inX = inside; LIFE.inXk = key;
 }
 // ── 시설: 자판기 · ATM · 음수대 · 공중화장실 · 해변 샤워 · 버스 정류장 ──
@@ -8639,6 +8639,7 @@ function updateExhaust(dt) {
 
 // ================= 메인 루프 =================
 let clock = 0, shake = 0, spawnT = 0;
+let cullT = 0;
 function update(dt) {
   clock += dt;
   updatePlayer(dt);
@@ -8658,11 +8659,16 @@ function update(dt) {
     for (const p of [...peds]) if (!p.post && !p.keep && d2(p.x, p.z, P.x, P.z) > (p.cop && p.state === 'chase' ? 160 : 110) && !visible(p.x, 1, p.z)) removePed(p);
     for (const p of [...pickups]) if (d2(p.x, p.z, P.x, P.z) > 300) { scene.remove(p.m); pickups.splice(pickups.indexOf(p), 1); }
   }
+  cullT -= dt; if (cullT <= 0) { cullT = .2; const cp = camera.position, fF = Math.min(scene.fog.far + 20, IS_TOUCH ? 230 : 340), pF = Math.min(scene.fog.far, IS_TOUCH ? 80 : 130); // 성능: 안개 밖은 안 그림
+    for (const c of cars) { const sunk = c.sinkY <= -5; if (c === P.car) { if (!sunk) c.m.g.visible = true; continue; } c.m.g.visible = !sunk && Math.hypot(c.x - cp.x, c.z - cp.z) < (c.T.air ? 1100 : fF); }
+    for (const q of peds) if (q.state !== 'riding') q.h.root.visible = Math.hypot(q.x - cp.x, q.z - cp.z) < pF; }
+  const cpx = P.car ? P.car.x : P.x, cpz = P.car ? P.car.z : P.z;
   for (const c of cars) {
     if (c === P.car) continue;
     if (c.T.heli) { if (c.driver === 'police' && !c.dead) heliAI(c, dt); else if (c.driver === 'army' && c.hai && !c.dead) armyHeliAI(c, dt); else { updateHeli(c, dt, { fwd: 0, lift: 0, desYaw: c.a, power: false }); if (c.spot) c.spot.visible = false; } continue; }
     if (c.T.air) { if (c.driver === 'army' && !c.dead) jetAI(c, dt); else updateJet(c, dt, { thrAbs: c.air ? .6 : 0, desYaw: c.a, desP: c.air ? (c.driver ? .1 : -.3) : 0, brake: !c.air }); continue; }
-    if (c.driver === 'npc' && c.ai) aiDrive(c, dt); else if ((c.driver === 'police' || c.driver === 'army') && !c.dead) { policeDrive(c, dt); if (c.army && c.T.tank) tankAI(c, dt); } else updateCar(c, dt, 0, 0, true);
+    let cdt = dt; if (c.driver !== 'police' && c.driver !== 'army' && Math.abs(c.x - cpx) + Math.abs(c.z - cpz) > 170) { c.acc = (c.acc || 0) + dt; if (c.acc < .049) continue; cdt = c.acc; } c.acc = 0; // 성능: 먼 차는 가끔 계산
+    if (c.driver === 'npc' && c.ai) aiDrive(c, cdt); else if ((c.driver === 'police' || c.driver === 'army') && !c.dead) { policeDrive(c, dt); if (c.army && c.T.tank) tankAI(c, dt); } else updateCar(c, cdt, 0, 0, true);
   }
   updateShells(dt); updateGrenades(dt); updateMilx(dt); updateStreet(dt); updateCasings(dt); updateSea(dt); updateSF(dt); updateCarrier(dt);
   updateBase(dt);
@@ -8843,6 +8849,7 @@ function updateCamera(dt) {
   const scopeOn = scoped && aiming && P.cur === 'sniper' && !dress;
   const fov = scopeOn ? 15 : (camera.aspect < 1 ? 74 : 62) + (inCar ? Math.min(16, P.car.speed * .35) : 0);
   if (Math.abs(camera.fov - fov) > .05) { camera.fov = lerp(camera.fov, fov, Math.min(1, dt * (scopeOn || camera.fov < 45 ? 14 : 3))); camera.updateProjectionMatrix(); }
+  { const nr = PLX.inRoom || dress || scopeOn || P.swim ? .1 : inCar ? (VT.air ? .5 : .25) : .15; if (camera.near !== nr) { camera.near = nr; camera.updateProjectionMatrix(); } }
   if (scopeOn !== scopeShown) { scopeShown = scopeOn; $('scope').style.display = scopeOn ? 'block' : 'none'; if (!inCar) pModel.root.visible = !scopeOn; }
   // 그림자 카메라 따라가기
   sun.target.position.set(P.x, 0, P.z); sun.position.set(P.x + SUN_OFF.x, SUN_OFF.y, P.z + SUN_OFF.z);
@@ -8935,8 +8942,11 @@ function init() {
 player.outfit = { ...P_OUTFIT0 };
 const starter = init();
 let last = performance.now();
+const PR_MAX = Math.min(devicePixelRatio || 1, IS_TOUCH ? 1.5 : 1.75), PR_MIN = Math.min(PR_MAX, IS_TOUCH ? .85 : 1); let prCur = PR_MAX, frEma = 16.7, prT = 0, shF = false;
 function loop(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const rawMs = now - last, dt = Math.min(.05, rawMs / 1000); last = now;
+  if (started && !shopOpen && !mapOpen && !phoneOpen && rawMs < 250) { frEma += (rawMs - frEma) * .04; prT += dt; if (prT > 3 && frEma > 27 && prCur > PR_MIN + .01) { prCur = Math.max(PR_MIN, prCur - .2); renderer.setPixelRatio(prCur); prT = 0; frEma = 20; } } // 성능: 느리면 해상도 낮춤
+  if (IS_TOUCH) { renderer.shadowMap.autoUpdate = false; if ((shF = !shF)) renderer.shadowMap.needsUpdate = true; }
   if (started && !shopOpen && !mapOpen && !phoneOpen) update(dt * focusScale(dt));
   else if (!mapOpen && !phoneOpen) { if (DRESS[shopOpen]) dressTick(now / 1000); else cam.yaw += dt * .08; }
   updateEnv(dt);
@@ -9179,6 +9189,7 @@ Object.assign(window.__g, { carH, deployCops, makeCop });
 Object.assign(window.__g, { dropFlares, get flareHeld() { return flareHeld; } });
 Object.assign(window.__g, { incomingN, shootDownMissile, aiMissile, steerShell, updateShells });
 Object.assign(window.__g, { findWater, waterSpots, gpsTarget, openShop, phoneOpenApp, phoneToggle });
+Object.assign(window.__g, { get prCur() { return prCur; } });
 </script>
 </body>
 </html>
