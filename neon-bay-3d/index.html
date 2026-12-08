@@ -5840,11 +5840,11 @@ function updateEnvMap(dusk = 0, force = false) {
 // ================= 차세대 그래픽: HDR · 블룸 · SSAO · 빛줄기 · 필름 톤 · 속도 블러 =================
 const NG = (() => {
   const caps = renderer.capabilities, ok = caps.isWebGL2 && (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'));
-  const S = { ok, on: false, w: 0, h: 0, bloom: .5, ao: .62, rays: 1, grain: 1 };
+  const S = { ok, on: false, w: 0, h: 0, lvl: 2, ms: -1, bloom: .5, ao: .62, rays: 1, grain: 1 };
   if (!ok) { S.set = () => false; S.render = () => renderer.render(scene, camera); return S; }
   const HF = THREE.HalfFloatType, LIN = THREE.LinearFilter;
   const mkRT = (w, h, o = {}) => { const t = new THREE.WebGLRenderTarget(w, h, { type: HF, minFilter: LIN, magFilter: LIN, depthBuffer: false, ...o }); t.texture.generateMipmaps = false; return t; };
-  let hdr = null, aoRT = null, raysRT = null; const down = [], up = []; const MIPS = 6;
+  let hdr = null, aoRT = null, raysRT = null; const down = [], up = []; const MIPS = 5;
   const fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), fsScene = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; fsScene.add(quad);
   const VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
   const sh = (u, fs) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false });
@@ -5879,10 +5879,10 @@ const NG = (() => {
       float dist = -p.z; if (dist > 140.0) { gl_FragColor = vec4(1.0); return; }
       vec4 c = P * vec4(rad, 0.0, p.z, 1.0); float rs = clamp(c.x / c.w * .5, 2.0 * texel.x, .12);
       vec2 fc = mod(floor(gl_FragCoord.xy), 4.0); float ang = (fc.x * 4.0 + fc.y + fract(seed) ) / 16.0 * 6.2832 + fract(sin(dot(floor(gl_FragCoord.xy / 4.0), vec2(12.9898, 78.233))) * 43758.55) * .4, jit = fract((fc.x + fc.y * 2.0) * .618), ao = 0.0;
-      for (int i = 0; i < 12; i++) { float t = (float(i) + jit) / 12.0, a = ang + float(i) * 2.3999;
+      for (int i = 0; i < 8; i++) { float t = (float(i) + jit) / 8.0, a = ang + float(i) * 2.3999;
         vec2 o = vec2(cos(a), sin(a)) * rs * t * vec2(1.0, texel.y / texel.x); vec3 q = VP(vUv + o) - p; float qq = dot(q, q);
         ao += max(0.0, dot(q, n) - .02 * dist * .05 - .015) / (qq + .02) * (1.0 - smoothstep(0.0, rad * rad * 4.0, qq)); }
-      ao = clamp(1.0 - ao * 2.0 * 1.6 / 12.0 * rad, 0.0, 1.0); ao = ao * ao; ao = mix(ao, 1.0, smoothstep(70.0, 140.0, dist));
+      ao = clamp(1.0 - ao * 2.0 * 1.6 / 8.0 * rad, 0.0, 1.0); ao = ao * ao; ao = mix(ao, 1.0, smoothstep(70.0, 140.0, dist));
       gl_FragColor = vec4(vec3(ao), 1.0); }`);
   // 빛줄기: 하늘(깊이=1)에서 해 쪽으로 방사 흐림
   const mRays = sh({ tDepth: { value: null }, tHdr: { value: null }, sun: { value: new THREE.Vector2(.5, .5) }, asp: { value: 1 } }, `
@@ -5918,17 +5918,21 @@ const NG = (() => {
       col += (h(vUv * 917.0 + t) - .5) * grain + (h(vUv * 431.0 - t * 1.7) - .5) / 255.0;
       gl_FragColor = vec4(col, 1.0); }`);
   const pass = (m, rt) => { quad.material = m; renderer.setRenderTarget(rt); renderer.render(fsScene, fsCam); };
-  const dispose = () => { for (const r of [hdr, aoRT, raysRT, ...down, ...up]) if (r) { r.dispose(); if (r.depthTexture) r.depthTexture.dispose(); } hdr = aoRT = raysRT = null; down.length = up.length = 0; S.w = S.h = 0; };
+  const dispose = () => { for (const r of [hdr, aoRT, raysRT, ...down, ...up]) if (r) { r.dispose(); if (r.depthTexture) r.depthTexture.dispose(); } hdr = aoRT = raysRT = null; down.length = up.length = 0; S.w = S.h = 0; S.ms = -1; };
   const v2 = new THREE.Vector2();
   function alloc() {
-    renderer.getDrawingBufferSize(v2); const w = Math.max(2, v2.x | 0), h = Math.max(2, v2.y | 0); if (w === S.w && h === S.h && hdr) return; dispose(); S.w = w; S.h = h;
-    hdr = new THREE.WebGLRenderTarget(w, h, { type: HF, minFilter: LIN, magFilter: LIN, samples: Math.min(4, caps.maxSamples || 4) });
+    renderer.getDrawingBufferSize(v2); const w = Math.max(2, v2.x | 0), h = Math.max(2, v2.y | 0); const ms = S.lvl >= 2 && w * h < 2.3e6 ? 4 : 2; if (w === S.w && h === S.h && ms === S.ms && hdr) return; dispose(); S.w = w; S.h = h; S.ms = ms;
+    hdr = new THREE.WebGLRenderTarget(w, h, { type: HF, minFilter: LIN, magFilter: LIN, samples: Math.min(ms, caps.maxSamples || 4) });
     hdr.depthTexture = new THREE.DepthTexture(w, h); hdr.depthTexture.type = THREE.UnsignedIntType; hdr.texture.generateMipmaps = false;
     aoRT = mkRT(Math.max(1, w >> 1), Math.max(1, h >> 1), { type: THREE.UnsignedByteType }); raysRT = mkRT(Math.max(1, w >> 2), Math.max(1, h >> 2));
     let bw = w, bh = h; for (let i = 0; i < MIPS; i++) { bw = Math.max(1, bw >> 1); bh = Math.max(1, bh >> 1); down.push(mkRT(bw, bh)); up.push(mkRT(bw, bh)); }
   }
   const sp = new THREE.Vector3(), tmpM = new THREE.Matrix4();
-  S.set = on => { on = !!on && ok; if (on === S.on) return on; S.on = on; if (!on) dispose(); sun.shadow.mapSize.set(on ? (IS_TOUCH ? 2048 : 4096) : (IS_TOUCH ? 1024 : 2048), on ? (IS_TOUCH ? 2048 : 4096) : (IS_TOUCH ? 1024 : 2048)); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } return on; };
+  S.set = on => { on = !!on && ok; if (on === S.on) return on; S.on = on; if (!on) dispose(); else { S.lvl = 2; S.warm(); } return on; };
+  // 처음 켤 때 한 번에 셰이더를 만들어 둠 (해가 화면에 들어오는 순간 같은 때 멈칫하지 않게)
+  S.warm = () => { try { alloc(); for (const m of [mDown, mUp, mAO, mRays, mComp]) { quad.material = m; renderer.compile(fsScene, fsCam); } const rt = renderer.getRenderTarget(); renderer.setRenderTarget(hdr); renderer.compile(scene, camera); renderer.setRenderTarget(rt); } catch (e) {} };
+  // 느릴 때 한 단계 낮춤: 2(전부) → 1(SSAO·빛줄기 끄고 MSAA 2배) → 끔
+  S.down = () => { if (!S.on) return false; if (S.lvl >= 2) { S.lvl = 1; return true; } S.set(false); return false; };
   S.render = () => {
     if (!S.on) { renderer.render(scene, camera); return; }
     alloc(); const E = ENV, w = S.w, h = S.h;
@@ -5939,10 +5943,10 @@ const NG = (() => {
     mDown.uniforms.first.value = 0; for (let i = 1; i < MIPS; i++) { mDown.uniforms.src.value = down[i - 1].texture; mDown.uniforms.texel.value.set(1 / down[i - 1].width, 1 / down[i - 1].height); pass(mDown, down[i]); }
     for (let i = MIPS - 2; i >= 0; i--) { const src = i === MIPS - 2 ? down[MIPS - 1] : up[i + 1]; mUp.uniforms.src.value = src.texture; mUp.uniforms.base.value = down[i].texture; mUp.uniforms.texel.value.set(1 / src.width, 1 / src.height); pass(mUp, up[i]); }
     // SSAO
-    const useAO = S.ao > 0 && !(player.swim && camera.position.y < 0);
+    const useAO = S.ao > 0 && S.lvl >= 2 && !(player.swim && camera.position.y < 0);
     if (useAO) { const U = mAO.uniforms; U.tDepth.value = hdr.depthTexture; U.invP.value.copy(camera.projectionMatrixInverse); U.P.value.copy(camera.projectionMatrix); U.texel.value.set(1 / aoRT.width, 1 / aoRT.height); U.seed.value = (clock * 7.31) % 6.28; U.mode.value = S.aoMode || 0; pass(mAO, aoRT); }
     // 빛줄기: 해가 화면 근처에 있을 때만
-    let rk = 0; if (S.rays && sunDir.y > .02) { sp.copy(camera.position).addScaledVector(sunDir, 900).project(camera); const front = sp.z < 1, dist = Math.hypot(sp.x, sp.y);
+    let rk = 0; if (S.rays && S.lvl >= 2 && sunDir.y > .02) { sp.copy(camera.position).addScaledVector(sunDir, 900).project(camera); const front = sp.z < 1, dist = Math.hypot(sp.x, sp.y);
       if (front && dist < 1.9) { rk = (1 - smooth01(dist / 1.9)) * clamp(sunDir.y * 6, 0, 1) * (1 - (E.rain || 0)) * (1 - Math.max(E.cloud || 0, E.fog || 0) * .7) * (E.day || 0);
         if (rk > .01) { const U = mRays.uniforms; U.tDepth.value = hdr.depthTexture; U.tHdr.value = hdr.texture; U.sun.value.set(sp.x * .5 + .5, sp.y * .5 + .5); U.asp.value = w / h; pass(mRays, raysRT); } } }
     // 합성
@@ -9396,10 +9400,10 @@ function init() {
 player.outfit = { ...P_OUTFIT0 };
 const starter = init();
 let last = performance.now();
-const PR_MAX = Math.min(devicePixelRatio || 1, IS_TOUCH ? 1.5 : 1.75), PR_MIN = Math.min(PR_MAX, IS_TOUCH ? .85 : 1); let prCur = PR_MAX, frEma = 16.7, prT = 0, shF = false;
+const PR_MAX = Math.min(devicePixelRatio || 1, IS_TOUCH ? 1.5 : 1.75), PR_MIN = Math.min(PR_MAX, IS_TOUCH ? .85 : 1); let prCur = PR_MAX, frEma = 16.7, prT = 0, shF = false, ngSpk = 0;
 function loop(now) {
   const rawMs = now - last, dt = Math.min(.05, rawMs / 1000); last = now;
-  if (started && !shopOpen && !mapOpen && !phoneOpen && !paused && OPT.q === 'auto' && rawMs < 250) { frEma += (rawMs - frEma) * .04; prT += dt; if (prT > 3 && frEma > 27) { if (NG.on) { NG.set(false); NG.autoOff = true; prT = 0; frEma = 20; toast('화면이 느려서 차세대 효과를 껐어요 · 메뉴 → 설정 → 그래픽에서 켤 수 있어요', '#c9d3ff'); } else if (prCur > PR_MIN + .01) { prCur = Math.max(PR_MIN, prCur - .2); renderer.setPixelRatio(prCur); prT = 0; frEma = 20; } else if (sun.castShadow && prT > 8 && frEma > 33) { sun.castShadow = false; toast('화면이 느려서 그림자를 껐어요 · 메뉴에서 바꿀 수 있어요', '#c9d3ff'); } } } // 성능: 느리면 해상도 낮춤
+  if (started && !shopOpen && !mapOpen && !phoneOpen && !paused && OPT.q === 'auto' && rawMs < 250) { frEma += (rawMs - frEma) * .04; ngSpk += ((rawMs > 30 ? 1 : 0) - ngSpk) * .02; prT += dt; if (prT > 3 && (frEma > 27 || (NG.on && (frEma > 21 || ngSpk > .08)))) { if (NG.on) { prT = 0; frEma = 18; ngSpk = 0; if (!NG.down()) { NG.autoOff = true; toast('화면이 끊겨서 차세대 효과를 껐어요 · 메뉴 → 설정 → 그래픽에서 켤 수 있어요', '#c9d3ff'); } } else if (prCur > PR_MIN + .01) { prCur = Math.max(PR_MIN, prCur - .2); renderer.setPixelRatio(prCur); prT = 0; frEma = 20; } else if (sun.castShadow && prT > 8 && frEma > 33) { sun.castShadow = false; toast('화면이 느려서 그림자를 껐어요 · 메뉴에서 바꿀 수 있어요', '#c9d3ff'); } } } // 성능: 느리면 해상도 낮춤
   if (IS_TOUCH) { renderer.shadowMap.autoUpdate = false; if ((shF = !shF)) renderer.shadowMap.needsUpdate = true; }
   if (started && !shopOpen && !mapOpen && !phoneOpen && !paused) update(dt * focusScale(dt));
   else if (!mapOpen && !phoneOpen && !paused) { if (DRESS[shopOpen]) dressTick(now / 1000); else cam.yaw += dt * .08; }
