@@ -822,7 +822,8 @@ const SPECIAL = { '0,4': 'hotel', '6,6': 'apt', '2,4': 'mall', '7,5': 'food', '5
 for (const k of Object.keys(SPECIAL)) { const v = SPECIAL[k]; delete SPECIAL[k]; SPECIAL[k.split(',').map(n => RS(+n)).join(',')] = v; } // 넓어진 격자에 비율대로
 // 말리부 (남쪽 줄 = PCH 바닷가 · 북쪽 줄 = 산 아래)
 Object.assign(SPECIAL, { '-1,-1': 'maldive', '-2,-1': 'malcourt', '-4,-1': 'malpier', '-7,-1': 'malbluff', '-1,-2': 'malarcade', '-2,-2': 'maltune', '-4,-2': 'malgolf', '-5,-2': 'malvine', '-7,-2': 'mallodge' });
-const PLACE_REGION = { zoo: '선셋 동물원', stadium: '엘리시안 볼파크', mall: '팔메라 몰', club: '네온 펄스 클럽', gym: '아이언 비치 짐', malcourt: '말리부 블러프스 공원', malgolf: '씨사이드 퍼터스 미니골프', malvine: '캐니언 힐 와이너리', malbluff: '포인트 듐 전망대', mallodge: '캐니언 레인저 롯지' };
+Object.assign(SPECIAL, { '12,5': 'lm_cityhall', '11,4': 'lm_disney', '12,4': 'lm_union', '6,0': 'lm_chinese', '8,0': 'lm_capitol', '6,6': 'lm_lacma', '10,12': 'lm_coliseum', '27,8': 'lm_ferry', '26,9': 'lm_sftower', '20,4': 'lm_pfa', '-3,-2': 'lm_pepp' }); // 실제 명소 블록
+const PLACE_REGION = { lm_cityhall: 'LA 시청', lm_disney: '디즈니 콘서트홀', lm_union: '유니언 역', lm_chinese: '차이니즈 극장', lm_capitol: '캐피톨 레코드 타워', lm_lacma: 'LACMA · 어반 라이트', lm_coliseum: 'LA 메모리얼 콜로세움', lm_ferry: '페리 빌딩', lm_sftower: '세일즈포스 타워', lm_pfa: '팰리스 오브 파인 아츠', lm_pepp: '페퍼다인 대학교', zoo: 'LA 동물원', stadium: '다저 스타디움', mall: '베벌리 센터', club: '네온 펄스 클럽', gym: '머슬 비치', malcourt: '말리부 블러프스 공원', malgolf: '씨사이드 퍼터스 미니골프', malvine: '캐니언 힐 와이너리', malbluff: '포인트 듐 전망대', mallodge: '말리부 크리크 레인저 롯지' };
 const GHOST = { box() { } }, ROOMS = [], PLC = {}, DRESS = { cloth: 1, salon: 1 };
 const pinZ = S => S.room ? S.z : S.kind === 'mart' || S.kind === 'cloth' ? S.z + 6 : S.z - 8;
 // 공항: 도시 남쪽 바다 위 매립지 (둑길로 연결)
@@ -1002,7 +1003,7 @@ function roomShell(b, R) { // 들어갈 수 있는 1층 건물: 벽 4면 (남쪽
       for (const [x0, x1] of [[X + 5.35, X + 12], [X + 34, X + 40.65]]) b.rects.push({ x0, z0: Z + 17, x1, z1: Z + 38, h: 9 }); // 가게 (안으로는 못 들어감)
       b.rects.push({ x0: X + 12.5, z0: Z + 6.35, x1: X + 33.5, z1: Z + 8.2, h: 2.6 }); // 푸드코트 카운터
       b.circles.push({ x: cx, z: Z + 27, r: 2.3 }); // 분수
-      SHOPS.push({ kind: 'mall', name: '팔메라 몰', short: '쇼핑몰', ic: '몰', col: '#ff8a3d', x: cx, z: Z + 9.8, room: 1, sign: 'PALMERA MALL · 쇼핑몰', signBg: '#24140a', signFg: '#ffc08a', signX: cx, signY: 6.4, signZ: Z + 40.06, signW: 18 });
+      SHOPS.push({ kind: 'mall', name: '베벌리 센터', short: '쇼핑몰', ic: '몰', col: '#ff8a3d', x: cx, z: Z + 9.8, room: 1, sign: 'BEVERLY CENTER · 쇼핑몰', signBg: '#24140a', signFg: '#ffc08a', signX: cx, signY: 6.4, signZ: Z + 40.06, signW: 18 });
     } else if (k === 'food') {
       roomShell(b, { kind: k, x0: X + 6, z0: Z + 8, x1: X + 40, z1: Z + 32, h: 5, door: ['S', cx, 3.6], wall: '#7a3226', floor: '#6a5440', roof: '#3a3634', lintel: 2.9 });
       bx(X + 4, 0, Z + 32, X + 42, .03, Z + 42, '#b9a68a');
@@ -1101,14 +1102,14 @@ function roomShell(b, R) { // 들어갈 수 있는 1층 건물: 벽 4면 (남쪽
       roomShell(b, { kind: 'hunt', x0: X + 8, z0: Z + 22, x1: X + 38, z1: Z + 36, h: 5, door: ['S', cx, 3], wall: '#6b4a2e', inWall: '#7a5636', floor: '#5a3e26', roof: '#3b3a2e', lintel: 2.8, glass: false, flt: 'wood' });
       bx(X + 4, 0, Z + 4, X + 42, .03, Z + 42, '#7a7a52');
       for (const [tx, tz] of [[X + 7, Z + 8], [X + 16, Z + 6], [X + 30, Z + 9], [X + 39, Z + 6], [X + 6, Z + 18], [X + 40, Z + 18]]) { trees.push({ x: tx, z: tz, s: 1.3 }); b.circles.push({ x: tx, z: tz, r: .35 }); }
-      SHOPS.push({ kind: 'hunt', name: '캐니언 레인저 롯지', short: '사냥', ic: '사', col: '#a8742a', x: cx, z: Z + 31, room: 1, sign: 'CANYON RANGER LODGE · 사냥 허가', signBg: '#1a1006', signFg: '#ffd9a0', signX: cx, signY: 4.1, signZ: Z + 36.06, signW: 14 });
+      SHOPS.push({ kind: 'hunt', name: '말리부 크리크 레인저 롯지', short: '사냥', ic: '사', col: '#a8742a', x: cx, z: Z + 31, room: 1, sign: 'CANYON RANGER LODGE · 사냥 허가', signBg: '#1a1006', signFg: '#ffd9a0', signX: cx, signY: 4.1, signZ: Z + 36.06, signW: 14 });
     } else if (k === 'gym') {
       roomShell(b, { kind: 'gym', x0: X + 5, z0: Z + 5, x1: X + 41, z1: Z + 12, h: 6, door: ['S', cx, 3], wall: '#efd9b4', inWall: '#3a3f47', floor: '#2a2c31', roof: '#8a7a5a', lintel: 2.8, glass: true, flt: 'club' });
       bx(X + 5, 0, Z + 12, X + 41, .05, Z + 41, '#3a3f47');
       for (const fx of [X + 5, X + 40.8]) { bx(fx, 0, Z + 13, fx + .2, 1.1, Z + 41, '#cfd3d8'); b.rects.push({ x0: fx, z0: Z + 13, x1: fx + .2, z1: Z + 41, h: 1.1 }); }
       PLC.gym.eq = [[X + 11, Z + 18], [X + 19, Z + 18], [X + 27, Z + 18], [X + 35, Z + 18], [X + 11, Z + 28], [X + 35, Z + 28]];
       for (const [ex, ez] of PLC.gym.eq) b.rects.push({ x0: ex - 1.2, z0: ez - .5, x1: ex + 1.2, z1: ez + .5, h: .9 });
-      SHOPS.push({ kind: 'gym', name: '아이언 비치 짐', short: '체육관', ic: '근', col: '#ff4f4f', x: cx, z: Z + 8.6, room: 1, sign: 'IRON BEACH GYM · 체육관', signBg: '#1c0a0a', signFg: '#ff9a8a', signX: cx, signY: 4.4, signZ: Z + 12.06, signW: 18 });
+      SHOPS.push({ kind: 'gym', name: '머슬 비치 짐', short: '체육관', ic: '근', col: '#ff4f4f', x: cx, z: Z + 8.6, room: 1, sign: 'MUSCLE BEACH GYM · 체육관', signBg: '#1c0a0a', signFg: '#ff9a8a', signX: cx, signY: 4.4, signZ: Z + 12.06, signW: 18 });
     } else if (k === 'police') {
       solid(b, X + 6, Z + 5, X + 40, Z + 20, 15, '#dde3ea', '#7d8794', true); bx(X + 6, 5, Z + 20, X + 40, 15, Z + 27, '#dde3ea', '#7d8794', true);
       roomShell(b, { kind: 'police', x0: X + 6, z0: Z + 20, x1: X + 40, z1: Z + 27, h: 5, door: ['S', cx, 3], wall: '#dde3ea', inWall: '#e6eaef', floor: '#d6dae0', roof: '#7d8794', lintel: 2.9, ceil: true, flt: 'marble' });
@@ -1123,7 +1124,7 @@ function roomShell(b, R) { // 들어갈 수 있는 1층 건물: 벽 4면 (남쪽
       const sx = cx, sz = Z + 22; PLC.stadium.c = [sx, sz];
       b.circles.push({ x: sx, z: sz, r: 18.3 }); b.rects.push({ x0: sx - 12.9, z0: sz - 12.9, x1: sx + 12.9, z1: sz + 12.9, h: 15 });
       solid(b, sx - 9, Z + 38.6, sx + 9, Z + 41.4, 12, '#d9d4c8', '#a8a294');
-      SHOPS.push({ kind: 'stadium', name: '엘리시안 볼파크', short: '야구장', ic: '공', col: '#3fa9ff', x: sx, z: b.z1 - 2.2, sign: 'ELYSIAN BALLPARK · 야구장', signBg: '#06213a', signFg: '#ffffff', signX: sx, signY: 9.6, signZ: Z + 41.46, signW: 17 });
+      SHOPS.push({ kind: 'stadium', name: '다저 스타디움', short: '야구장', ic: '공', col: '#3fa9ff', x: sx, z: b.z1 - 2.2, sign: 'DODGER STADIUM · 야구장', signBg: '#06213a', signFg: '#ffffff', signX: sx, signY: 9.6, signZ: Z + 41.46, signW: 17 });
     } else if (k === 'zoo') {
       bx(X + 4, 0, Z + 4, X + 42, .03, Z + 42, '#d8cdb4');
       const pens = PLC.zoo.pens = { fl: [X + 6, Z + 6, X + 21, Z + 21], ga: [X + 25, Z + 6, X + 40, Z + 21], pig: [X + 6, Z + 25, X + 19, Z + 36], sn: [X + 27, Z + 25, X + 39, Z + 34] };
@@ -1134,7 +1135,7 @@ function roomShell(b, R) { // 들어갈 수 있는 1층 건물: 벽 4면 (남쪽
       { const [x0, z0, x1, z1] = pens.sn; b.rects.push({ x0, z0, x1, z1, h: 2.6 }); }
       for (const gx of [X + 14, X + 31]) solid(b, gx, Z + 40.4, gx + 1, Z + 41.4, 4.6, '#7a5a3a');
       bx(X + 13.6, 4.6, Z + 40.3, X + 32.4, 5.4, Z + 41.5, '#5a3f28');
-      SHOPS.push({ kind: 'zoo', name: '선셋 동물원', short: '동물원', ic: '동', col: '#5fbf3f', x: cx, z: Z + 37.6, sign: 'SUNSET ZOO · 동물원', signBg: '#0f2a0a', signFg: '#c8ff9a', signX: cx, signY: 5.0, signZ: Z + 41.56, signW: 15 });
+      SHOPS.push({ kind: 'zoo', name: 'LA 동물원', short: '동물원', ic: '동', col: '#5fbf3f', x: cx, z: Z + 37.6, sign: 'LA ZOO · 동물원', signBg: '#0f2a0a', signFg: '#c8ff9a', signX: cx, signY: 5.0, signZ: Z + 41.56, signW: 15 });
     }
   }
   // ── 공항 ──
@@ -3123,10 +3124,241 @@ const LA = { haze: [], wheel: null, gond: [], rimM: null, towerM: [], beacons: [
     if (A.p.length) scene.add(new THREE.Mesh(quadGeo(A), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
   }
 })();
+// ================= 실제 명소: 로스앤젤레스 · 샌프란시스코 · 말리부 (실제 위치 순서대로) =================
+const RLM = { glow: [], beacons: [], pylons: [], labels: [], alc: null };
+(function realLandmarks() {
+  const Cc = h => new THREE.Color(h).convertSRGBToLinear();
+  const SM = (c, o = {}) => new THREE.MeshStandardMaterial({ color: Cc(c), roughness: .75, metalness: 0, ...o });
+  const add = (list, m, cast = true) => { if (!list.length) return null; const me = new THREE.Mesh(mergeGeos(list), m); me.castShadow = cast; me.receiveShadow = true; scene.add(me); return me; };
+  const flood = (m, c, k, base = 0) => { m.emissive = Cc(c); m.emissiveIntensity = base; RLM.glow.push({ m, k, base }); return m; }; // 밤에 조명을 받는 외벽 · 빛나는 간판
+  const blk = (i, j) => blocks.find(b => b.i === i && b.j === j && b.cb);
+  const R = (b, x0, z0, x1, z1, h) => b.rects.push({ x0, z0, x1, z1, h });
+  const Ci = (b, x, z, r) => b.circles.push({ x, z, r });
+  const cyl = (rt, rb, h, s = 24, open = false, t0 = 0, tl = Math.PI * 2) => new THREE.CylinderGeometry(rt, rb, h, s, 1, open, t0, tl);
+  const pyramid = (w, h, sz = 1) => { const g = new THREE.ConeGeometry(w / Math.SQRT2, h, 4); g.rotateY(Math.PI / 4); g.scale(1, 1, sz); return g; };
+  // 박공지붕: 길이 L(x 또는 z 방향) · 폭 W · 경사 a
+  const gable = (list, cx, y, cz, L, W, a, alongZ = false) => { const s = W / 2 / Math.cos(a), dy = W / 4 * Math.tan(a);
+    for (const sd of [-1, 1]) list.push(alongZ ? [box(s, .35, L), M4(cx + sd * W / 4, y + dy, cz, 0, 0, -sd * a)] : [box(L, .35, s), M4(cx, y + dy, cz + sd * W / 4, sd * a, 0, 0)]); };
+  const label = (t, x, z) => RLM.labels.push({ t, x, z });
+  // 글자 판 (양면): 앞뒤로 두 장 붙임
+  const sign = (tex, w, h, x, y, z, ry, glowK = 1, opt = {}) => { const m = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, roughness: .6, transparent: !!opt.alpha, alphaTest: opt.alpha ? .4 : 0, ...opt.m }); flood(m, '#ffffff', glowK, opt.base || 0);
+    const g = new THREE.PlaneGeometry(w, h); for (const f of opt.one ? [0] : [0, Math.PI]) { const me = new THREE.Mesh(g, m); me.position.set(x, y, z); me.rotation.y = ry + f; scene.add(me); } return m; };
+  const textTex = (w, h, draw) => canvasTex(w, h, draw);
+  const clockTex = textTex(128, 128, (g) => { g.clearRect(0, 0, 128, 128); g.fillStyle = '#f6f0de'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = '#2b2b2b'; g.stroke();
+    g.fillStyle = '#2b2b2b'; for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; g.fillRect(64 + Math.sin(a) * 48 - 3, 64 - Math.cos(a) * 48 - 3, 6, 6); } g.lineWidth = 6; g.beginPath(); g.moveTo(64, 64); g.lineTo(64, 24); g.moveTo(64, 64); g.lineTo(94, 74); g.stroke(); });
+  const clocks = (cx, y, cz, half, s) => { for (const [dx, dz, ry] of [[0, half, 0], [0, -half, Math.PI], [half, 0, Math.PI / 2], [-half, 0, -Math.PI / 2]]) sign(clockTex, s, s, cx + dx, y, cz + dz, ry, .9, { alpha: 1, one: 1 }); };
+  const beacon = (x, y, z, r = .8) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff2a1a })); m.position.set(x, y, z); scene.add(m); RLM.beacons.push(m); return m; };
+
+  // ── LA 시청 (다운타운 · 계단식 흰 탑 + 피라미드 지붕) ──
+  { const b = blk(12, 5); if (b) { const X = b.x0, Z = b.z0, cx = X + 23, cz = Z + 22, wh = [], dk = [];
+    wh.push([box(36, 16, 26), M4(cx, 8, cz + 1)], [box(22, 26, 20), M4(cx, 29, cz)], [box(13, 58, 13), M4(cx, 71, cz)], [box(15.5, 2, 15.5), M4(cx, 101, cz)], [box(11, 8, 11), M4(cx, 106, cz)], [box(9, 5, 9), M4(cx, 112.5, cz)], [pyramid(9.4, 14), M4(cx, 122, cz)]);
+    for (let k = -2; k <= 2; k++) { const o = k * 2.4; dk.push([box(1.1, 54, .3), M4(cx + o, 71, cz - 6.6)], [box(1.1, 54, .3), M4(cx + o, 71, cz + 6.6)], [box(.3, 54, 1.1), M4(cx - 6.6, 71, cz + o)], [box(.3, 54, 1.1), M4(cx + 6.6, 71, cz + o)]); }
+    for (let k = -3; k <= 3; k++) { const o = k * 2.8; dk.push([box(1.4, 20, .3), M4(cx + o, 30, cz - 10.1)], [box(1.4, 20, .3), M4(cx + o, 30, cz + 10.1)]); }
+    for (let k = -5; k <= 5; k++) dk.push([box(1.6, 9, .3), M4(cx + k * 3.1, 7, cz + 14.1)]);
+    wh.push([box(18, .5, 4), M4(cx, .25, Z + 41)], [box(16, 1, 2.5), M4(cx, .5, Z + 39.2)]);
+    for (let k = 0; k < 6; k++) wh.push([cyl(.55, .62, 11, 10), M4(cx - 6.5 + k * 2.6, 5.5, Z + 38.4)]);
+    add(wh, flood(SM('#ece6d6', { roughness: .85 }), '#ffe6b8', .16)); add(dk, SM('#3a4550', { roughness: .3, metalness: .4 }), false);
+    beacon(cx, 129.6, cz);
+    R(b, X + 5, cz - 12, X + 41, cz + 14, 16); R(b, cx - 11, cz - 10, cx + 11, cz + 10, 42); R(b, cx - 6.5, cz - 6.5, cx + 6.5, cz + 6.5, 129);
+    for (let k = 0; k < 6; k++) Ci(b, cx - 6.5 + k * 2.6, Z + 38.4, .62);
+    label('LA 시청', cx, cz); } }
+
+  // ── 월트 디즈니 콘서트홀 (번쩍이는 스테인리스 곡면 돛) ──
+  { const b = blk(11, 4); if (b) { const X = b.x0, Z = b.z0, cx = X + 23, cz = Z + 23, st = [], sh = [], gl = [];
+    st.push([box(36, 5, 32), M4(cx, 2.5, cz)]); gl.push([box(22, 14, 18), M4(cx, 12, cz)]);
+    const P = [[-9, -6, 11, 18, .22, 2.2, 0], [-2, -9, 10, 22, -.18, 1.8, .9], [7, -5, 11, 20, .26, 2.0, 2.2], [9, 6, 10, 16, -.22, 1.9, 3.4], [-1, 9, 11, 15, .2, 2.2, 4.4], [-10, 5, 9, 17, -.26, 1.6, 5.3], [1, 0, 8, 25, 0, 2.4, 1.6]];
+    for (const [dx, dz, r, h, t, arc, rot] of P) sh.push([cyl(r * .76, r, h, 20, true, 0, arc), M4(cx + dx, 5 + h / 2 - 1, cz + dz, t, rot, t * .6)]);
+    add(st, SM('#c9bea8')); add(gl, SM('#3c4752', { roughness: .25, metalness: .5 }), false);
+    add(sh, new THREE.MeshStandardMaterial({ color: Cc('#dde1e6'), metalness: .95, roughness: .2, side: THREE.DoubleSide }));
+    R(b, cx - 18, cz - 16, cx + 18, cz + 16, 26); label('디즈니 콘서트홀', cx, cz); } }
+
+  // ── 유니언 역 (미션 양식 · 붉은 기와 · 시계탑) ──
+  { const b = blk(12, 4); if (b) { const X = b.x0, Z = b.z0, wa = [], rf = [], dk = [];
+    wa.push([box(38, 10, 14), M4(X + 23, 5, Z + 24)], [box(12, 7, 9), M4(X + 11, 3.5, Z + 35.5)], [box(6.4, 27, 6.4), M4(X + 36, 13.5, Z + 23)], [box(7.4, 1, 7.4), M4(X + 36, 27.5, Z + 23)]);
+    gable(rf, X + 23, 10, Z + 24, 39, 15, .42); gable(rf, X + 11, 7, Z + 35.5, 13, 10, .42); rf.push([pyramid(7.6, 6), M4(X + 36, 31, Z + 23)]);
+    for (const dx of [-8, 0, 8]) dk.push([box(4.4, 6.5, .3), M4(X + 21 + dx, 3.25, Z + 31.1)]);
+    for (let k = 0; k < 9; k++) dk.push([box(1.4, 2.4, .3), M4(X + 6 + k * 4, 7.4, Z + 31.1)]);
+    add(wa, flood(SM('#efe3c8', { roughness: .9 }), '#ffd9a0', .12)); add(rf, SM('#b3572f', { roughness: .8 })); add(dk, SM('#2e2a26'), false);
+    clocks(X + 36, 22.5, Z + 23, 3.25, 3.6);
+    const t = textTex(512, 64, (g, W, H) => { g.fillStyle = '#efe3c8'; g.fillRect(0, 0, W, H); g.fillStyle = '#5b3a22'; g.font = '900 44px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('UNION STATION', W / 2, H / 2 + 2); });
+    sign(t, 13, 1.6, X + 21, 8.2 - 1.6, Z + 31.2, 0, .5, { one: 1 });
+    R(b, X + 4, Z + 17, X + 42, Z + 31, 10); R(b, X + 5, Z + 31, X + 17, Z + 40, 7); R(b, X + 32.8, Z + 19.8, X + 39.2, Z + 26.2, 34);
+    label('유니언 역', X + 23, Z + 24); } }
+
+  // ── 차이니즈 극장 (Hollywood Blvd · 청동 탑지붕 · 붉은 기둥 · 손자국 앞마당) ──
+  { const b = blk(6, 0); if (b) { const X = b.x0, Z = b.z0, cx = X + 23, red = [], br = [], dk = [];
+    red.push([box(30, 13, 18), M4(cx, 6.5, Z + 14)]);
+    for (const sx of [-5.5, 5.5]) red.push([cyl(.75, .85, 15, 12), M4(cx + sx, 7.5, Z + 25)]);
+    for (const sx of [-15, 15]) { red.push([box(3, 9, 3), M4(cx + sx, 4.5, Z + 27)]); br.push([pyramid(5, 3, 1), M4(cx + sx, 10.5, Z + 27)]); }
+    br.push([box(20, 1, 9), M4(cx, 15.5, Z + 23.5)], [pyramid(24, 5, .55), M4(cx, 18.5, Z + 23)], [pyramid(13, 5, .55), M4(cx, 23, Z + 23)], [cyl(.15, .4, 5, 8), M4(cx, 27.5, Z + 23)]);
+    dk.push([box(9, 7, .3), M4(cx, 3.5, Z + 23.2)]);
+    add(red, flood(SM('#a3332a', { roughness: .7 }), '#ff9a6a', .12)); add(br, SM('#3f6b58', { roughness: .45, metalness: .55 })); add(dk, SM('#1d1a18'), false);
+    const t = textTex(512, 96, (g, W, H) => { g.fillStyle = '#1c1410'; g.fillRect(0, 0, W, H); g.fillStyle = '#ffcf6a'; g.font = '900 52px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText("CHINESE THEATRE", W / 2, H / 2 + 3); });
+    sign(t, 10, 1.9, cx, 12.4, Z + 25.9, 0, 1.2, { one: 1, base: .15 });
+    const ct = textTex(512, 256, (g, W, H) => { g.fillStyle = '#b9b3a8'; g.fillRect(0, 0, W, H); g.strokeStyle = '#8f897f'; g.lineWidth = 3; const r = mulberry32(77);
+      for (let x = 0; x < W; x += 32) for (let y = 0; y < H; y += 32) { g.strokeRect(x, y, 32, 32); if (r() < .55) { g.fillStyle = 'rgba(70,62,52,.45)'; for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse(x + 9 + k * 3.4, y + 12 + Math.abs(k - 2) * 1.6, 1.4, 3.4, 0, 0, 7); g.fill(); } g.beginPath(); g.ellipse(x + 16, y + 22, 6, 5, 0, 0, 7); g.fill(); } } });
+    const cp = new THREE.Mesh(new THREE.PlaneGeometry(40, 16), new THREE.MeshStandardMaterial({ map: ct, roughness: .9 })); cp.rotation.x = -Math.PI / 2; cp.position.set(cx, .06, Z + 34); cp.receiveShadow = true; scene.add(cp);
+    R(b, cx - 15, Z + 5, cx + 15, Z + 23, 13); for (const sx of [-5.5, 5.5]) Ci(b, cx + sx, Z + 25, .85); for (const sx of [-15, 15]) R(b, cx + sx - 1.5, Z + 25.5, cx + sx + 1.5, Z + 28.5, 9);
+    label('차이니즈 극장', cx, Z + 20); } }
+
+  // ── 캐피톨 레코드 타워 (Hollywood & Vine · 레코드판을 쌓은 원통) ──
+  { const b = blk(8, 0); if (b) { const X = b.x0, Z = b.z0, cx = X + 23, cz = Z + 19, fin = [], lo = [];
+    const core = new THREE.Mesh(cyl(6.3, 6.3, 44, 28), flood(SM('#2f3b48', { roughness: .3, metalness: .4 }), '#ffcf8a', .5)); core.position.set(cx, 22, cz); core.castShadow = true; scene.add(core);
+    for (let y = 3.6; y <= 44; y += 3.4) fin.push([cyl(8.2, 8.2, .35, 32), M4(cx, y, cz)]);
+    for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283; fin.push([box(.18, 40, 1.9), M4(cx + Math.cos(a) * 7.3, 22, cz + Math.sin(a) * 7.3, 0, -a, 0)]); }
+    fin.push([cyl(3, 4.2, 3, 16), M4(cx, 45.5, cz)], [box(.45, 20, .45), M4(cx, 57, cz)]);
+    lo.push([box(30, 7, 9), M4(cx, 3.5, Z + 36)]);
+    add(fin, flood(SM('#f1f0ea'), '#ffffff', .1)); add(lo, SM('#e3ded2'));
+    RLM.capitol = beacon(cx, 67.3, cz, .7);
+    Ci(b, cx, cz, 8.4); R(b, cx - 15, Z + 31.5, cx + 15, Z + 40.5, 7); label('캐피톨 레코드 타워', cx, cz); } }
+
+  // ── LACMA 어반 라이트 (Wilshire Blvd · 가로등 202개) + 미술관 ──
+  { const b = blk(6, 6); if (b) { const X = b.x0, Z = b.z0, cx = X + 23, ms = [], rd = [], gl = [];
+    ms.push([box(32, 14, 15), M4(cx - 1, 7, Z + 12.5)]); gl.push([box(10, 9, 8), M4(X + 36, 4.5, Z + 9)]);
+    for (let k = 0; k < 7; k++) rd.push([box(3, .5, 2.4), M4(X + 7 + k * 1.2, 1 + k * 1.9, Z + 21)]);
+    rd.push([box(.4, 14, .4), M4(X + 6, 7, Z + 22)]);
+    add(ms, flood(SM('#dcd3c1', { roughness: .9 }), '#ffe2b0', .08)); add(rd, SM('#c23a2c')); add(gl, SM('#4d5b66', { roughness: .2, metalness: .4 }), false);
+    const NX = 17, NZ = 12, sp = 1.2, x0 = cx - (NX - 1) * sp / 2, z0 = Z + 26.5, n = NX * NZ, r = mulberry32(202);
+    const pg = cyl(.07, .12, 1, 6); pg.translate(0, .5, 0);
+    const pI = new THREE.InstancedMesh(pg, SM('#8e9294', { metalness: .3, roughness: .5 }), n), gI = new THREE.InstancedMesh(new THREE.SphereGeometry(.26, 10, 8), flood(SM('#fffaf0', { roughness: .3 }), '#fff2cf', 2.4, .08), n), dm = new THREE.Object3D();
+    let k = 0; for (let a = 0; a < NX; a++) for (let c = 0; c < NZ; c++) { const x = x0 + a * sp, z = z0 + c * sp, h = 5.4 + (r() < .3 ? 2.6 : r() < .5 ? 1.2 : 0) + r() * .4;
+      dm.position.set(x, 0, z); dm.scale.set(1, h, 1); dm.rotation.set(0, 0, 0); dm.updateMatrix(); pI.setMatrixAt(k, dm.matrix); dm.position.set(x, h + .2, z); dm.scale.set(1, 1, 1); dm.updateMatrix(); gI.setMatrixAt(k, dm.matrix); Ci(b, x, z, .16); k++; }
+    pI.castShadow = true; scene.add(pI, gI);
+    R(b, cx - 17, Z + 5, cx + 15, Z + 20, 14); R(b, X + 31, Z + 5, X + 41, Z + 13, 9); label('LACMA 어반 라이트', cx, Z + 32); } }
+
+  // ── LA 메모리얼 콜로세움 (엑스포지션 파크 · 타원 경기장 + 동쪽 아치 + 성화대) ──
+  { const b = blk(10, 12); if (b) { const X = b.x0, Z = b.z0, cx = X + 22, cz = Z + 23, cs = [], pr = [];
+    const wall = cyl(20, 20, 11, 48, true); wall.scale(1, 1, .82); cs.push([wall, M4(cx, 5.5, cz)]);
+    const bowl = cyl(19.6, 11.5, 10.6, 48, true); bowl.scale(1, 1, .82); cs.push([bowl, M4(cx, 5.6, cz)]);
+    for (let k = 0; k < 40; k++) { const a = k / 40 * 6.283; cs.push([box(.6, 9, .3), M4(cx + Math.cos(a) * 20.15, 5.5, cz + Math.sin(a) * 20.15 * .82, 0, -a + Math.PI / 2, 0)]); }
+    add(cs, new THREE.MeshStandardMaterial({ color: Cc('#cdbfa4'), roughness: .9, side: THREE.DoubleSide }));
+    const fg = new THREE.CircleGeometry(11.6, 40); fg.rotateX(-Math.PI / 2); fg.scale(1, 1, .82); const fm = new THREE.Mesh(fg, SM('#4f8a3c')); fm.position.set(cx, .5, cz); fm.receiveShadow = true; scene.add(fm);
+    const ex = cx + 19.5; for (let k = 0; k < 8; k++) pr.push([box(2.2, 15, 1.4), M4(ex, 7.5, cz - 10.5 + k * 3)]);
+    pr.push([box(2.8, 2.4, 24), M4(ex, 16, cz)], [box(3.2, .6, 25), M4(ex, 17.5, cz)]);
+    for (let k = 0; k < 3; k++) { const a = k / 3 * 6.283; pr.push([beam3(ex + Math.cos(a) * 1.6, 17.8, cz + Math.sin(a) * 1.6, ex, 22, cz, .14), null]); }
+    pr.push([cyl(1.4, .7, 1, 12), M4(ex, 22.4, cz)]);
+    add(pr, flood(SM('#e3d8c2'), '#ffdca8', .1));
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(.9, 2.6, 10), new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: .9 })); fl.position.set(ex, 24.1, cz); scene.add(fl); RLM.flame = fl;
+    Ci(b, cx, cz, 19.5); R(b, ex - 1.4, cz - 12, ex + 1.4, cz + 12, 17); label('LA 메모리얼 콜로세움', cx, cz); } }
+
+  // ── LAX: 테마 빌딩(비행접시 + 교차 아치) · 입구 조명 기둥 ──
+  { const tx = 520, tz = AIR.z0 + 68, ar = [], wh = [];
+    for (const ry of [Math.PI / 4, -Math.PI / 4]) { const g = new THREE.TorusGeometry(13, .75, 8, 36, Math.PI); g.scale(1, 1.3, 1); ar.push([g, M4(tx, 0, tz, 0, ry, 0)]); }
+    wh.push([cyl(1.7, 1.7, 15, 16), M4(tx, 7.5, tz)]);
+    const sc = new THREE.SphereGeometry(8, 32, 10); sc.scale(1, .2, 1); wh.push([sc, M4(tx, 14.6, tz)]);
+    add(ar, flood(SM('#f4f4f2', { roughness: .5 }), '#c9a0ff', .35)); add(wh, flood(SM('#eef0f2', { roughness: .4 }), '#9fb8ff', .25));
+    const band = new THREE.Mesh(cyl(8.05, 8.05, .5, 40, true), new THREE.MeshBasicMaterial({ color: 0x9a7cff })); band.position.set(tx, 14.6, tz); scene.add(band); RLM.lax = band;
+    for (const ry of [Math.PI / 4, -Math.PI / 4]) for (const s of [-1, 1]) AIRB.circles.push({ x: tx + Math.cos(ry) * 13 * s, z: tz - Math.sin(ry) * 13 * s, r: 1.1 });
+    AIRB.circles.push({ x: tx, z: tz, r: 2 });
+    const pg = cyl(1.05, 1.05, 1, 18); pg.translate(0, .5, 0);
+    let k = 0; for (let zz = WORLD + 24; zz <= WORLD + 58; zz += 6.8) for (const xx of [293.5, 320.5]) { const h = 7 + (zz - WORLD - 24) / 34 * 7, m = new THREE.MeshStandardMaterial({ color: Cc('#dfe6ee'), roughness: .3, emissive: new THREE.Color(), emissiveIntensity: 1 });
+      const me = new THREE.Mesh(pg, m); me.position.set(xx, -.6, zz); me.scale.y = h + .6; scene.add(me); RLM.pylons.push({ m, k: k++ }); SEA.obs.push({ x: xx, z: zz, r: 1.3 }); }
+    label('LAX 테마 빌딩', tx, tz); }
+
+  // ── 산타모니카 피어 입구 아치 간판 ──
+  { const x = -7, zc = WORLD / 2, po = [];
+    for (const s of [-1, 1]) { po.push([box(.45, 7, .45), M4(x, 3.5, zc + s * 3.5)]); SEA.obs.push({ x, z: zc + s * 3.5, r: .35 }); }
+    const ag = new THREE.TorusGeometry(3.5, .12, 6, 18, Math.PI); ag.rotateY(Math.PI / 2); po.push([ag, M4(x, 7, zc)]);
+    add(po, SM('#e9edf0'));
+    const t = textTex(512, 192, (g, W, H) => { g.fillStyle = '#123d7a'; g.fillRect(0, 0, W, H); g.strokeStyle = '#f3f6fa'; g.lineWidth = 8; g.strokeRect(6, 6, W - 12, H - 12);
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; g.font = '900 58px Arial Black, Impact, sans-serif'; g.fillText('SANTA MONICA', W / 2, 52);
+      g.fillStyle = '#ffd34a'; g.font = '800 40px Arial, sans-serif'; g.fillText('YACHT HARBOR', W / 2, 104); g.fillStyle = '#ffffff'; g.font = '700 26px Arial, sans-serif'; g.fillText('SPORT FISHING · BOATING · CAFES', W / 2, 150); });
+    sign(t, 7, 2.6, x, 5.4, zc, Math.PI / 2, 1.4, { base: .1 });
+    label('산타모니카 피어', -40, zc); }
+
+  // ── 베니스 사인 (Venice Blvd 위를 가로지르는 'VENICE' 글자) ──
+  { const x = 30, zc = ic(10), po = [], b1 = blk(0, 9), b2 = blk(0, 10);
+    for (const s of [-1, 1]) po.push([box(.4, 10, .4), M4(x, 5, zc + s * 8.6)]); po.push([box(.3, .3, 17.6), M4(x, 9.6, zc)], [box(.3, .3, 17.6), M4(x, 6.8, zc)]);
+    add(po, SM('#2f3338', { metalness: .5, roughness: .5 }));
+    const t = textTex(512, 96, (g, W, H) => { g.clearRect(0, 0, W, H); g.font = '900 86px Arial Black, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = '#fff3cf'; g.strokeText('VENICE', W / 2, H / 2 + 4); g.fillStyle = '#1d2740'; g.fillText('VENICE', W / 2, H / 2 + 4);
+      g.fillStyle = '#ffd36a'; for (let k = 0; k < 90; k++) { g.globalCompositeOperation = 'source-atop'; g.beginPath(); g.arc(20 + (k * 53) % 480, 14 + (k * 29) % 70, 3.2, 0, 7); g.fill(); } g.globalCompositeOperation = 'source-over'; });
+    sign(t, 15, 2.8, x, 8.2, zc, Math.PI / 2, 1.6, { alpha: 1, base: .05 });
+    if (b1) Ci(b1, x, zc - 8.6, .3); if (b2) Ci(b2, x, zc + 8.6, .3); label('베니스 사인', x, zc); }
+
+  // ── 샌프란시스코: 페리 빌딩 (The Embarcadero · Market St 끝 시계탑) ──
+  { const b = blk(27, 8); if (b) { const X = b.x0, Z = b.z0, wa = [], rf = [], dk = [];
+    wa.push([box(18, 11, 36), M4(X + 32, 5.5, Z + 23)], [box(7, 26, 7), M4(X + 32, 24, Z + 36)], [box(5.6, 6, 5.6), M4(X + 32, 40, Z + 36)], [cyl(.12, .12, 4, 6), M4(X + 32, 50.5, Z + 36)]);
+    gable(rf, X + 32, 11, Z + 23, 36, 18, .3, true); rf.push([pyramid(6.2, 5.5), M4(X + 32, 45.8, Z + 36)]);
+    for (let k = 0; k < 9; k++) for (const sx of [-1, 1]) dk.push([box(.3, 4.6, 2.2), M4(X + 32 + sx * 9.05, 4.5, Z + 7 + k * 4)]);
+    add(wa, flood(SM('#e8e0cf', { roughness: .85 }), '#ffe0aa', .14)); add(rf, SM('#6f7b80', { roughness: .6, metalness: .3 })); add(dk, SM('#2c3238'), false);
+    clocks(X + 32, 31, Z + 36, 3.55, 4.2);
+    R(b, X + 23, Z + 5, X + 41, Z + 41, 11); R(b, X + 28.5, Z + 32.5, X + 35.5, Z + 39.5, 48); label('페리 빌딩', X + 32, Z + 23); } }
+
+  // ── 세일즈포스 타워 (SF에서 가장 높은 둥근 유리탑 · 밤엔 꼭대기가 빛남) ──
+  { const b = blk(26, 9); if (b) { const X = b.x0, Z = b.z0, cx = X + 23, cz = Z + 23, H = 196;
+    const wt = textTex(64, 64, (g, W) => { g.fillStyle = '#9fb1bf'; g.fillRect(0, 0, W, W); g.fillStyle = '#dfe6ec'; g.fillRect(0, 0, 6, W); g.fillStyle = '#7d8f9d'; g.fillRect(0, 30, W, 3); }); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(40, 50);
+    const body = new THREE.Mesh(cyl(8.6, 12, H, 40), new THREE.MeshStandardMaterial({ map: wt, roughness: .22, metalness: .55 })); body.position.set(cx, H / 2, cz); body.castShadow = true; scene.add(body);
+    const lt = textTex(64, 64, (g, W) => { g.clearRect(0, 0, W, W); g.fillStyle = '#fff'; g.fillRect(0, 0, 8, W); g.fillRect(0, 0, W, 8); }); lt.wrapS = lt.wrapT = THREE.RepeatWrapping; lt.repeat.set(36, 6);
+    const crown = new THREE.Mesh(cyl(7.4, 8.6, 16, 40, true), flood(new THREE.MeshStandardMaterial({ map: lt, emissiveMap: lt, transparent: true, alphaTest: .4, side: THREE.DoubleSide, roughness: .5 }), '#ffffff', 1.6, .1)); crown.position.set(cx, H + 8, cz); scene.add(crown);
+    add([[box(30, 8, 30), M4(cx, 4, cz)]], SM('#b9c2c8', { roughness: .5 }));
+    Ci(b, cx, cz, 12); R(b, cx - 15, cz - 15, cx + 15, cz + 15, 8); label('세일즈포스 타워', cx, cz); } }
+
+  // ── 팰리스 오브 파인 아츠 (마리나 · 돔 원형 신전 + 반원 열주 + 연못) ──
+  { const b = blk(20, 4); if (b) { const X = b.x0, Z = b.z0, rx = X + 20, rz = Z + 18, co = [], dm = [];
+    for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; co.push([cyl(.6, .7, 11, 10), M4(rx + Math.cos(a) * 7, 5.5, rz + Math.sin(a) * 7)]); Ci(b, rx + Math.cos(a) * 7, rz + Math.sin(a) * 7, .7); }
+    co.push([cyl(8.3, 8.3, 2.2, 32), M4(rx, 12.1, rz)], [cyl(6.8, 7.4, 3, 32), M4(rx, 14.7, rz)]);
+    dm.push([new THREE.SphereGeometry(7, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), M4(rx, 16.2, rz)], [cyl(1, 1.2, 2.2, 12), M4(rx, 24, rz)]);
+    for (let k = 0; k <= 16; k++) { const a = Math.PI * (.95 + k / 16 * 1.05), x = rx + Math.cos(a) * 16, z = rz + Math.sin(a) * 13; if (x < X + 3 || z < Z + 3) continue; co.push([cyl(.5, .58, 8, 8), M4(x, 4, z)]); Ci(b, x, z, .6); }
+    for (let k = 0; k < 16; k++) { const a0 = Math.PI * (.95 + k / 16 * 1.05), a1 = Math.PI * (.95 + (k + 1) / 16 * 1.05), x0 = rx + Math.cos(a0) * 16, z0 = rz + Math.sin(a0) * 13, x1 = rx + Math.cos(a1) * 16, z1 = rz + Math.sin(a1) * 13; if (Math.min(x0, x1) < X + 3 || Math.min(z0, z1) < Z + 3) continue; co.push([beam3(x0, 8.4, z0, x1, 8.4, z1, .55), null]); }
+    add(co, flood(SM('#d9c7a4', { roughness: .85 }), '#ffd9a0', .14)); add(dm, flood(SM('#c48b62', { roughness: .7 }), '#ffcf99', .12));
+    const lg = new THREE.CircleGeometry(1, 40); lg.rotateX(-Math.PI / 2); lg.scale(12, 1, 6); const lm = new THREE.Mesh(lg, SM('#3d6f86', { roughness: .08, metalness: .2 })); lm.position.set(X + 26, .05, Z + 35); lm.receiveShadow = true; scene.add(lm);
+    label('팰리스 오브 파인 아츠', rx, rz); } }
+
+  // ── 알카트라즈 섬 (SF 북쪽 바다 · 감옥 · 등대 · 급수탑) ──
+  { const ax = SFC.cx, az = SFC.z0 - 170, rk = [], wh = [], dk = [];
+    const rg = new THREE.IcosahedronGeometry(1, 2); { const p = rg.attributes.position, r = mulberry32(1934); for (let i = 0; i < p.count; i++) { const s = .85 + r() * .3; p.setXYZ(i, p.getX(i) * s, p.getY(i), p.getZ(i) * s); } } rg.scale(42, 14, 22);
+    const rock = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ color: Cc('#7a6f5f'), roughness: 1, flatShading: true })); rock.position.set(ax, -2, az); rock.receiveShadow = true; scene.add(rock);
+    wh.push([box(28, 8, 10), M4(ax + 2, 13, az)], [box(10, 5, 8), M4(ax - 16, 9, az + 6)], [box(8, 4, 6), M4(ax + 20, 8, az - 5)], [cyl(1.1, 1.5, 14, 12), M4(ax - 12, 17, az - 4)], [cyl(1.5, 1.5, .5, 12), M4(ax - 12, 25.6, az - 4)]);
+    for (let k = 0; k < 9; k++) dk.push([box(1.4, 3, .3), M4(ax - 9 + k * 2.8, 13.5, az + 5.1)], [box(1.4, 3, .3), M4(ax - 9 + k * 2.8, 13.5, az - 5.1)]);
+    for (const [dx, dz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) dk.push([box(.3, 8, .3), M4(ax + 14 + dx, 13, az + 4 + dz)]); dk.push([cyl(3, 3, 4, 14), M4(ax + 14, 19, az + 4)]);
+    add(wh, flood(SM('#e4dece', { roughness: .9 }), '#ffe6b0', .1)); add(dk, SM('#4a4a46'));
+    const lamp = new THREE.Mesh(cyl(1.1, 1.1, 1.6, 12), new THREE.MeshBasicMaterial({ color: 0xfff2c0 })); lamp.position.set(ax - 12, 24.6, az - 4); scene.add(lamp); RLM.alc = { lamp, x: ax, z: az };
+    SEA.obs.push({ x: ax - 20, z: az, r: 13 }, { x: ax, z: az, r: 17 }, { x: ax + 20, z: az, r: 13 });
+    label('알카트라즈 섬', ax, az); }
+
+  // ── 말리부: 페퍼다인 대학교 (넓은 잔디 · 붉은 기와 흰 건물 · 십자가 종탑) ──
+  { const b = blk(-3, -2); if (b) { const X = b.x0, Z = b.z0, wa = [], rf = [], cr = [];
+    const lw = new THREE.Mesh(new THREE.PlaneGeometry(38, 20), SM('#5f9a45', { roughness: 1 })); lw.rotation.x = -Math.PI / 2; lw.position.set(X + 23, .05, Z + 31); lw.receiveShadow = true; scene.add(lw);
+    wa.push([box(15, 8, 12), M4(X + 12.5, 4, Z + 11)], [box(16, 10, 12), M4(X + 33, 5, Z + 11)], [box(4, 9, 6), M4(X + 23, 4.5, Z + 13)], [box(2.6, 18, 2.6), M4(X + 23, 9, Z + 8)]);
+    gable(rf, X + 12.5, 8, Z + 11, 16, 13, .4); gable(rf, X + 33, 10, Z + 11, 17, 13, .4); gable(rf, X + 23, 9, Z + 13, 5, 7, .5, true);
+    cr.push([box(.4, 5, .4), M4(X + 23, 20.5, Z + 8)], [box(2.4, .4, .4), M4(X + 23, 21.5, Z + 8)]);
+    add(wa, flood(SM('#f5f2ea'), '#ffe8c0', .1)); add(rf, SM('#b4562f')); add(cr, SM('#f4f4f4'));
+    const t = textTex(512, 64, (g, W, H) => { g.fillStyle = '#f2eee4'; g.fillRect(0, 0, W, H); g.fillStyle = '#1f3b6e'; g.font = '800 34px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PEPPERDINE UNIVERSITY', W / 2, H / 2 + 2); });
+    add([[box(14, 1.4, .6), M4(X + 23, .7, Z + 41.5)]], SM('#e9e4d8')); sign(t, 13, 1.1, X + 23, .85, Z + 41.85, 0, .4, { one: 1 });
+    R(b, X + 5, Z + 5, X + 20, Z + 17, 8); R(b, X + 25, Z + 5, X + 41, Z + 17, 10); R(b, X + 21, Z + 10, X + 25, Z + 16, 9); R(b, X + 16, Z + 41.2, X + 30, Z + 41.8, 1.4);
+    label('페퍼다인 대학교', X + 23, Z + 23); } }
+
+  // ── 게티 빌라 (퍼시픽 팰리세이즈 언덕 · 로마식 열주 정원) · 게티 센터 (언덕 꼭대기 흰 석회암 건물들) ──
+  { const gx = -30; let gz = -140; for (let z = -135; z > -260; z -= 1) if (hillH(gx, z) >= 12) { gz = z - 14; break; }
+    const gy = hillH(gx, gz + 12) + .2, wa = [], rf = [], co = [];
+    wa.push([box(44, 10, 30), M4(gx, gy - 5, gz)], [box(30, 7, 9), M4(gx, gy + 3.5, gz - 10)]); gable(rf, gx, gy + 7, gz - 10, 31, 10, .38);
+    for (let k = 0; k < 10; k++) for (const sz of [-1, 1]) co.push([cyl(.32, .36, 4, 8), M4(gx - 13.5 + k * 3, gy + 2, gz + 4 + sz * 5)]);
+    for (const sz of [-1, 1]) co.push([box(30, .5, 1), M4(gx, gy + 4.2, gz + 4 + sz * 5)]);
+    add(wa, SM('#d8c39d', { roughness: .9 })); add(rf, SM('#a9532f')); add(co, SM('#efe8d8'));
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(22, 3), SM('#2f6f8a', { roughness: .05, metalness: .2 })); pl.rotation.x = -Math.PI / 2; pl.position.set(gx, gy + .05, gz + 4); scene.add(pl);
+    for (const dx of [-18, -6, 6, 18]) natCirc({ x: gx + dx, z: gz, r: 8 });
+    label('게티 빌라', gx, gz);
+    const cxg = 175; let bz = -300, bh = -9; for (let z = -150; z > -560; z -= 2) { const h = hillH(cxg, z); if (h > bh) { bh = h; bz = z; } }
+    const tv = [], r = mulberry32(1997);
+    for (const [dx, dz, w, d, h] of [[-26, -6, 22, 14, 9], [-4, 4, 18, 16, 12], [18, -4, 20, 12, 10], [36, 6, 16, 12, 8], [4, -16, 26, 10, 7]]) { const x = cxg + dx, z = bz + dz, y = hillH(x, z) - 2; tv.push([box(w, h + 2, d), M4(x, y + h / 2 + 1, z)]); natCirc({ x, z, r: Math.min(w, d) / 2 }); }
+    tv.push([cyl(6, 6, 11, 24), M4(cxg + 6, hillH(cxg + 6, bz + 16) + 4.5, bz + 16)]); natCirc({ x: cxg + 6, z: bz + 16, r: 6 });
+    add(tv, flood(SM('#efebe2', { roughness: .8 }), '#fff1d6', .12));
+    label('게티 센터', cxg, bz); }
+})();
+function beam3(ax, ay, az, bx, by, bz, r) { const a = new V3(ax, ay, az), d = new V3(bx - ax, by - ay, bz - az), L = d.length(); const g = new THREE.CylinderGeometry(r, r, L, 6); g.applyMatrix4(new THREE.Matrix4().compose(a.clone().addScaledVector(d, .5), new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), d.normalize()), new V3(1, 1, 1))); return g; }
+function realTick(dt, nt) {
+  for (const G of RLM.glow) G.m.emissiveIntensity = G.base + nt * G.k;
+  const bl = (clock % 1.6) < .8; for (const b of RLM.beacons) b.visible = nt > .2 && bl;
+  for (const P of RLM.pylons) { P.m.emissive.setHSL((clock * .03 + P.k * .045) % 1, .85, .55); P.m.emissiveIntensity = .12 + nt * 1.5; }
+  if (RLM.lax) RLM.lax.material.color.setHSL((clock * .02) % 1, .7, .35 + nt * .3);
+  if (RLM.flame) { RLM.flame.visible = nt > .3; RLM.flame.scale.y = 1 + Math.sin(clock * 11) * .12; }
+  if (RLM.alc) RLM.alc.lamp.material.color.setScalar(nt > .2 && (clock % 5) < .6 ? 1.6 : .35);
+}
 // 매 프레임: 관람차 · 먼 언덕의 대기 원근감 · 야경
 const _lac = new THREE.Color();
 function updateLA(dt) {
   const E = ENV, cp = camera.position, nt = E.night;
+  realTick(dt, nt);
   // 언덕은 멀리 있어 뿌옇게 (안개·비 오면 사라짐)
   const dh = Math.hypot(cp.x - 380, cp.z + 330) * (1 - .75 * c01((cp.x - BR.x0 - 60) / 240)), f = clamp(Math.max(.1 + c01((dh - 120) / 900) * .45, E.fog * .97, E.rain * .75, E.cloud * .35 + .1), 0, 1); LA.hzF = f;
   for (const m of LA.haze) { m.color.copy(m.userData.base).multiplyScalar(1 - f); m.emissive.copy(scene.fog.color).multiplyScalar(f); }
@@ -3621,7 +3853,7 @@ function talkTo(p) {
 // NPC 의뢰(미션): 배달 · 태워 주기 · 소매치기 · 잃어버린 개 · 깡패 · 차 가져오기
 let favor = null, favorsDone = 0;
 const FAVOR_TYPES = ['deliver', 'ride', 'thief', 'dog', 'bully', 'car'];
-const PLACES = ['해안 공원', '중앙역', '시청 앞', '항구 창고', '네온 타워', '시장 골목', '스타디움', '북쪽 아파트 단지', '옛 등대', '대학가'];
+const PLACES = ['산타모니카 피어', '유니언 역', 'LA 시청', '그랜드 센트럴 마켓', '할리우드 & 바인', '로데오 드라이브', '베니스 보드워크', '파머스 마켓', '리틀 도쿄', '에코 파크 호수'];
 const FCOL = '#ffd23f';
 function sideSpot(minD, maxD) {
   const P = player;
@@ -3631,7 +3863,7 @@ function sideSpot(minD, maxD) {
 function pitchFavor(p) {
   const P = player, type = p.ftype || (p.ftype = pick(FAVOR_TYPES)), o = { type, t: clock };
   if (type === 'deliver') { o.spot = sideSpot(140, 420); o.to = pick(NAMES.filter(n => n !== p.name)); }
-  if (type === 'ride') { o.spot = randomRoadNear(P.x, P.z, 200, 450); o.place = pick(PLACES); }
+  if (type === 'ride') { o.spot = randomRoadNear(P.x, P.z, 200, 450); o.place = (o.spot && streetAt(o.spot.x, o.spot.z)) || pick(PLACES); }
   if (type === 'dog') { o.spot = sideSpot(120, 300); o.dog = pick(DOGNAMES); }
   if (type === 'bully') o.spot = sideSpot(80, 220);
   if (type === 'car') { o.spot = randomRoadNear(P.x, P.z, 150, 350); o.ctype = pick(['sedan', 'muscle', 'van', 'sport']); }
@@ -4406,6 +4638,7 @@ function regionAt(x, z) {
   if (z < -125 && x > 650 && hillH(x, z) > 3) return '그리피스 숲';
   if (z < -125 && hillH(x, z) > WL) return '할리우드 힐스';
   if (onBridge(x, z) || (Math.abs(z - BR.z) < 60 && x > BR.x0 + 30 && x < BR.x1 - 30)) return '골든게이트 브리지';
+  if (RLM.alc && Math.abs(x - RLM.alc.x) < 48 && Math.abs(z - RLM.alc.z) < 30) return '알카트라즈 섬';
   if (cityAt(x, z) === SFC && rectOut(SFC, x, z) > 1) return seaDepth(x, z) > .4 ? '샌프란시스코 만' : x < SFC.x0 ? '베이커 비치' : '오션 비치';
   if (cityAt(x, z) === LAC && (x < -1 || x > WORLD || z < -1 || z > WORLD)) { if (seaDepth(x, z) > .4) return '태평양'; return x < -1 ? '산타모니카 비치' : z < -1 ? '윌 로저스 비치' : z > WORLD ? '롱비치' : '동부 해안'; }
   const CY = cityAt(x, z), i = clamp(Math.floor((x - ROAD / 2) / CELL), CY.i0, CY.i1 - 1), j = clamp(Math.floor((z - ROAD / 2) / CELL), CY.j0, CY.j1 - 1); const bb = blockAt(i, j); if (bb && bb.sp && PLACE_REGION[bb.sp] && x > bb.x0 + 3 && x < bb.x1 - 3 && z > bb.z0 + 3 && z < bb.z1 - 3) return PLACE_REGION[bb.sp];
@@ -6142,6 +6375,7 @@ function drawMap() {
   pin(HOSPITAL.x, HOSPITAL.z + 10, '#ff3344', '병원', 7, true, 5);
   SHOPS.forEach((S, i) => !S.noPin && pin(S.x, pinZ(S), S.col, S.short || S.name, 7, i % 2 === 1));
   pin(WORLD + 150, 310, '#6b8f3a', '군사 기지', 9, false, 4);
+  for (const L of RLM.labels) LB.push({ t: '★ ' + L.t, x: L.x, z: L.z, r: 0, mid: 1, pri: 6, f: `italic 700 ${10 * u}px system-ui,sans-serif`, fs: 10, c: '#ffe9a8' });
   { g.font = `800 ${15 * u}px system-ui,sans-serif`; g.textAlign = 'center'; g.lineWidth = 4 * u; g.strokeStyle = 'rgba(0,0,0,.7)'; g.fillStyle = '#ffffff'; for (const C of CITIES) { g.strokeText(C.name, C.cx, C.z0 - 14 * u); g.fillText(C.name, C.cx, C.z0 - 14 * u); }
     g.font = `700 ${12 * u}px system-ui,sans-serif`; g.fillStyle = '#ffb09a'; const bx = (BR.x0 + BR.x1) / 2; g.strokeText('골든게이트 브리지', bx, BR.z - 12 * u); g.fillText('골든게이트 브리지', bx, BR.z - 12 * u); }
   { const x = 12 * u, z = CARR.z, lb = '◀ 항공모함 ' + (d2(player.x, player.z, CARR.x, CARR.z) / 1000).toFixed(1) + 'km'; g.fillStyle = '#a9c4dc'; g.strokeStyle = '#000'; g.lineWidth = 2 * u; g.beginPath(); g.arc(x, z, 7 * u, 0, 7); g.fill(); g.stroke(); g.font = `700 ${12 * u}px system-ui,sans-serif`; g.textAlign = 'left'; g.lineWidth = 3.5 * u; g.strokeText(lb, x + 10 * u, z + 4 * u); g.fillStyle = '#fff'; g.fillText(lb, x + 10 * u, z + 4 * u); }
@@ -6954,7 +7188,7 @@ function mkJet() {
 }
 function scoreboard() {
   const Q = PLC.stadium; if (!Q || !Q.sc) return; const c = Q.sc.getContext('2d');
-  c.fillStyle = '#0b0f14'; c.fillRect(0, 0, 512, 192); c.fillStyle = '#ffd23f'; c.font = '900 40px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('ELYSIAN BALLPARK', 256, 50);
+  c.fillStyle = '#0b0f14'; c.fillRect(0, 0, 512, 192); c.fillStyle = '#ffd23f'; c.font = '900 40px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('DODGER STADIUM', 256, 50);
   c.font = '900 76px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText(`홈 ${Q.home} : ${Q.away} 원정`, 256, 150); Q.scT.needsUpdate = true;
 }
 
@@ -7282,7 +7516,7 @@ const PLACEUI = {
     ? '<div class="note">내 집 · 공짜로 쉬고 원하는 시간으로 넘길 수 있어요</div>' + shopRow('pl:sleep0', '침대', '내 침대에서 자기', '체력 가득 · 아침 8시', '무료', '', '자기', P.stars === 0, '#4fb3ff')
       + [[13, '오후 1시'], [19, '저녁 7시 (노을)'], [23, '밤 11시']].map(([h, t]) => shopRow('pl:time:' + h, '시', t + '까지 쉬기', '창밖을 보며 시간을 보내요', '무료', '', '쉬기', P.stars === 0, '#2b5fa8')).join('')
     : '<div class="note">코리아타운 고층 아파트 · 사면 무료로 쉬고 시간을 바꿀 수 있어요</div>' + shopRow('pl:buyapt', '집', '펜트하우스 구매', '한 번 사면 영원히 내 집', '$15,000', '', '구매', P.money >= 15000, '#4fb3ff') },
-  mall: { title: '팔메라 몰', html: P => '<div class="sect">푸드코트</div>' + Object.entries(MALLFOOD).map(([k, [n, p, h, c, i]]) => shopRow('pl:mf:' + k, i, n, `체력 +${h} · 현재 ${Math.round(P.hp)}`, '$' + p, '', '구매', P.money >= p && (P.hp < 100 || needEat()), c)).join('')
+  mall: { title: '베벌리 센터', html: P => '<div class="sect">푸드코트</div>' + Object.entries(MALLFOOD).map(([k, [n, p, h, c, i]]) => shopRow('pl:mf:' + k, i, n, `체력 +${h} · 현재 ${Math.round(P.hp)}`, '$' + p, '', '구매', P.money >= p && (P.hp < 100 || needEat()), c)).join('')
     + '<div class="sect">SOLE RUNNER 운동화</div>' + shopRow('pl:shoes', '신', '프로 러닝화', '달리기 속도 +8% (영구)', '$1,200', '', P.shoes ? '보유 중' : '구매', !P.shoes && P.money >= 1200, '#ff6a3d')
     + '<div class="sect">LUXE 주얼리</div>' + shopRow('pl:ring', '◆', '다이아 반지', '그냥 사치품이에요 · 보유 ' + (P.rings || 0) + '개', '$5,000', '', '구매', P.money >= 5000, '#d4af37') },
   food: { title: '불판집 코리안 BBQ', html: P => '<div class="note">자리에 앉아 직접 구워 먹는 고깃집</div>' + Object.entries(BBQ).map(([k, [n, p, h, c, i]]) => shopRow('pl:bbq:' + k, i, n, `체력 +${h} · 현재 ${Math.round(P.hp)}`, '$' + p, '', '주문', P.money >= p && (P.hp < 100 || needEat()), c)).join('')
@@ -7295,11 +7529,11 @@ const PLACEUI = {
   salon: { title: '글로우 헤어살롱', html: P => { let h = '<div class="note">스타일을 누르면 바로 잘라 줘요</div>'; for (const part of ['hairStyle', 'hair']) { const C = CLOTH[part]; h += `<div class="sect">${C.name} · $${C.price}</div><div class="sws" style="padding:0 10px 8px">`;
     C.opts.forEach((o, i) => { const on = P.outfit[part] === o, dis = !on && P.money < C.price ? ' disabled' : ''; h += C.labels ? `<button type="button" class="pill${on ? ' on' : ''}" data-cl="${part}:${o}"${dis}>${C.labels[i]}</button>` : `<button type="button" class="sw${on ? ' on' : ''}" data-cl="${part}:${o}" style="background:${o}" aria-label="${C.name} ${o}"${dis}></button>`; }); h += '</div>'; } return h; } },
   pharm: { title: '선셋 약국', html: P => shopRow('pl:pill', '약', '진통제', '체력 +40', '$35', '', '구매', P.money >= 35 && P.hp < 100, '#2fae6f') + shopRow('pl:kit', '+', '구급상자', '체력 가득', '$90', '', '구매', P.money >= 90 && P.hp < 100, '#b8324a') + shopRow('pl:hang', '숙', '숙취해소제', '술기운을 바로 없애요', '$10', '', '구매', P.money >= 10 && P.drunk > 0, '#c08a1e') },
-  gym: { title: '아이언 비치 짐', html: P => `<div class="note">근력 Lv.${P.str || 0}/10 · 레벨마다 달리기 속도 +2.5%</div>` + shopRow('pl:lift', '근', '역기 들기 (4초)', (P.str || 0) >= 10 ? '이미 최고 근력이에요 (운동은 할 수 있어요)' : '근력 +1', '$20', '', '운동', P.money >= 20, '#ff4f4f') + shopRow('pl:shake', '단', '단백질 쉐이크', '체력 +25', '$12', '', '구매', P.money >= 12 && (P.hp < 100 || needEat()), '#c2410c') },
+  gym: { title: '머슬 비치 짐', html: P => `<div class="note">근력 Lv.${P.str || 0}/10 · 레벨마다 달리기 속도 +2.5%</div>` + shopRow('pl:lift', '근', '역기 들기 (4초)', (P.str || 0) >= 10 ? '이미 최고 근력이에요 (운동은 할 수 있어요)' : '근력 +1', '$20', '', '운동', P.money >= 20, '#ff4f4f') + shopRow('pl:shake', '단', '단백질 쉐이크', '체력 +25', '$12', '', '구매', P.money >= 12 && (P.hp < 100 || needEat()), '#c2410c') },
   police: { title: '센트럴 경찰서', html: P => P.stars ? `<div class="note">현재 수배 ★${P.stars}</div>` + shopRow('pl:surrender', '★', '자수하기', '체포 벌금($' + bustFine(P.stars).toLocaleString() + ')의 절반만 내고 수배를 풀어요', '$' + surrenderCost(P.stars).toLocaleString(), '', '자수', P.money >= surrenderCost(P.stars), '#2a6bff') : '<div class="note">수배 중이 아니에요. 경찰서는 언제나 열려 있어요.<br>수배가 붙으면 여기서 벌금을 내고 자수할 수 있어요.</div>' },
-  stadium: { title: '엘리시안 볼파크', html: P => (PLX.game ? `<div class="note">${PLX.game}</div>` : '<div class="note">오늘의 경기: 홈팀 vs 원정팀 · 오후 1시~밤 11시에 관중 함성이 들려요</div>')
+  stadium: { title: '다저 스타디움', html: P => (PLX.game ? `<div class="note">${PLX.game}</div>` : '<div class="note">오늘의 경기: 홈팀 vs 원정팀 · 오후 1시~밤 11시에 관중 함성이 들려요</div>')
     + shopRow('pl:watch', '관', '경기 관람', '3시간이 흘러요', '$40', '', '입장', P.money >= 40, '#3fa9ff') + shopRow('pl:bet:100', '$', '홈팀 승리에 $100 걸기', '이기면 두 배', '$100', '', '걸기', P.money >= 100, '#c08a1e') + shopRow('pl:bet:1000', '$', '홈팀 승리에 $1,000 걸기', '이기면 두 배', '$1,000', '', '걸기', P.money >= 1000, '#c08a1e') },
-  zoo: { title: '선셋 동물원 · 동물 도감', html: P => { const S = P.seen || {}, n = DEX.filter(d => S[d[0]]).length; return `<div class="note">가까이에서 본 동물이 기록돼요 · ${n}/${DEX.length}${S.done ? ' · 완성!' : ' · 다 모으면 $2,000'}</div>` + DEX.map(([k, nm, where]) => shopRow('dex:' + k, S[k] ? '✓' : '?', S[k] ? nm : '???', '사는 곳: ' + where, '', '', S[k] ? '발견' : '미발견', false, S[k] ? '#5fbf3f' : '#555')).join(''); } },
+  zoo: { title: 'LA 동물원 · 동물 도감', html: P => { const S = P.seen || {}, n = DEX.filter(d => S[d[0]]).length; return `<div class="note">가까이에서 본 동물이 기록돼요 · ${n}/${DEX.length}${S.done ? ' · 완성!' : ' · 다 모으면 $2,000'}</div>` + DEX.map(([k, nm, where]) => shopRow('dex:' + k, S[k] ? '✓' : '?', S[k] ? nm : '???', '사는 곳: ' + where, '', '', S[k] ? '발견' : '미발견', false, S[k] ? '#5fbf3f' : '#555')).join(''); } },
   air: { title: 'LA 국제공항', html: P => '<div class="note">활주로에서는 비행기가 이착륙해요</div>' + shopRow('pl:sky', '낙', '스카이다이빙 투어', '경비행기를 타고 도시 상공 400m에서 뛰어내려요', '$250', '', '출발', P.money >= 250 && P.stars === 0, '#7fd0ff') + (P.stars ? '<div class="note">수배 중에는 비행기를 탈 수 없어요</div>' : '') },
 };
 PLACEUI.hroom = { title: '객실 1204 · 오션뷰', html: P => '<div class="note">창밖으로 도시와 바다가 내려다보여요</div>'
@@ -7947,7 +8181,7 @@ Object.assign(PLACEUI, {
   pool: { title: '코너 포켓 당구장', html: P => `<div class="note">9볼 · 먼저 5점 (9번 공은 2점) · 단골 손님과 대결 · 승리 ${P.ext.poolW}회</div>` + shopRow('pl:pool:0', '8', '친선 경기', '내기 없이 한 판', '무료', '', '시작', true, '#2f9e5a') + shopRow('pl:pool:50', '$', '$50 내기', '이기면 $100', '$50', '', '도전', P.money >= 50, '#c08a1e') + shopRow('pl:pool:200', '$', '$200 내기', '이기면 $400 · 상대가 진지해져요', '$200', '', '도전', P.money >= 200, '#c0392b') },
   tune: { title: '코스트라인 커스텀즈', html: tuneUI },
   wine: { title: '캐니언 힐 와이너리', html: P => '<div class="note">말리부 언덕에서 키운 포도로 만든 와인 · 마시고 운전하면 위험해요</div>' + shopRow('pl:wine:taste', '와', '와인 시음 (3잔)', '체력 +5 · 취기가 올라요', '$25', '', '시음', P.money >= 25, '#9b2d4a') + shopRow('pl:wine:cheese', '치', '치즈 · 올리브 플래터', '체력 +25', '$18', '', '주문', P.money >= 18 && (P.hp < 100 || needEat()), '#e0c060') + shopRow('pl:wine:bottle', '병', '빈티지 카베르네 한 병', '소장용 · 보유 ' + P.ext.wine + '병', '$250', '', '구매', P.money >= 250, '#5a1020') },
-  hunt: { title: '캐니언 레인저 롯지', html: P => `<div class="note">산타모니카 산맥 사냥 구역 (말리부 북쪽 산) · 퓨마는 보호종 · 코요테는 허가 없이 가능</div>`
+  hunt: { title: '말리부 크리크 레인저 롯지', html: P => `<div class="note">산타모니카 산맥 사냥 구역 (말리부 북쪽 산) · 퓨마는 보호종 · 코요테는 허가 없이 가능</div>`
     + '<div class="sect">허가 · 장비</div>' + shopRow('pl:lic', '허', '사냥 허가증 (하루)', P.ext.lic > 0 ? `유효 · 남은 시간 ${Math.ceil(P.ext.lic / 60)}분` : '허가 없이 사냥하면 밀렵으로 수배돼요', '$150', '', P.ext.lic > 0 ? '보유 중' : '발급', P.ext.lic <= 0 && P.money >= 150, '#a8742a')
     + (P.weapons.includes('sniper') ? shopRow('a:sniper', 'SR', '사냥용 소총탄 15발', '보유 ' + (P.ammo.sniper || 0) + '발', '$300', '', '구매', P.money >= 300, '#5a4a2a') : shopRow('w:sniper', 'SR', '볼트액션 장거리 소총', '멀리서 한 발에 · 탄 20발 포함', '$6,500', '', '구매', P.money >= 6500, '#5a4a2a'))
     + (P.weapons.includes('shotgun') ? shopRow('a:shotgun', '12G', '산탄 16발', '토끼·멧돼지는 가까이서', '$120', '', '구매', P.money >= 120, '#5a4a2a') : '')
@@ -9648,6 +9882,7 @@ Object.assign(window.__g, { incomingN, shootDownMissile, aiMissile, steerShell, 
 Object.assign(window.__g, { findWater, waterSpots, gpsTarget, openShop, phoneOpenApp, phoneToggle });
 Object.assign(window.__g, { get prCur() { return prCur; } });
 Object.assign(window.__g, { NG, OPT, applyOpts, sunDir, renderer });
+Object.assign(window.__g, { RLM, PLACE_REGION, streetAt, regionAt });
 </script>
 </body>
 </html>
