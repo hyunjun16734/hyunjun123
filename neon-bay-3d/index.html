@@ -4323,7 +4323,7 @@ const KM = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: '
 let fPressed = false, punchPressed = false, jumpPressed = false, started = false, fireHeld = false, shopOpen = null;
 const cam = { yaw: Math.PI, pitch: .22, dist: 4.3, far: false, lastLook: -9, x: 0, y: 0, z: 0 };
 addEventListener('keydown', e => {
-  if (e.code === 'Escape') escAt = performance.now(); // Esc로 창을 닫은 직후 마우스 풀림을 일시정지로 오해하지 않게
+  if (e.code === 'Escape') { escAt = performance.now(); escF = 0; } // Esc로 창을 닫은 직후 마우스 풀림을 일시정지로 오해하지 않게
   if (paused) { if (e.code === 'Escape' && !e.repeat) { e.preventDefault(); pauseToggle(false); } return; }
   if (e.code === 'Escape' && !e.repeat && !e.defaultPrevented && canPause()) { e.preventDefault(); pauseToggle(true); return; }
   if (mapOpen) { if (e.code === 'Escape' || (e.code === 'KeyM' && !e.repeat)) closeMap();
@@ -4348,8 +4348,8 @@ $('weap').addEventListener('pointerdown', e => { if (!player.car && player.cur !
 addEventListener('keyup', e => { if (KM[e.code]) K[KM[e.code]] = false; if (e.code === 'KeyE') fireHeld = false; if (e.code === 'KeyX') flareHeld = false; });
 const cv = $('c');
 let locked = false, dragging = false;
-document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; $('lockhint').style.display = (!locked && started && !IS_TOUCH && canPause()) ? 'block' : 'none'; if (!locked) { const self = selfFree; selfFree = false; if (!self && canPause() && performance.now() - freeAt > 500 && performance.now() - escAt > 600) pauseToggle(true); } else { selfFree = false; if (shopOpen || mapOpen || phoneOpen || paused || ACT.mg) freeMouse(); } }); // Esc로 마우스가 풀리면 일시정지
-let freeAt = -1e9, selfFree = false, escAt = -1e9; function freeMouse() { freeAt = performance.now(); if (document.pointerLockElement) selfFree = true; document.exitPointerLock(); } // 게임이 일부러 마우스를 놓을 때
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; $('lockhint').style.display = (!locked && started && !IS_TOUCH && canPause()) ? 'block' : 'none'; if (!locked) { const self = selfFree; selfFree = false; if (!self && canPause() && performance.now() - freeAt > 500 && performance.now() - escAt > 600 && escF > 8) pauseToggle(true); } else { selfFree = false; if (shopOpen || mapOpen || phoneOpen || paused || ACT.mg) freeMouse(); } }); // Esc로 마우스가 풀리면 일시정지
+let freeAt = -1e9, selfFree = false, escAt = -1e9, escF = 99; function freeMouse() { freeAt = performance.now(); if (document.pointerLockElement) selfFree = true; document.exitPointerLock(); } // 게임이 일부러 마우스를 놓을 때
 function tryLock() { if (IS_TOUCH || locked) return; try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (e) { } }
 let scoped = false, scopeHint = false, scopeShown = false;
 cv.addEventListener('mousedown', e => { if (!started || shopOpen || mapOpen || paused) return; if (locked) { if (e.button === 0) { punchPressed = true; fireHeld = true; } else if (e.button === 2) scoped = true; } else { dragging = true; tryLock(); } });
@@ -9647,7 +9647,7 @@ function loop(now) {
   updateRain(dt);
   radioTick();
   uwFx(dt);
-  NG.render();
+  NG.render(); escF++;
   if (started) { updateHUD(); sysHUD(); lifeHUD(); hudExtra(); }
   requestAnimationFrame(loop);
 }
