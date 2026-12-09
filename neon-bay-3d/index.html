@@ -1653,7 +1653,7 @@ function pose(h, mode, ph, amt = 1, extra = 0) {
     else { lsh = .04 - .27 * a * al; rsh = .04 + .27 * a * al; lel = -(.18 + .25 * (.5 + .5 * al)); rel = -(.18 + .25 * (.5 - .5 * al)); lz = .075; rz = -.075; }
     hdy = -(ty + hry) * .9; hdx = -tx * .5 - (run ? .02 : .01) * c2; hdz = -tz * .6;  // 시선은 앞을 향해 안정
   } else if (mode === 'idle') {
-    const t = clock + (h._sd ?? (h._sd = Math.random() * 60)), br = Math.sin(t * 1.55);  // 호흡 (~4초)
+    const t = performance.now() / 1000 + (h._sd ?? (h._sd = Math.random() * 60)), br = Math.sin(t * 1.55);  // 호흡 (~4초)
     const w = Math.tanh(2.2 * Math.sin(t * .23 + Math.sin(t * .071) * 1.3)), wl = Math.max(0, -w), wr = Math.max(0, w);  // 체중 이동 (짝다리)
     hx = .024 * w; hrz = .035 * w; tz = -.045 * w; ty = .03 * w; hdz = .02 * w; lhz = rhz = -hx / .85 - hrz;
     rkn = .03 + .16 * wr; rhip = -.05 * wr; lkn = .03 + .16 * wl; lhip = -.05 * wl;
