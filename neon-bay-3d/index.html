@@ -503,7 +503,11 @@ const SC = sun.shadow.camera; SC.left = -45; SC.right = 45; SC.top = 45; SC.bott
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
 const SUN_OFF = new V3(-55, 95, -35);
 
-// 하늘
+// 하늘 · 실제 태양 위치 (LA 위도 34°N, 오늘 날짜의 적위 → 계절마다 해 높이 · 낮 길이가 실제와 같음)
+const SKYU = { uSun: { value: new V3(0, 1, 0) }, uGlow: { value: new THREE.Color(0) }, uZen: { value: new THREE.Color(0x1d4fa8) }, uDusk: { value: 0 } };
+const LAT = 34.05 * Math.PI / 180, DEC = (() => { const d = new Date(), n = (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5; return -23.44 * Math.PI / 180 * Math.cos(2 * Math.PI / 365 * (n + 10)); })();
+const MOONF = (((Date.now() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 % 29.530588) + 29.530588) % 29.530588 / 29.530588; // 실제 달의 위상 (0 그믐 · .5 보름)
+function solarDir(tod, out, lag = 0) { const H = (tod - .5) * 6.2832 - lag, cd = Math.cos(DEC), sd = Math.sin(DEC), sl = Math.sin(LAT), cl = Math.cos(LAT); return out.set(-cd * Math.sin(H), sl * sd + cl * cd * Math.cos(H), -(cl * sd - sl * cd * Math.cos(H))).normalize(); }
 (function sky() {
   const g = new THREE.SphereGeometry(1000, 32, 16), col = [], pos = g.attributes.position;
   const top = new THREE.Color(0x2c66c2), mid = new THREE.Color(0x84b0e4), hor = new THREE.Color(0xe8dfd2), low = new THREE.Color(0xcdb7a0);
@@ -515,6 +519,13 @@ const SUN_OFF = new V3(-55, 95, -35);
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
   m.renderOrder = -1; scene.add(m); window.__sky = m;
+  m.material.onBeforeCompile = sh => { Object.assign(sh.uniforms, SKYU);
+    sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vSkyDir;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSkyDir = normalize(position);');
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying vec3 vSkyDir; uniform vec3 uSun, uGlow, uZen; uniform float uDusk;\nvoid main() {').replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 dv = normalize(vSkyDir); float mu = dot(dv, uSun), mp = max(mu, 0.0), hz = 1.0 - clamp(abs(dv.y), 0.0, 1.0);
+      diffuseColor.rgb = mix(diffuseColor.rgb, uZen, clamp(dv.y, 0.0, 1.0) * 0.55 * (1.0 - hz * hz));
+      diffuseColor.rgb += uGlow * (pow(mp, 5.0) * 0.32 + pow(mp, 60.0) * 0.9 + pow(mp, 900.0) * 2.0);
+      diffuseColor.rgb += uDusk * vec3(1.0, 0.42, 0.2) * pow(hz, 3.0) * pow(mu * 0.5 + 0.5, 2.6) * 1.35 + uDusk * vec3(0.5, 0.3, 0.55) * pow(hz, 6.0) * 0.25;`); };
   const sd = new THREE.Mesh(new THREE.CircleGeometry(40, 32), new THREE.MeshBasicMaterial({ color: 0xfff3d0, fog: false, transparent: true, opacity: .9 }));
   sd.position.copy(SUN_OFF).normalize().multiplyScalar(-1).multiplyScalar(-900); sd.lookAt(0, 0, 0); m.add(sd); window.__sunDisc = sd;
 })();
@@ -537,7 +548,14 @@ const CLOUDS = (() => {
   const m = new THREE.Mesh(new THREE.CircleGeometry(1300, 48), mat); m.rotation.x = Math.PI / 2; m.position.y = 420; m.renderOrder = -.5; m.frustumCulled = false; scene.add(m);
   return { m, u: mat.uniforms };
 })();
-const moonDisc = new THREE.Mesh(new THREE.CircleGeometry(24, 32), new THREE.MeshBasicMaterial({ color: 0xe4ebff, fog: false, transparent: true, opacity: 0 }));
+const moonDisc = new THREE.Mesh(new THREE.CircleGeometry(24, 32), new THREE.MeshBasicMaterial({ color: 0xe4ebff, fog: false, transparent: true, opacity: 0, depthWrite: false, map: ((w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; })(128, 128, (g, W) => {
+  const id = g.createImageData(W, W), k = Math.cos(MOONF * 6.2832), wax = MOONF < .5, RN = mulberry32(5);
+  const mar = []; for (let i = 0; i < 9; i++) mar.push([RN() * 1.4 - .7, RN() * 1.4 - .7, .12 + RN() * .22]);
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const u = (x + .5) / W * 2 - 1, v = (y + .5) / W * 2 - 1, r = u * u + v * v, q = (y * W + x) * 4; if (r > 1) { id.data[q + 3] = 0; continue; }
+    const t = k * Math.sqrt(1 - v * v), lit = wax ? u > t : u < -t, edge = Math.min(1, (1 - Math.sqrt(r)) * 30);
+    let b = 235; for (const [mx, my, mr] of mar) if ((u - mx) ** 2 + (v - my) ** 2 < mr * mr) b -= 38;
+    id.data[q] = id.data[q + 1] = id.data[q + 2] = b; id.data[q + 3] = (lit ? 255 : 22) * edge; }
+  g.putImageData(id, 0, 0); }) }));
 window.__sky.add(moonDisc);
 const starPts = (() => {
   const p = [];
@@ -1848,9 +1866,9 @@ function mergeGeos(list) {
 // ================= 거리 소품 · 신호등 · 옥상 설비 =================
 function sigState(ix, iz, axis) { // 교차로 신호: 가로(x) 축 녹 9초 → 황 2.5초 → 전체 적 1초 → 세로(z) 축 …
   if (onBrN(ix, iz) || (iz === BR.j && (ix === BR.i0 || ix === BR.i1) && axis === 0)) return 'g'; // 다리 진입로
-  const t = (clock + ((ix * 7 + iz * 3) % 5) * 5) % 25;
-  if (axis === 0) return t < 9 ? 'g' : t < 11.5 ? 'y' : 'r';
-  return t >= 12.5 && t < 21.5 ? 'g' : t >= 21.5 && t < 24 ? 'y' : 'r';
+  const t = (clock + ((ix * 7 + iz * 3) % 5) * 7.6) % 38;
+  if (axis === 0) return t < 14 ? 'g' : t < 17.5 ? 'y' : 'r';
+  return t >= 19 && t < 33 ? 'g' : t >= 33 && t < 36.5 ? 'y' : 'r';
 }
 const SIGLIGHTS = [], STREET = { lights: null, halo: null, lampHalo: null, t: 0 };
 const SIGON = [new THREE.Color(0xff2a1a), new THREE.Color(0xffb000), new THREE.Color(0x30ff7a)], SIGOFF = [new THREE.Color(0x3a1410), new THREE.Color(0x3a2a08), new THREE.Color(0x0e3a1e)];
@@ -4062,7 +4080,16 @@ function syncCar(c) {
   c.m.g.rotation.x = c.wy > .05 && onBridge(c.x, c.z) ? -Math.atan((bridgeY(c.x + .5, BR.z) - bridgeY(c.x - .5, BR.z)) * Math.sin(c.a)) : 0; // 다리 경사로
   c.m.body.rotation.z = c.roll; c.m.body.rotation.x = c.pitch;
 }
-function newAI(c, d, nx, nz) { c.ai = { dir: d, nx, nz, base: rand(9, 12.5), blockedT: 0, ignoreT: 0, stuckT: 0, revT: 0, panic: 0 }; }
+function newAI(c, d, nx, nz) { c.ai = { dir: d, nx, nz, base: rand(9.5, 13.5), hw: rand(1.1, 2.1), react: rand(.45, 1.2), startT: 0, blockedT: 0, ignoreT: 0, stuckT: 0, revT: 0, panic: 0 }; }
+function aheadGap(c, range) { // 앞 차/사람까지 실제 간격(범퍼 사이) · 그 속도
+  const fx = Math.sin(c.a), fz = Math.cos(c.a); let best = null, bd = 1e9, bv = 0;
+  const chk = (o, x, z, w, hl, v) => { const rx = x - c.x, rz = z - c.z, al = rx * fx + rz * fz; if (al > 0 && al < range && Math.abs(rx * -fz + rz * fx) < w) { const g = al - c.T.len / 2 - hl; if (g < bd) { bd = g; best = o; bv = v; } } };
+  for (const o of cars) if (o !== c && o.y < 2) chk(o, o.x, o.z, o.T.tank ? 2.6 : 1.9, o.T.len / 2, Math.max(0, o.vx * fx + o.vz * fz));
+  if (!player.car) chk(true, player.x, player.z, 1.4, .3, 0);
+  for (const t of SFV.trams) for (const k of [0, 3.6, -3.6]) chk(true, t.x, t.z + k, 2.3, 1.8, 0);
+  for (const p of peds) if (p.state !== 'walk') chk(true, p.x, p.z, 1.4, .3, 0);
+  return best ? { o: best, gap: bd, v: bv } : null;
+}
 function laneSpawn(minD, maxD) {
   const P = player, pix = Math.round((P.x - ROAD / 2) / CELL), piz = Math.round((P.z - ROAD / 2) / CELL);
   for (let t = 0; t < 25; t++) {
@@ -4501,6 +4528,7 @@ function scare(x, z, r, t0, t1, lines) {
 // NPC 상태별 행동
 function npcState(p, dt) {
   const P = player, s = p.state;
+  if (s === 'xwait' || s === 'xing') { pedCross(p, dt); return true; }
   if (s === 'talk') {
     p.timer -= dt; p.a += angDiff(Math.atan2(P.x - p.x, P.z - p.z), p.a) * Math.min(1, dt * 6); p.ph += dt;
     pose(p.h, 'idle', p.ph); gesture(p);
@@ -4592,6 +4620,38 @@ function walkExtra(p, dt) {
   if (dp < 5 && !P.car) { const rel = angDiff(Math.atan2(P.x - p.x, P.z - p.z), p.a); if (Math.abs(rel) < 1.7) p.h.head.rotation.y = clamp(rel, -.9, .9); }
   p.dodge = Math.max(0, (p.dodge || 0) - dt);
   if (P.car && P.car.speed > 13 && dp < 5 && P.car.y < 2 && p.dodge <= 0) { p.dodge = 4; say(p, pick(L_CAR), 1.8); p.state = 'flee'; p.timer = rand(1.2, 2); }
+}
+// ── 보행자 횡단: 모퉁이에서 보행 신호를 기다렸다가 횡단보도로 건넘 ──
+const XSIG = new Set();
+function walkLeft(ix, iz, axis) { const t = (clock + ((ix * 7 + iz * 3) % 5) * 7.6) % 38; return axis === 0 ? (t < 14 ? 14 - t : 0) : (t >= 19 && t < 33 ? 33 - t : 0); } // sigState와 같은 주기: 남은 초록불 시간
+function dayDens() { const h = ENV.tod * 24; return h >= 7 && h < 21 ? 1 : h >= 21 ? 1 - (h - 21) / 3 * .5 : h < 4 ? .5 - h / 4 * .2 : .3 + (h - 4) / 3 * .7; } // 현실감: 새벽엔 거리가 한산
+function pedCornerCross(p, tOld) {
+  if (p.keep || p.role || p.cop || p.post || !p.b || !p.b.cb || p.kind === 'idler') return false;
+  const k0 = Math.floor(tOld / PL), k1 = Math.floor(p.t / PL); if (k0 === k1 || Math.random() > .5) return false;
+  const ct = (p.dir > 0 ? k1 : k0) * PL, [cx, cz] = perim(p.b, ct), [bx, bz] = perim(p.b, ct - p.dir * 1.5);
+  const mx = Math.sign(Math.round((cx - bx) * 10)), mz = Math.sign(Math.round((cz - bz) * 10)); if (!mx === !mz) return false;
+  const nb = blockAt(p.b.i + mx, p.b.j + mz); if (!nb) return false;
+  const ix = Math.round((cx - ROAD / 2) / CELL), iz = Math.round((cz - ROAD / 2) / CELL);
+  if (!XSIG.size) for (const L of SIGLIGHTS) XSIG.add(L.ix * 1000 + L.iz);
+  if (!XSIG.has(ix * 1000 + iz) || onBrN(ix, iz)) return false;
+  p.xs = { nb, ix, iz, ax: mx ? 0 : 1, mx, mz, wx: cx + mx * (PIN - .55), wz: cz + mz * (PIN - .55), tx: cx + mx * (ROAD + 2 * PIN), tz: cz + mz * (ROAD + 2 * PIN), w: 0 };
+  p.state = 'xwait'; return true;
+}
+function pedCross(p, dt) {
+  const X = p.xs; if (!X) { p.state = 'return'; return; }
+  if (p.kind === 'phone') { const R = p.h.R; R.sh.rotation.x = -.35; R.sh.rotation.z = -.5; R.el.rotation.x = -2.5; }
+  if (p.state === 'xwait') {
+    const dx = X.wx - p.x, dz = X.wz - p.z, d = Math.hypot(dx, dz);
+    if (d > .08) { const v = Math.min(p.sp, d / Math.max(dt, 1e-3)); p.a = Math.atan2(dx, dz); p.x += dx / d * v * dt; p.z += dz / d * v * dt; gWalk(p, p.sp, p.kind === 'jogger', dt); return; }
+    X.w += dt; p.a += angDiff(Math.atan2(X.mx, X.mz), p.a) * Math.min(1, dt * 5); p.ph += dt; pose(p.h, 'idle', p.ph);
+    if (p.kind === 'phone' && X.w > 2) { p.h.head.rotation.x = .35; }
+    if (walkLeft(X.ix, X.iz, X.ax) > (ROAD + 1) / p.sp * .7 + 1.5 || X.w > 70) p.state = 'xing'; // 초록불이 넉넉할 때만 출발
+    return;
+  }
+  const dx = X.tx - p.x, dz = X.tz - p.z, d = Math.hypot(dx, dz), late = walkLeft(X.ix, X.iz, X.ax) <= 0, sp = p.sp * (late ? 1.45 : 1); // 신호가 바뀌면 서둘러 건넘
+  if (d < .15) { p.b = X.nb; p.t = nearestT(p.b, p.x, p.z); const [ax, az] = perim(p.b, p.t + 1), [bx, bz] = perim(p.b, p.t - 1);
+    p.dir = (ax - p.x) * X.mx + (az - p.z) * X.mz >= (bx - p.x) * X.mx + (bz - p.z) * X.mz ? 1 : -1; p.xs = null; p.ox = p.oz = 0; p.state = 'walk'; return; }
+  p.a = Math.atan2(dx, dz); const v = Math.min(sp, d / Math.max(dt, 1e-3)); p.x += dx / d * v * dt; p.z += dz / d * v * dt; gWalk(p, sp, p.kind === 'jogger', dt);
 }
 // 주변 혼잣말 · 반응
 let ambT = 2;
@@ -6456,12 +6516,11 @@ function updateEnv(dt) {
     E.rain += clamp(E.rainTo - E.rain, -dt * .07, dt * .07);
   }
   E.flash = Math.max(0, E.flash - dt * 4.5);
-  const th = (E.tod - .25) * Math.PI * 2, el = Math.sin(th), R = E.rain;
-  sunDir.set(-Math.cos(th) * .8, el, -.42).normalize(); moonDir.copy(sunDir).negate();
+  const R = E.rain; solarDir(E.tod, sunDir); solarDir(E.tod, moonDir, MOONF * 6.2832); const el = sunDir.y; // 해는 동쪽에서 떠 바다(서쪽)로 짐 · 달은 위상만큼 해를 뒤따름
   const day = sstep(-.16, .22, el), night = 1 - day, dusk = clamp(1 - Math.abs(el) / .32, 0, 1) * (1 - R);
   E.day = day; E.night = night;
-  const sunI = 2.05 * sstep(-.03, .28, el) * (1 - R * .6) * (1 - Math.max(E.cloud * .55, E.fog * .7)), moonI = .34 * sstep(.03, -.22, el) * (1 - R * .5), useSun = sunI >= moonI;
-  SUN_OFF.copy(useSun ? sunDir : moonDir).multiplyScalar(115);
+  const sunI = 2.05 * sstep(-.03, .28, el) * (1 - R * .6) * (1 - Math.max(E.cloud * .55, E.fog * .7)), moonI = .34 * sstep(.03, -.22, el) * (1 - R * .5) * (.35 + .65 * (.5 - .5 * Math.cos(MOONF * 6.2832)) * sstep(-.05, .15, moonDir.y)), useSun = sunI >= moonI;
+  if (useSun) SUN_OFF.copy(sunDir); else if (moonDir.y > .15) SUN_OFF.copy(moonDir); else SUN_OFF.set(.25, 1, .2).normalize(); SUN_OFF.multiplyScalar(115); // 달이 지평선 아래면 도시 불빛처럼 위에서
   sun.intensity = Math.max(sunI, moonI);
   if (useSun) sun.color.copy(ENVC.sunDay).lerp(ENVC.sunDusk, dusk * .85); else sun.color.copy(ENVC.moon);
   hemi.intensity = lerp(.24, .64, day) * (1 - R * .25) + E.flash * 2.4; if (cityMesh.material.isMeshStandardMaterial) cityMesh.material.envMapIntensity = lerp(.18, .8, day);
@@ -6487,7 +6546,9 @@ function updateEnv(dt) {
     u.dark.value.setRGB(lerp(.04, .6, day), lerp(.05, .64, day), lerp(.07, .7, day)).lerp(_ec.setRGB(.55, .42, .46), dusk * .55); u.dark.value.multiplyScalar(lerp(1, .7, cl)); }
   const sd = window.__sunDisc, sp = window.__sky.position;
   sd.position.copy(sunDir).multiplyScalar(900); sd.lookAt(sp); sd.material.opacity = .9 * sstep(-.08, .05, el) * (1 - Math.max(R, E.cloud * .9, E.fog));
-  moonDisc.position.copy(moonDir).multiplyScalar(900); moonDisc.lookAt(sp); moonDisc.material.opacity = .95 * sstep(.05, -.1, el) * (1 - R);
+  moonDisc.position.copy(moonDir).multiplyScalar(900); moonDisc.lookAt(sp); moonDisc.material.opacity = .95 * sstep(-.02, .06, moonDir.y) * lerp(1, .35, day) * (1 - R) * (1 - E.cloud * .7);
+  { const U = SKYU, clr = (1 - Math.max(R, E.cloud * .85, E.fog)); U.uSun.value.copy(sunDir); U.uGlow.value.copy(sun.color).multiplyScalar(.65 * day * clr * sstep(-.1, .05, el)); U.uDusk.value = dusk * clr * sstep(-.18, -.02, el + .02);
+    U.uZen.value.setRGB(.11, .3, .68).multiplyScalar(lerp(.1, 1, day) * c01(el * 2.2) * clr).lerp(window.__sky.material.color, 1 - c01(el * 2.2) * clr); }
   starPts.material.opacity = sstep(.12, -.2, el) * (1 - R); starPts.visible = starPts.material.opacity > .01;
   cityMesh.material.emissiveIntensity = night * 1.35;
   if (LAMPMAT) LAMPMAT.emissive.setRGB(lerp(.2, 1, night), lerp(.16, .85, night), lerp(.06, .55, night));
@@ -7097,8 +7158,8 @@ function updateCar(c, dt, thr, steer, hb) {
   // 차체 기울기
   const aLat = yr * fwd; // 횡가속도 → 오토바이는 그만큼 눕고, 차는 바깥쪽으로 쏠림
   if (T.bike) { if (!c.fallen) c.roll = lerp(c.roll, clamp(Math.atan(aLat / 9.8) * .8, -.6, .6), dt * 5); }
-  else c.roll = lerp(c.roll, clamp(-aLat * .0032 - prevLat * .004, -.08, .08), dt * 6);
-  c.pitch = lerp(c.pitch, clamp(-accLong * .002, -.05, .05), dt * 6);
+  else { const sd = Math.min(dt, .05), tr = clamp(-aLat * .0034 - prevLat * .004, -.075, .075); const v0 = c.sRv || 0; c.sRv = v0 + ((tr - c.roll) * 70 - v0 * 7.5) * sd; c.roll = clamp(c.roll + c.sRv * sd, -.11, .11); } // 현실감: 스프링 · 댐퍼
+  { const sd = Math.min(dt, .05), tp = clamp(-accLong * .0024, -.055, .055); const v0 = c.sPv || 0; c.sPv = v0 + ((tp - c.pitch) * 85 - v0 * 8.5) * sd; c.pitch = clamp(c.pitch + c.sPv * sd, -.08, .08); }
   c.steer = lerp(c.steer, steer, Math.min(1, dt * (T.bike ? 5 : 10)));
   for (const f of c.m.fronts) f.rotation.y = -c.steer * (T.bike ? .2 / (1 + Math.abs(fwd) * .09) : .45); // 오토바이는 빠를수록 핸들을 조금만 꺾음
   for (const w of c.m.wheels) w.rotation.x += (fwd + (T.tank && !T.wheeled ? Math.abs(steer) * 3 : 0)) * dt / .36;
@@ -7139,12 +7200,14 @@ function aiDrive(c, dt) {
   if (d2(c.x, c.z, tx, tz) < 4.5 || passed) {
     const choose = (dir, nx, nz) => { let opts = [0, 1, 2, 3].filter(d => d !== (dir + 2) % 4 && inB(nx + DX[d], nz + DZ[d])); if (!opts.length) opts = [(dir + 2) % 4]; return (opts.includes(dir) && Math.random() < .55) ? dir : pick(opts); };
     let nd = ai.plan; if (nd == null || nd === (ai.dir + 2) % 4 || !inB(ai.nx + DX[nd], ai.nz + DZ[nd])) nd = choose(ai.dir, ai.nx, ai.nz);
-    ai.dir = nd; ai.nx += DX[nd]; ai.nz += DZ[nd]; ai.plan = choose(nd, ai.nx, ai.nz);
+    ai.dir = nd; ai.nx += DX[nd]; ai.nz += DZ[nd]; ai.yStop = false; ai.plan = choose(nd, ai.nx, ai.nz);
     tx = ic(ai.nx) + RX(nd) * LANE; tz = ic(ai.nz) + RZ(nd) * LANE;
   }
   const desired = Math.atan2(tx - c.x, tz - c.z), diff = angDiff(desired, c.a);
   let steer = clamp(-diff * 2.4, -1, 1);
-  let tgt = base * (Math.abs(diff) > .45 ? .5 : 1);
+  let tgt = Math.abs(diff) > .45 ? Math.min(base, 5.8) : base;
+  { const toN = (ic(ai.nx) - c.x) * DX[ai.dir] + (ic(ai.nz) - c.z) * DZ[ai.dir]; // 현실감: 꺾기 전에 미리 속도를 줄임 (횡가속 약 3m/s²)
+    if (ai.plan != null && ai.plan !== ai.dir && toN > 0) tgt = Math.min(tgt, Math.sqrt(33 + 5 * Math.max(0, toN - 7))); }
   { // 방향지시등: 다음 교차로 35m 전부터, 꺾는 동안까지
     const toN = (ic(ai.nx) - c.x) * DX[ai.dir] + (ic(ai.nz) - c.z) * DZ[ai.dir]; let sg = null;
     if (ai.plan != null && ai.plan !== ai.dir && toN < 35) sg = DX[ai.plan] * -DZ[ai.dir] + DZ[ai.plan] * DX[ai.dir] > 0 ? 'R' : 'L';
@@ -7154,16 +7217,23 @@ function aiDrive(c, dt) {
   // 신호등: 빨간불이면 정지선에서 멈춤 (노란불은 멈출 수 있을 때만)
   ai.sigWait = false;
   if (ai.panic <= 0) {
-    const dist = (ic(ai.nx) - c.x) * DX[ai.dir] + (ic(ai.nz) - c.z) * DZ[ai.dir], stopD = ROAD / 2 + 1.2 + c.T.len / 2, v = Math.max(0, c.fwd);
-    if (dist > stopD - .6 && dist < stopD + 2 + v * v / 18) { const sg = sigState(ai.nx, ai.nz, ai.dir % 2); if (sg === 'r' || (sg === 'y' && dist > stopD + v * .9)) { tgt = 0; ai.sigWait = true; } }
+    const dist = (ic(ai.nx) - c.x) * DX[ai.dir] + (ic(ai.nz) - c.z) * DZ[ai.dir], stopD = ROAD / 2 + 4.9 + c.T.len / 2, v = Math.max(0, c.fwd);
+    if (dist > stopD - 2.5 && dist < stopD + 8 + v * v / 5) { const sg = sigState(ai.nx, ai.nz, ai.dir % 2), rem = dist - stopD;
+      if (sg === 'r' || (sg === 'y' && (ai.yStop || rem > v * v / 9 + 1))) { const vs = Math.sqrt(Math.max(0, 2 * 3 * (rem - 1))); if (vs < tgt) tgt = vs < 1.2 ? 0 : vs; if (rem < 4 || tgt === 0) ai.sigWait = true; if (sg === 'y') ai.yStop = true; } }
+    if (dist < stopD - 2.5 || dist > stopD + 60) ai.yStop = false;
   }
-  const blk = ai.ignoreT <= 0 && aheadBlocked(c, 6 + Math.max(0, c.fwd) * .9);
+  const ag = ai.ignoreT <= 0 ? aheadGap(c, 10 + Math.max(0, c.fwd) * 2.6) : null; let blk = false;
+  if (ag) { const s0 = 2.2, vf = Math.max(0, ag.v + .55 * (ag.gap - s0 - ai.hw * Math.max(0, c.fwd))), vb = ag.v + Math.sqrt(2 * 4 * Math.max(0, ag.gap - s0)); // 현실감: 앞차와 1~2초 간격
+    const vt = Math.min(vf, vb); if (vt < tgt) tgt = vt; if (ag.gap < s0 + .9 || tgt < .6) { blk = ag.o; tgt = 0; } }
   ai.queued = !!(blk && blk.ai && (blk.ai.sigWait || blk.ai.queued));
   if (ai.honkT > 0) ai.honkT -= dt;
   if (blk) { tgt = 0; if (!ai.queued) ai.blockedT += dt; if ((blk === player.car || (blk === true && !player.car && d2(c.x, c.z, player.x, player.z) < 12)) && ai.blockedT > 1.3 && !(ai.honkT > 0)) { ai.honkT = rand(4, 7); honk(c); } if (ai.blockedT > 4) { ai.ignoreT = 1.5; ai.blockedT = 0; } } else ai.blockedT = 0;
   ai.ignoreT -= dt;
-  let thr = c.fwd < tgt - .5 ? 1 : c.fwd > tgt + 1.5 ? -1 : 0;
-  if (tgt === 0) { thr = c.fwd > .8 ? -1 : 0; if (c.fwd <= .8) { c.vx *= .9; c.vz *= .9; } }
+  if (tgt === 0 && c.fwd < 1) ai.startT = 0; else if (tgt > 0 && c.fwd < 1.5 && ai.startT < ai.react) { ai.startT += dt; tgt = 0; } // 현실감: 앞이 풀려도 반응 시간만큼 늦게 출발
+  const fv = Math.max(0, c.fwd), err = tgt - c.fwd, ff = .236 * fv / c.T.acc; let thr;
+  if (err > -.8) thr = clamp(ff + err * .45, .02, 1); // 비례 가속 (정속 주행은 살짝 밟은 채로)
+  else { const D = Math.min(9, -err * 3 + .4); thr = D - .236 * fv > .3 ? -clamp((D - .236 * fv) / c.T.brake, .05, 1) : .02; }
+  if (tgt === 0) { thr = c.fwd > .8 ? -clamp(.25 + c.fwd * .05 + (blk && ag && ag.gap < 2.5 ? .6 : 0), 0, 1) : 0; if (c.fwd <= .8) { c.vx *= .9; c.vz *= .9; } }
   if (ai.revT > 0) { ai.revT -= dt; thr = -1; steer = -steer; }
   else if (thr > 0 && Math.abs(c.fwd) < 1) { ai.stuckT += dt; if (ai.stuckT > 1.5) { ai.revT = 1; ai.stuckT = 0; } } else ai.stuckT = 0;
   updateCar(c, dt, thr, steer, false);
@@ -9654,9 +9724,9 @@ function update(dt) {
   if (spawnT <= 0) {
     spawnT = .3;
     const npc = cars.filter(c => c.driver === 'npc' && !c.police).length;
-    if (npc < (IS_TOUCH ? 14 : 22)) laneSpawn(55, 190);
+    if (npc < Math.round((IS_TOUCH ? 14 : 22) * (.5 + .5 * dayDens()))) laneSpawn(55, 190);
     if (cars.filter(c => c.parked && !c.driver && d2(c.x, c.z, P.x, P.z) < 200).length < (IS_TOUCH ? 8 : 16)) parkSpawn(45, 190);
-    if (peds.filter(q => !q.post && !q.keep).length < (IS_TOUCH ? 14 : 24)) spawnPed(25, 85);
+    if (peds.filter(q => !q.post && !q.keep).length < Math.round((IS_TOUCH ? 14 : 24) * dayDens())) spawnPed(25, 85);
     if (pickups.length < 8 && Math.random() < .08) { const p = randomRoadNear(P.x, P.z, 30, 220); dropCash(p.x, p.z, irand(1, 6) * 10, Math.random() < .25 ? 'health' : 'cash'); } // 밸런스: 돈다발은 가끔 · 소액
     for (const c of [...cars]) if (c !== P.car && !(c.owned && !c.dead) && !c.keep && !c.base && !(c.T.air && c.army && !c.leave) && !(c.T.heli && c.police && !c.leave && !c.dead) && d2(c.x, c.z, P.x, P.z) > (c.leave ? 500 : 240) && !visible(c.x, c.y + 1, c.z)) removeCar(c);
     for (const p of [...peds]) if (!p.post && !p.keep && d2(p.x, p.z, P.x, P.z) > (p.cop && p.state === 'chase' ? 160 : 110) && !visible(p.x, 1, p.z)) removePed(p);
@@ -9719,8 +9789,12 @@ function update(dt) {
     else if (p.state === 'walk') {
       if (!p.b) { p.state = 'return'; continue; }
       { const [ax, az] = perim(p.b, p.t + p.dir * .9); if (cars.some(c => c.speed < 1 && Math.abs((ax - c.x) * Math.sin(c.a) + (az - c.z) * Math.cos(c.a)) < c.T.len / 2 + .3 && Math.abs((ax - c.x) * -Math.cos(c.a) + (az - c.z) * Math.sin(c.a)) < c.T.wid / 2 + .3)) p.dir = -p.dir; } // 주차된 차 앞에서 돌아서기
-      p.t += p.dir * p.sp * dt; const [x, z] = perim(p.b, p.t); p.a = Math.atan2(x - p.x, z - p.z); p.x = x; p.z = z; 
-      gWalk(p, p.sp, p.kind === 'jogger', dt); walkExtra(p, dt);
+      const t0 = p.t; p.t += p.dir * p.sp * dt;
+      if (pedCornerCross(p, t0)) gWalk(p, p.sp, p.kind === 'jogger', dt);
+      else { let [x, z] = perim(p.b, p.t); { const [ax, az] = perim(p.b, p.t - p.dir * .7), [bx, bz] = perim(p.b, p.t + p.dir * .7), el = Math.hypot(bx - ax, bz - az) || 1, lo = p.lo || (p.lo = rand(.3, .85)); // 현실감: 오른쪽으로 비켜 걷기
+          p.ox = (p.ox || 0) + (-(bz - az) / el * lo - (p.ox || 0)) * Math.min(1, dt * 4); p.oz = (p.oz || 0) + ((bx - ax) / el * lo - (p.oz || 0)) * Math.min(1, dt * 4); x += p.ox; z += p.oz; }
+        p.a = Math.atan2(x - p.x, z - p.z); p.x = x; p.z = z;
+        gWalk(p, p.sp, p.kind === 'jogger', dt); walkExtra(p, dt); }
     } else if (p.state === 'flee') {
       p.timer -= dt; const ax = p.x - P.x, az = p.z - P.z, l = Math.hypot(ax, az) || 1;
       p.a += angDiff(Math.atan2(ax, az), p.a) * Math.min(1, dt * 4);
