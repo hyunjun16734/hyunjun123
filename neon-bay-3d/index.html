@@ -1006,7 +1006,7 @@ function roomShell(b, R) { // 들어갈 수 있는 1층 건물: 벽 4면 (남쪽
   const t = .35, [ds, dc, dw] = R.door, rs = [], seg = (x0, z0, x1, z1) => { if (x1 - x0 > .05 && z1 - z0 > .05) rs.push({ x0, z0, x1, z1, h: R.h }); };
   const ew = (z0, z1, side) => { if (ds === side) { seg(R.x0, z0, dc - dw / 2, z1); seg(dc + dw / 2, z0, R.x1, z1); } else seg(R.x0, z0, R.x1, z1); };
   ew(R.z0, R.z0 + t, 'N'); ew(R.z1 - t, R.z1, 'S'); seg(R.x0, R.z0 + t, R.x0 + t, R.z1 - t); seg(R.x1 - t, R.z0 + t, R.x1, R.z1 - t);
-  R.walls = rs; R.b = b; R.inM = []; b.rects.push(...rs); ROOMS.push(R); return R;
+  R.walls = rs; R.b = b; R.inM = []; if (R.y0) for (const w of rs) { w.minY = R.y0 - .5; w.h = R.y0 + R.h; w.sui = R.kind; } b.rects.push(...rs); ROOMS.push(R); return R;
 }
 (function placeShells() {
   const C = h => new THREE.Color(h), bx = (x0, y0, z0, x1, y1, z1, w, r, win = false) => gb.box(x0, y0, z0, x1, y1, z1, C(w), C(r || w), win);
@@ -1025,7 +1025,9 @@ function roomShell(b, R) { // 들어갈 수 있는 1층 건물: 벽 4면 (남쪽
       for (const px of [X + 15.4, X + 30.6]) { bx(px - .2, 0, Z + 42, px + .2, 4, Z + 42.4, '#e8e0d0'); b.circles.push({ x: px, z: Z + 42.2, r: .3 }); }
       SHOPS.push({ kind: 'hotel', name: '퍼시픽 크레스트 호텔', short: '호텔', ic: '호', col: '#e0a84f', x: cx, z: Z + 34.4, room: 1, sign: 'PACIFIC CREST HOTEL · 호텔', signBg: '#2a1d10', signFg: '#ffd78a', signX: cx, signY: 5.8, signZ: Z + 38.06, signW: 22 });
     } else if (k === 'apt') {
-      solid(b, X + 7, Z + 6, X + 39, Z + 27, 76, '#cdd3da', '#9aa3ad', true); bx(X + 7, 5, Z + 27, X + 39, 76, Z + 34, '#cdd3da', '#9aa3ad', true);
+      solid(b, X + 7, Z + 6, X + 39, Z + 27, 70, '#cdd3da', '#9aa3ad', true).tw = true; bx(X + 7, 5, Z + 27, X + 39, 70, Z + 34, '#cdd3da', '#9aa3ad', true);
+      bx(X + 7, 70, Z + 6, X + 39, 76, Z + 34, '#cdd3da', '#9aa3ad', true); b.rects.push({ x0: X + 7, z0: Z + 6, x1: X + 39, z1: Z + 34, minY: 69.5, h: 76, tw: true }); // 펜트하우스 층은 한 덩어리 (안에서 외벽이 시야를 가리지 않게)
+      PLC.apt.suite = roomShell(b, { kind: 'apsuite', x0: X + 9, z0: Z + 8, x1: X + 37, z1: Z + 33.6, y0: 70, h: 3.6, door: ['S', cx, .01], noDoor: true, wall: '#cdd3da', inWall: '#f1eee8', floor: '#b8946a', roof: '#9aa3ad', lintel: 3.5, glass: true, flt: 'wood' });
       roomShell(b, { kind: 'apt', x0: X + 7, z0: Z + 27, x1: X + 39, z1: Z + 34, h: 5, door: ['S', cx, 3], wall: '#cdd3da', inWall: '#e9e6e0', floor: '#d8d4cc', roof: '#9aa3ad', lintel: 2.9, glass: true, ceil: true, flt: 'marble' });
       for (let y = 8; y < 76; y += 4) bx(X + 8, y, Z + 34, X + 38, y + .22, Z + 35.5, '#eef1f4');
       bx(X + 17, 3.6, Z + 34, X + 29, 3.9, Z + 38, '#2b2e35');
@@ -1174,8 +1176,9 @@ function roomShell(b, R) { // 들어갈 수 있는 1층 건물: 벽 4면 (남쪽
   // ── 공항 ──
   { const A = AIR, z0 = A.z0, R = (x0, z0, x1, z1, h) => { const q = { x0, z0, x1, z1, h }; AIRB.rects.push(q); return q; };
     bx(A.x0, -4.6, z0, A.x1, 0, A.z1, '#9a9ca0');
-    bx(300, -4.6, WORLD + 20, 314, .03, z0, '#4a4d52'); // 둑길
-    for (const sx of [299.4, 314]) { bx(sx, 0, WORLD + 27, sx + .6, .9, z0, '#d0d0d0'); R(sx, WORLD + 27, sx + .6, z0, .9); }
+    bx(299.4, -4.6, WORLD + 14, 314.6, .03, z0, '#4a4d52'); // 둑길 (판정 폭과 똑같이)
+    for (const sx of [299.4, 314.6]) bx(sx - (sx < 300 ? 1.2 : 0), -4.6, WORLD + 24, sx + (sx < 300 ? 0 : 1.2), -.25, z0, '#6f6a60'); // 둑 경사 사석
+    for (const sx of [299.4, 314]) { bx(sx, 0, WORLD + 22, sx + .6, .9, z0, '#d0d0d0'); R(sx, WORLD + 22, sx + .6, z0, .9); } // 난간: 물이 시작되기 전부터
     bx(A.x0, 0, z0, A.x1, .02, z0 + 12, '#45484e');
     bx(180, 0, z0 + 14, 280, 13, z0 + 40, '#dfe6ee', '#9aa6b2', true); R(180, z0 + 14, 280, z0 + 40, 13); bx(340, 0, z0 + 14, 440, 13, z0 + 40, '#dfe6ee', '#9aa6b2', true); R(340, z0 + 14, 440, z0 + 40, 13); // 터미널
     roomShell(AIRB, { kind: 'air', x0: 280, z0: z0 + 14, x1: 340, z1: z0 + 40, h: 13, door: ['N', 310, 6], wall: '#dfe6ee', inWall: '#eef2f6', floor: '#d8dce2', roof: '#9aa6b2', lintel: 4, glass: true, ceil: true, flt: 'marble' });
@@ -1446,6 +1449,7 @@ function collide(e, r) { // e:{x,z}
   forNear(e.x, e.z, b => {
     for (const R of b.rects) {
       if (R.tw && e === player && player.suite) continue;
+      if (e === player && player.suite && !R.sui && (player.wy || 0) > R.h + .5) continue; // 높은 층 객실: 아래층 벽 · 가구는 무시
       if (R.minY != null && (e.wy || 0) + (e.y || 0) < R.minY) continue; // 다리 밑
       const cx = clamp(e.x, R.x0, R.x1), cz = clamp(e.z, R.z0, R.z1); let dx = e.x - cx, dz = e.z - cz; const dd = dx * dx + dz * dz;
       if (dd < r * r) {
@@ -1455,7 +1459,7 @@ function collide(e, r) { // e:{x,z}
         nx += dx; nz += dz; hit = true;
       }
     }
-    for (const C of b.circles) { const dx = e.x - C.x, dz = e.z - C.z, d = Math.hypot(dx, dz), rr = r + C.r; if (d < rr && d > 1e-4) { e.x += dx / d * (rr - d); e.z += dz / d * (rr - d); nx += dx / d; nz += dz / d; hit = true; } }
+    for (const C of b.circles) { if (e === player && player.suite) continue; const dx = e.x - C.x, dz = e.z - C.z, d = Math.hypot(dx, dz), rr = r + C.r; if (d < rr && d > 1e-4) { e.x += dx / d * (rr - d); e.z += dz / d * (rr - d); nx += dx / d; nz += dz / d; hit = true; } }
   });
   if (CARR && CARR.hullE) { const cn = carrPush(e, r); if (cn) { nx += cn[0]; nz += cn[1]; hit = true; } }
   const OUT = 3600, minX = -OUT, maxX = BASE.x1 + OUT, minZ = -OUT, maxZ = WORLD + OUT;
@@ -1463,7 +1467,7 @@ function collide(e, r) { // e:{x,z}
   if (e.z < minZ + r) { e.z = minZ + r; nz += 1; hit = true; } if (e.z > maxZ - r) { e.z = maxZ - r; nz -= 1; hit = true; }
   if (!hit) return null; const l = Math.hypot(nx, nz) || 1; return { nx: nx / l, nz: nz / l };
 }
-function solidAt(x, y, z, m = 0) { return (z < -125 && y < hillH(x, z) + m) || forNear(x, z, b => b.rects.some(R => !(R.tw && player.suite) && !(R.minY != null && y < R.minY) && x > R.x0 - m && x < R.x1 + m && z > R.z0 - m && z < R.z1 + m && y < R.h + .5 + m)) || carrSolid(x, y, z, m); }
+function solidAt(x, y, z, m = 0) { return (z < -125 && y < (inHillM(x, z) ? meshH(x, z) : z < -680 ? -9 : hillH(x, z)) + m) || forNear(x, z, b => b.rects.some(R => !(R.tw && player.suite) && !(R.minY != null && y < R.minY) && x > R.x0 - m && x < R.x1 + m && z > R.z0 - m && z < R.z1 + m && y < R.h + .5 + m)) || carrSolid(x, y, z, m); }
 
 // ================= 사람 모델 =================
 const matCache = new Map();
@@ -2845,7 +2849,13 @@ const WL = -.3, SHORE = 24 + .3 / .1125, c01 = v => clamp(v, 0, 1);
 const SEA = { t: 0, nrm: null, foamA: null, foamB: null, foamM: null, foamBM: null, obs: [], pil: [], buoys: null, buoyP: [], ship: null, spots: [], g: null, splT: 0, init: false };
 function cityOut(x, z) { return Math.min(rectOut(LAC, x, z), rectOut(SFC, x, z), rectOut(MAL, x, z)); }
 const inBaseR = (x, z) => x >= BASE.x0 && x <= BASE.x1 && z >= BASE.z0 && z <= BASE.z1;
-function sandY(x, z) { if (inBaseR(x, z) || inAirR(x, z)) return 0; const e = cityOut(x, z), y = e < 24 ? 0 : e < 38 ? -(e - 24) * .1125 : Math.max(-4, -1.575 - (e - 38) * .07); return z < 0 ? Math.max(y, hillH(x, z)) : y; }
+function coastProf(x, z) { const e = cityOut(x, z); return e < 24 ? 0 : e < 38 ? -(e - 24) * .1125 : Math.max(-4, -1.575 - (e - 38) * .07); }
+// 산 메시 꼭짓점 높이: 도시 북쪽 육지(landK)는 해안 경사와 합쳐서 도시 경계까지 땅이 끊기지 않게 (예전엔 z=0 줄이 -4.2로 꺼져 바다가 비쳤음)
+function hillV(x, z) { const h = hillH(x, z), mz = x < 14 ? MAL.z0 : LAC.z0; if (landK(x, Math.min(z, mz - 3)) <= .5) return Math.max(-4.2, h); return CITIES.some(C => x >= C.x0 && x <= C.x1 && z >= C.z0 && z <= C.z1) ? -.15 : Math.max(coastProf(x, z), h); } // 도시 안쪽은 도시 바닥 바로 밑
+function inHillM(x, z) { return x >= -760 && x <= 980 && z >= -680 && z <= -12; }
+// 발밑 높이 = 화면에 그려진 산 메시 높이 (예전엔 매끈한 hillH를 써서 산비탈에서 최대 1m 떠 있거나 파묻혔음)
+function sandProf(x, z) { const y = coastProf(x, z); return z < 0 ? Math.max(y, inHillM(x, z) ? meshH(x, z) : z < -680 ? -9 : hillH(x, z)) : y; } // 산 메시 북쪽 끝 너머는 보이지 않는 땅 대신 바다
+function sandY(x, z) { if (inBaseR(x, z) || inAirR(x, z)) return 0; return sandProf(x, z); }
 // 도시 북쪽 바다 건너 할리우드 힐스 (올라갈 수 있는 지형)
 const hstep = t => { t = c01(t); return t * t * (3 - 2 * t); };
 // 실제 LA처럼 도시 북쪽은 바다가 아니라 산기슭으로 이어진 땅 (동쪽 끝 LA 강 하구만 물)
@@ -2916,7 +2926,7 @@ const nearLadder = P => Math.abs(P.z - WORLD / 2) < 1.7 && P.x < PIER.ex0 + .4 &
   const grain = canvasTex(256, 256, (g, W) => { const id = g.createImageData(W, W); for (let i = 0; i < W * W; i++) { const v = 228 + Math.random() * 27; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v; id.data[i * 4 + 3] = 255; } g.putImageData(id, 0, 0); }, true);
   const ES = [0, 4.4, 4.6, 8, 14, 20, 23, 24, 25, SHORE - .7, SHORE, SHORE + .6, 28, 30, 32.5, 35, 38, 42, 48, 56, 66, 78, 92, 110];
   const sandM = HQ ? stdM({ vertexColors: true, map: grain, roughness: .96, metalness: 0, envMapIntensity: .4 }) : new THREE.MeshLambertMaterial({ vertexColors: true, map: grain });
-  const sand = new THREE.Mesh(ring(ES, (x, z) => sandY(x, z), sandCol, true), sandM); sand.receiveShadow = true; scene.add(sand);
+  const sand = new THREE.Mesh(ring(ES, (x, z) => sandProf(x, z), sandCol, true), sandM); sand.receiveShadow = true; scene.add(sand);
   for (const C of [SFC, MAL]) { const SP = [], K = 24, ad = (bx, bz, a) => SP.push({ bx, bz, nx: Math.cos(a), nz: Math.sin(a) }), W = C.x1 - C.x0, D = C.z1 - C.z0; // SF · 말리부 둘레
     for (let k = 0; k <= K; k++) ad(C.x0 + W * k / K, C.z0, -P2); for (let i = 1; i < NA; i++) ad(C.x1, C.z0, -P2 + P2 * i / NA);
     for (let k = 0; k <= K; k++) ad(C.x1, C.z0 + D * k / K, 0); for (let i = 1; i < NA; i++) ad(C.x1, C.z1, P2 * i / NA);
@@ -3230,7 +3240,7 @@ function seaFoot(P, dt) {
   if (P.wy == null) { P.wy = 0; P.swim = false; P.swimMove = 0; }
   if (!P.swim && P.wasPier && !onPier(P.x, P.z) && P.y < .45 && P.lpx != null && pierDeep(P.lpx, P.lpz) && Math.hypot(P.x - P.lpx, P.z - P.lpz) < 1.5) { P.x = P.lpx; P.z = P.lpz; P.vx *= -.2; P.vz *= -.2; } // 난간
   let g = baseGround(P.x, P.z); if (P.swim && onBridge(P.x, P.z) && bridgeY(P.x, P.z) > 2) g = sandY(P.x, P.z); // 다리 밑에서 수영
-  if (P.suite) { const Q = PLC.hotel && PLC.hotel.suite; if (Q && P.x > Q.x0 - .5 && P.x < Q.x1 + .5 && P.z > Q.z0 - .5 && P.z < Q.z1 + .5) { g = Q.y0; P.swim = false; } else P.suite = null; } // 호텔 객실 층
+  if (P.suite) { const Q = P.suite.R || (PLC.hotel && PLC.hotel.suite); if (Q && P.x > Q.x0 - .5 && P.x < Q.x1 + .5 && P.z > Q.z0 - .5 && P.z < Q.z1 + .5) { g = Q.y0; P.swim = false; } else P.suite = null; } // 호텔 객실 층
   if (P.swim && onPier(P.x, P.z)) g = sandY(P.x, P.z); // 헤엄칠 땐 부두 밑으로
   const dk = deckAt(P.x, P.z); if (dk && P.wy > dk - 1.6) g = dk; // 항공모함 갑판
   if (P.lpx == null || Math.hypot(P.x - P.lpx, P.z - P.lpz) > 4) { P.wy = Math.max(g, WL); P.fallV = 0; } // 순간이동(부활 등)
@@ -3379,7 +3389,7 @@ const LA = { haze: [], wheel: null, gond: [], rimM: null, towerM: [], beacons: [
   const st = HQ ? 5 : 8, HX0 = -760, HX1 = 980, HZ0 = -680, HZ1 = -2, nx = Math.ceil((HX1 - HX0) / st), nz = Math.ceil((HZ1 - HZ0) / st);
   { const pos = [], col = [], idx = [], huv = [], c = new THREE.Color(), sand = Cc('#d2bf98'), olive = Cc('#59653a'), dry = Cc('#9c8a5c'), top = Cc('#7d7052'), wet = Cc('#7d6c4c'), scrub = Cc('#46532f');
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-      const x = HX0 + i * st, z = HZ0 + j * st, y = Math.max(-4.2, hillH(x, z)); pos.push(x, y, z); huv.push((x - HX0) / (HX1 - HX0), (z - HZ0) / (HZ1 - HZ0));
+      const x = HX0 + i * st, z = HZ0 + j * st, y = hillV(x, z); pos.push(x, y, z); huv.push((x - HX0) / (HX1 - HX0), (z - HZ0) / (HZ1 - HZ0));
       const n = .5 + .5 * Math.sin(x * .09 + z * .13) * Math.sin(x * .05 - z * .07);
       const lk = landK(x, z); if (lk > .3 && y > -.2 && y < 2.5) c.copy(dry).lerp(olive, .3 + n * .55); else if (y < .4) c.copy(wet).lerp(sand, c01((y + 2) / 2.4)); else if (y < 2.5) c.copy(sand); else { const n2 = .5 + .5 * Math.sin(x * .23 + z * .19) * Math.sin(x * .17 - z * .29); c.copy(dry).lerp(olive, .35 + n * .55).lerp(scrub, c01((n2 - .45) * 2.2) * .6).lerp(top, c01((y - 80) / 50)); }
       { const sk = swampK(x, z); if (sk > .2) c.lerp(Cc('#4d5534'), sk * .8); if (x > 640 && y > 3) c.lerp(Cc('#4a6234'), .55 * hstep((x - 640) / 60)); }
@@ -6396,7 +6406,7 @@ function buy(id) {
   }
   else if (k === 'cl') {
     const C = CLOTH[v], raw = id.split(':')[2], nv = raw === 'none' ? null : raw; if (!C || !C.opts.includes(nv) || P.outfit[v] === nv || P.money < C.price) return false;
-    P.money -= C.price; applyOutfit({ ...P.outfit, [v]: nv }); saveGame(); // 갈아입은 모습이 곧 피드백이라 알림은 생략
+    P.money -= C.price; applyOutfit({ ...P.outfit, [v]: nv }); ownAdd(v, nv); saveGame(); // 갈아입은 모습이 곧 피드백이라 알림은 생략
   }
   else if (k === 'pl') { const r = placeAct(v, id.split(':')[2]); if (r === 'closed') return true; if (!r) return false; msg = r === true ? '' : r; }
   else if (k === 'med') { if (P.hp >= 100 || P.money < 100) return false; P.money -= 100; P.hp = 100; msg = '체력 회복'; }
@@ -7548,7 +7558,7 @@ const runMul = () => (1 + (player.str || 0) * .025) * (player.shoes ? 1.08 : 1);
 // 지형 메시(삼각형) 위 정확한 높이: 나무 · 뱀이 뜨거나 묻히지 않게
 function meshH(x, z) {
   const st = HQ ? 5 : 8, HX0 = -760, HZ0 = -680, u = (x - HX0) / st, v = (z - HZ0) / st, i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j;
-  const H = (a, b) => Math.max(-4.2, hillH(HX0 + a * st, HZ0 + b * st));
+  const H = (a, b) => hillV(HX0 + a * st, HZ0 + b * st);
   if (fu + fv < 1) { const a = H(i, j); return a + (H(i + 1, j) - a) * fu + (H(i, j + 1) - a) * fv; }
   const e = H(i + 1, j + 1); return e + (H(i, j + 1) - e) * (1 - fu) + (H(i + 1, j) - e) * (1 - fv);
 }
@@ -8000,28 +8010,47 @@ function checkSeen() {
 // ── 호텔 엘리베이터: 로비 ↔ 12층 객실 ──
 let FADE = null;
 function fadeScreen(on) { if (!FADE) { FADE = document.createElement('div'); FADE.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .32s;z-index:40'; document.body.appendChild(FADE); } FADE.style.opacity = on ? 1 : 0; }
-function liftGo(up) {
-  const H = PLC.hotel, P = player; if (!H || H.busy) return; H.busy = true; fadeScreen(true); beep(880, .12, 'sine', .05);
+function liftGo(up, H = PLC.hotel) {
+  const P = player; if (!H || H.busy) return; H.busy = true; fadeScreen(true); beep(880, .12, 'sine', .05);
   const go = () => {
     const Q = H.suite;
-    if (up) { P.suite = { y0: Q.y0 }; P.x = H.down[0]; P.z = H.down[1] + 1.4; P.a = 0; P.wy = Q.y0; }
-    else { P.suite = null; const [x, z] = H.lifts[H.from || 0]; P.x = x; P.z = z + 1.4; P.a = 0; P.wy = 0; }
+    if (up) { if (P.act && P.act.life) lifeStand(); P.act = null; P.suite = { y0: Q.y0, R: Q }; P.x = H.down[0]; P.z = H.down[1] + 1.4; P.a = 0; P.wy = Q.y0; }
+    else { if (P.act && P.act.life) lifeStand(); P.act = null; P.suite = null; const [x, z] = H.lifts[H.from || 0]; P.x = x; P.z = z + 1.4; P.a = 0; P.wy = 0; }
     P.vx = P.vz = 0; P.y = 0; P.vy = 0; P.fallV = 0; P.lpx = P.x; P.lpz = P.z; cam.yaw = 0; cam.pitch = .2; cam.cur = 0;
     beep(1320, .15, 'sine', .05); setTimeout(() => { fadeScreen(false); H.busy = false; }, 120);
-    if (up) toast('12층 · 객실 1204 · 침대 옆으로 가면 잘 수 있어요', '#ffd78a'); else toast('로비', '#ffd78a');
+    const home = H === PLC.apt;
+    if (up) toast(home ? '19층 펜트하우스 · 내 집이에요 · 침실 · 욕실 · 주방 · 옷장 · 컴퓨터를 쓸 수 있어요' : '12층 · 객실 1204 · 침대 · 욕실 · 미니바 · 옷장을 쓸 수 있어요', home ? '#9fd8ff' : '#ffd78a'); else toast('로비', home ? '#9fd8ff' : '#ffd78a');
   };
   if (INSTANT_BOARD) go(); else setTimeout(go, 360);
 }
 function updateLift() {
-  const H = PLC.hotel, P = player; if (!H || !H.lifts || !H.down || H.busy || P.car || shopOpen || P.down > 0) return;
+  const P = player; if (P.car || shopOpen || P.down > 0) return;
   const near = ([x, z]) => Math.abs(P.x - x) < .9 && Math.abs(P.z - z) < .75;
-  if (P.suite) { if (near(H.down)) liftGo(false); return; }
-  let hit = -1; H.lifts.forEach((L, i) => { if (near(L)) hit = i; });
-  if (hit < 0) { H.warned = false; return; }
-  if (!P.hotelKey) { if (!H.warned) { H.warned = true; toast('객실 엘리베이터예요 · 프런트에서 체크인하면 올라갈 수 있어요', '#ffd78a'); } return; }
-  H.from = hit; liftGo(true);
+  for (const H of [PLC.hotel, PLC.apt]) {
+    if (!H || !H.lifts || !H.down || !H.suite || H.busy) continue;
+    if (P.suite) { if (P.suite.R === H.suite && near(H.down)) { liftGo(false, H); return; } continue; }
+    let hit = -1; H.lifts.forEach((L, i) => { if (near(L)) hit = i; });
+    if (hit < 0) { H.warned = false; continue; }
+    const home = H === PLC.apt;
+    if (!(home ? P.apt : P.hotelKey)) { if (!H.warned) { H.warned = true; toast(home ? '입주민 전용 엘리베이터예요 · 관리 데스크에서 펜트하우스를 사면 올라갈 수 있어요' : '객실 엘리베이터예요 · 프런트에서 체크인하면 올라갈 수 있어요', home ? '#9fd8ff' : '#ffd78a'); } continue; }
+    H.from = hit; liftGo(true, H); return;
+  }
 }
 
+const SUITE = { benches: [], hotelTV: null, aptTV: null };
+const TVCH = [['NEON BAY 뉴스', '#1d4e89', '#ff8a3d', 'NEWS 9'], ['스포츠 중계', '#1f7a3a', '#f2f2f2', 'LIVE ⚽ 2:1'], ['날씨 예보', '#2b8fd8', '#ffd23f', '☀ 24° LA'], ['영화 채널', '#2a1d3a', '#c9a0ff', 'CINEMA'], ['요리 프로그램', '#c0392b', '#ffe2b0', 'COOK']];
+let TVTEX = null;
+function tvTex(k) { if (!TVTEX) TVTEX = TVCH.map(([n, a, b, t]) => canvasTex(256, 144, (c, W2, H2) => { const gr = c.createLinearGradient(0, 0, W2, H2); gr.addColorStop(0, a); gr.addColorStop(1, '#0b0f14'); c.fillStyle = gr; c.fillRect(0, 0, W2, H2); c.fillStyle = b; c.font = '900 30px system-ui,sans-serif'; c.fillText(t, 16, 60); c.font = '700 16px system-ui,sans-serif'; c.fillStyle = '#ffffff'; c.fillText(n, 16, 96); c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(0, H2 - 22, W2, 22); c.fillStyle = '#fff'; c.font = '12px system-ui,sans-serif'; c.fillText('LIVE · ' + n, 8, H2 - 7); }, null, true)); return TVTEX[k % TVTEX.length]; }
+function suiteTick(dt) {
+  const P = player;
+  for (const T of [SUITE.hotelTV, SUITE.aptTV]) { if (!T) continue; const on = !!(P.act && P.act.kind === 'bench' && P.act.tv === T);
+    if (on) { T.t = (T.t || 0) + dt; if (T.t > 6) { T.t = 0; T.ch = (T.ch || 0) + 1; } const L = LF(); L.energy = Math.min(100, L.energy + dt * .08); }
+    const m = on ? tvTex(T.ch || 0) : T.off; if (T.scr.material.map !== m) { T.scr.material.map = m; T.scr.material.needsUpdate = true; } }
+}
+function lieBed(R, x, z, face) { const P = player; P.x = x; P.z = z; P.act = { kind: 'lie', t: 0, life: 1, rx: -Math.PI / 2, y: .62, face, bed: 1 }; toast('침대에 누웠어요 · 기운이 빨리 차요 · 움직이면 일어나요', '#b39ddb'); return true; }
+function brewCoffee() { const L = LF(); noise(1.2, .03, 1800); fadeScreen(true); setTimeout(() => { L.water = Math.min(100, L.water + 15); L.energy = Math.min(100, L.energy + 20); L.blad = Math.min(100, L.blad + 8); SYS.en = 1; fadeScreen(false); toast('☕ 향긋한 커피 한 잔 · 기운 +20', '#c9a86a'); }, 800); }
+function ownList(part) { const P = player, o = (P.ext && P.ext.own && P.ext.own[part]) || [], cur = P.outfit ? P.outfit[part] : undefined, all = [P_OUTFIT0[part], ...o, cur, ...(part === 'cap' ? [null] : [])].filter(v => v !== undefined); return CLOTH[part].opts.filter(v => all.includes(v)); }
+function ownAdd(part, v) { const P = player; if (!P.ext) return; const O = P.ext.own || (P.ext.own = {}); const a = O[part] || (O[part] = []); if (!a.includes(v)) a.push(v); }
 function updatePlaces(dt) {
   const P = player, E = ENV, cp = camera.position;
   for (const G of PLX.groups) G.g.visible = d2(G.x, G.z, cp.x, cp.z) < G.far + cp.y * 1.5;
@@ -8033,7 +8062,7 @@ function updatePlaces(dt) {
   if (inR && inR !== PLX.lastRoom && started) { const S = SHOPS.find(q => q.room && q.x > inR.x0 && q.x < inR.x1 && q.z > inR.z0 && q.z < inR.z1); if (S && !PLX.hinted[S.kind]) { PLX.hinted[S.kind] = 1; toast(`${S.short || S.name} 안이에요 · 카운터 앞으로 가면 이용할 수 있어요`, S.col); } }
   PLX.lastRoom = inR;
   PLX.inRoom = inR;
-  updateLift(dt);
+  updateLift(dt); suiteTick(dt);
   // 사람들 몸짓
   for (const N of PLX.npcs) {
     if (!N.par.visible || d2(N.x, N.z, cp.x, cp.z) > 75) { N.h.root.visible = N.par.visible && d2(N.x, N.z, cp.x, cp.z) < 130; continue; }
@@ -8082,7 +8111,7 @@ const PLACEUI = {
     + shopRow('pl:suite', '★', '오션뷰 스위트', '객실에서 자면 체력 + 방탄 가득 · 아침 8시', '$450', '', '체크인', P.money >= 450 && P.stars === 0 && !P.hotelKey, '#e0a84f')
     + shopRow('pl:room', '룸', '룸서비스', '스테이크 · 체력 +45', '$35', '', '주문', P.money >= 35 && (P.hp < 100 || needEat()), '#b8324a') + (P.stars ? '<div class="note">수배 중에는 체크인할 수 없어요</div>' : '') },
   apt: { title: '윌셔 타워 레지던스', html: P => P.apt
-    ? '<div class="note">내 집 · 공짜로 쉬고 원하는 시간으로 넘길 수 있어요</div>' + shopRow('pl:sleep0', '침대', '내 침대에서 자기', '체력 가득 · 아침 8시', '무료', '', '자기', P.stars === 0, '#4fb3ff')
+    ? '<div class="note">내 집 · 로비 안쪽 엘리베이터를 타면 19층 펜트하우스로 올라가요 (침실 · 욕실 · 주방 · 옷장 · 컴퓨터)</div>' + shopRow('pl:sleep0', '침대', '내 침대에서 자기', '체력 가득 · 아침 8시', '무료', '', '자기', P.stars === 0, '#4fb3ff')
       + [[13, '오후 1시'], [19, '저녁 7시 (노을)'], [23, '밤 11시']].map(([h, t]) => shopRow('pl:time:' + h, '시', t + '까지 쉬기', '창밖을 보며 시간을 보내요', '무료', '', '쉬기', P.stars === 0, '#2b5fa8')).join('')
     : '<div class="note">코리아타운 고층 아파트 · 사면 무료로 쉬고 시간을 바꿀 수 있어요</div>' + shopRow('pl:buyapt', '집', '펜트하우스 구매', '한 번 사면 영원히 내 집', '$15,000', '', '구매', P.money >= 15000, '#4fb3ff') },
   mall: { title: '베벌리 센터', html: P => '<div class="sect">푸드코트</div>' + Object.entries(MALLFOOD).map(([k, [n, p, h, c, i]]) => shopRow('pl:mf:' + k, i, n, `체력 +${h} · 현재 ${Math.round(P.hp)}`, '$' + p, '', '구매', P.money >= p && (P.hp < 100 || needEat()), c)).join('')
@@ -8109,17 +8138,50 @@ PLACEUI.hroom = { title: '객실 1204 · 오션뷰', html: P => '<div class="not
   + shopRow('pl:hsleep', '침대', '침대에서 자기', P.hotelKey === 'suite' ? '체력 + 방탄 가득 · 아침 8시까지 · 저장' : '체력 가득 · 아침 8시까지 · 저장', '포함', '', '자기', !!P.hotelKey && P.stars === 0, '#c9a86a')
   + (P.hotelKey ? '' : '<div class="note">숙박이 끝났어요 · 프런트에서 다시 체크인하면 잘 수 있어요</div>')
   + shopRow('pl:room', '룸', '룸서비스', '스테이크 · 체력 +45', '$35', '', '주문', P.money >= 35 && (P.hp < 100 || needEat()), '#b8324a') };
+const FRIDGE = { water: ['생수', '💧', { water: 40, blad: 10 }], oj: ['오렌지 주스', '🧃', { water: 30, food: 8, blad: 10 }], milk: ['우유', '🥛', { water: 22, food: 12, blad: 8 }], fruit: ['과일 한 접시', '🍎', { food: 16, water: 10 }], sand: ['샌드위치', '🥪', { food: 35, water: -3 }], kimchi: ['김치 · 반찬', '🥬', { food: 14 }], ice: ['아이스크림', '🍨', { food: 12, water: 4 }] };
+const COOK = { stew: ['김치찌개 · 밥', '🍲', 30, { food: 60, water: 12 }, 25], steak: ['스테이크', '🥩', 40, { food: 62 }, 35], ramen: ['라면', '🍜', 10, { food: 42, water: -6 }, 8], salad: ['닭가슴살 샐러드', '🥗', 15, { food: 30, water: 8 }, 15], egg: ['계란 토스트', '🍳', 10, { food: 34 }, 12] };
+const MINIBAR = { water: ['생수', '💧', 5, { water: 40, blad: 10 }], cola: ['콜라', '🥤', 7, { water: 30, food: 5, blad: 12 }], beer: ['맥주', '🍺', 10, { water: 20, blad: 18 }], choc: ['초콜릿', '🍫', 8, { food: 20 }], nuts: ['견과류', '🥜', 9, { food: 24, water: -4 }] };
+const needTxt = fx => Object.entries(fx).filter(([q, v]) => q !== 'blad' && v > 0).map(([q, v]) => NEEDS[q][1] + ' +' + v).join(' · ');
+PLACEUI.abed = { title: '🛏 내 침대', html: P => '<div class="note">' + Object.keys(NEEDS).filter(k => k !== 'blad').map(k => NEEDS[k][1] + ' ' + Math.round(LF()[k])).join(' · ') + '</div>'
+  + shopRow('pl:sleep0', '잠', '푹 자기', '아침 8시까지 · 체력 가득 · 저장', '무료', '', '자기', P.stars === 0, '#4fb3ff')
+  + shopRow('pl:nap', '낮', '낮잠 1시간', '기운 +35 · 체력 +15', '무료', '', '자기', P.stars === 0, '#2b5fa8')
+  + [[13, '오후 1시'], [19, '저녁 7시 (노을)'], [23, '밤 11시']].map(([h, t]) => shopRow('pl:time:' + h, '시', t + '까지 쉬기', '창밖을 보며 시간을 보내요', '무료', '', '쉬기', P.stars === 0, '#2b5fa8')).join('')
+  + (P.stars ? '<div class="note">수배 중에는 잘 수 없어요</div>' : '') };
+PLACEUI.fridge = { title: '🧊 냉장고', html: () => '<div class="note">내 집 냉장고 · 장 봐 둔 거라 공짜예요</div>' + Object.entries(FRIDGE).map(([k, [n, ic, fx]]) => shopRow('pl:fr:' + k, ic, n, needTxt(fx), '무료', '', '먹기', true, '#4fb3ff')).join('') };
+PLACEUI.cook = { title: '🍳 요리하기', html: P => '<div class="note">냉장고 재료로 직접 만들어 먹어요 · 시간이 조금 흘러요</div>' + Object.entries(COOK).map(([k, [n, ic, hp, fx, min]]) => shopRow('pl:ck:' + k, ic, n, needTxt(fx) + ' · 체력 +' + hp + ' · ' + min + '분', '무료', '', '요리', true, '#ff8a3d')).join('') };
+PLACEUI.minibar = { title: '🍫 미니바', html: P => '<div class="note">객실 미니바 · 꺼내 먹으면 객실 요금에 붙어요</div>' + Object.entries(MINIBAR).map(([k, [n, ic, p, fx]]) => shopRow('pl:mb:' + k, ic, n, needTxt(fx), '$' + p, '', '먹기', P.money >= p, '#c9a86a')).join('') };
+PLACEUI.pc = { title: '💻 내 컴퓨터', html: P => '<div class="note">은행 잔고 $' + LF().bank.toLocaleString() + ' · 현금 $' + P.money.toLocaleString() + '</div>'
+  + shopRow('pl:pcsave', '저', '게임 저장', '지금까지 진행을 저장해요', '', '', '저장', true, '#2fae6f')
+  + shopRow('pl:pcbank', '은', '인터넷 뱅킹', '입금 · 출금', '', '', '열기', true, '#2b5fa8')
+  + shopRow('pl:pcfood', '배', '배달 주문 · 피자', '20분 뒤 도착 · 포만감 +60 · 체력 +30', '$25', '', '주문', P.money >= 25, '#ff5a36') };
+PLACEUI.wardrobe = { title: '👕 옷장', html: P => { let h = '<div class="note">한 번 산 옷은 여기서 공짜로 갈아입어요 · 새 옷은 스트릿 부티크에서</div>';
+  for (const part of ['shirt', 'pants', 'shoes', 'cap']) { const C = CLOTH[part], L = ownList(part); h += `<div class="sect">${C.name} · ${L.length}벌</div><div class="sws" style="padding:0 10px 8px">`;
+    for (const o of L) { const on = P.outfit[part] === o; h += `<button type="button" class="sw${on ? ' on' : ''}${o ? '' : ' none'}" data-id="pl:wear:${part}=${o === null ? 'none' : o}" style="${o ? 'background:' + o : ''}" aria-label="${C.name} ${o || '없음'}"${on ? ' disabled' : ''}>${o ? '' : '✕'}</button>`; }
+    h += '</div>'; } return h; } };
+function suitePlace(a, arg) {
+  const P = player, L = LF(), fx = o => { for (const [k, v] of Object.entries(o)) L[k] = clamp(L[k] + v, 0, 100); };
+  if (a === 'fr') { const F = FRIDGE[arg]; if (!F) return false; fx(F[2]); noise(.3, .03, 700); return F[1] + ' ' + F[0] + ' · 냠냠'; }
+  if (a === 'ck') { const F = COOK[arg]; if (!F) return false; closeShop(); fadeScreen(true); noise(1.5, .04, 900); setTimeout(() => { fx(F[3]); P.hp = Math.min(100, P.hp + F[2]); ENV.tod = (ENV.tod + F[4] / 1440) % 1; fadeScreen(false); toast(F[1] + ' ' + F[0] + ' 완성 · 직접 만들어서 더 맛있어요 (' + F[4] + '분)', '#ff8a3d'); }, 1200); return 'closed'; }
+  if (a === 'mb') { const F = MINIBAR[arg]; if (!F || P.money < F[2]) return false; P.money -= F[2]; fx(F[3]); if (arg === 'beer') P.drunk = Math.min(90, (P.drunk || 0) + 20); return F[1] + ' ' + F[0] + ' · -$' + F[2]; }
+  if (a === 'nap') { if (P.stars) return false; closeShop(); fadeScreen(true); setTimeout(() => { L.energy = Math.min(100, L.energy + 35); P.hp = Math.min(100, P.hp + 15); ENV.tod = (ENV.tod + 1 / 24) % 1; fadeScreen(false); toast('😴 한숨 잤어요 · 개운해요 (1시간)', '#b39ddb'); saveGame(); }, 1200); return 'closed'; }
+  if (a === 'pcsave') { saveGame(); sfx.coin(); return '💾 저장했어요'; }
+  if (a === 'pcbank') { closeShop(); openShop('atm'); return 'closed'; }
+  if (a === 'pcfood') { if (P.money < 25) return false; P.money -= 25; closeShop(); toast('🍕 피자 주문 완료 · 20분 뒤 도착해요', '#ff5a36'); setTimeout(() => { fadeScreen(true); setTimeout(() => { fx({ food: 60, water: 5 }); P.hp = Math.min(100, P.hp + 30); ENV.tod = (ENV.tod + 20 / 1440) % 1; fadeScreen(false); toast('🍕 띵동! 피자가 왔어요 · 맛있게 먹었어요', '#ff5a36'); }, 900); }, 1800); return 'closed'; }
+  if (a === 'wear') { const [part, raw] = String(arg).split('='), v = raw === 'none' ? null : raw; if (!CLOTH[part] || !ownList(part).includes(v) || P.outfit[part] === v) return false; applyOutfit({ ...P.outfit, [part]: v }); saveGame(); return true; }
+  return undefined;
+}
 function morning(armor) { const P = player; lifeRest(); P.hp = 100; if (armor) P.armor = 100; ENV.tod = 8 / 24; saveGame(); closeShop(); bigMsg('푹 잤어요', '아침 8시 · 체력 회복' + (armor ? ' · 방탄 가득' : '') + ' · 저장됨', '#ffd78a'); sfx.win(); return 'closed'; }
 function placeAct(a, arg) {
   const P = player, pay = n => { if (P.money < n) return false; P.money -= n; return true; }, heal = (n, p) => { if ((P.hp >= 100 && (!needEat() || /pill|kit/.test(a))) || !pay(p)) return false; P.hp = Math.min(100, P.hp + n); lifeEat(n, a + ':' + arg); return true; };
   { const r = lifePlace(a, arg); if (r !== undefined) return r; }
   { const r = actPlace(a, arg); if (r !== undefined) return r; }
+  { const r = suitePlace(a, arg); if (r !== undefined) return r; }
   if (a === 'sleep' || a === 'suite') { if (P.stars || P.hotelKey || !pay(a === 'suite' ? 450 : 120)) return false; P.hotelKey = a === 'suite' ? 'suite' : 'std'; closeShop(); bigMsg('체크인 완료', '객실 1204 · 로비 안쪽 엘리베이터를 타고 올라가세요', '#ffd78a'); sfx.coin(); return 'closed'; }
   if (a === 'hsleep') { if (!P.hotelKey || P.stars) return false; const sw = P.hotelKey === 'suite'; P.hotelKey = null; return morning(sw); }
   if (a === 'sleep0') { if (!P.apt || P.stars) return false; return morning(false); }
   if (a === 'time') { if (!P.apt || P.stars) return false; ENV.tod = (+arg) / 24; saveGame(); closeShop(); toast('시간이 흘렀어요', '#9fd8ff'); return 'closed'; }
   if (a === 'room') return heal(45, 35) && '룸서비스 · 체력 +45';
-  if (a === 'buyapt') { if (P.apt || !pay(15000)) return false; P.apt = 1; saveGame(); bigMsg('내 집 마련!', '윌셔 타워 펜트하우스 · 언제든 무료로 쉴 수 있어요', '#9fd8ff'); return true; }
+  if (a === 'buyapt') { if (P.apt || !pay(15000)) return false; P.apt = 1; saveGame(); closeShop(); bigMsg('내 집 마련!', '로비 안쪽 엘리베이터를 타면 19층 펜트하우스로 올라가요', '#9fd8ff'); sfx.win(); return 'closed'; }
   if (a === 'mf') { const F = MALLFOOD[arg]; return F && heal(F[2], F[1]) && F[0] + ' · 체력 +' + F[2]; }
   if (a === 'bbq') { const F = BBQ[arg]; return F && heal(F[2], F[1]) && F[0] + ' · 체력 +' + F[2]; }
   if (a === 'shoes') { if (P.shoes || !pay(1200)) return false; P.shoes = 1; saveGame(); return '프로 러닝화 착용 · 달리기 +8%'; }
@@ -8188,6 +8250,7 @@ function extLoad(e) {
   if (e.best && typeof e.best === 'object') for (const k in FISH) if (isFinite(+e.best[k]) && +e.best[k] > 0) d.best[k] = clamp(+e.best[k], .1, 99);
   if (e.treas && typeof e.treas === 'object') for (let i = 0; i < 12; i++) if (e.treas[i]) d.treas[i] = 1;
   d.sys = sysLoad(e.sys); d.life = lifeLoad(e.life); d.st = stLoad(e.st);
+  if (e.own && typeof e.own === 'object') { d.own = {}; for (const k of ['shirt', 'pants', 'shoes', 'cap']) if (Array.isArray(e.own[k])) d.own[k] = CLOTH[k].opts.filter(v => e.own[k].includes(v)); }
   return d;
 }
 function actAdd(x, z, r, label, fn, o = {}) { const A = { x, z, r, label, fn, ...o }; ACT.list.push(A); return A; }
@@ -9324,6 +9387,139 @@ function buildInteriors() {
   const sofa = (R, x0, z0, x1, z1, c) => { const g = R.g, back = z1 - z0 > x1 - x0; boxAt(x0, 0, z0, x1, .45, z1, mat(c), g); if (back) boxAt(x0, .45, z0, x0 + .25, .95, z1, mat(c), g); else boxAt(x0, .45, z1 - .25, x1, .95, z1, mat(c), g); R.b.rects.push({ x0, z0, x1, z1, h: .5 }); };
   const elev = (g, x, z) => { boxAt(x - 1.1, 0, z, x + 1.1, 2.5, z + .05, mat('#b8bcc2'), g); boxAt(x - .02, 0, z + .05, x + .02, 2.5, z + .07, mat('#6a6e74'), g); P3(AG.sph, glowM('#ffd23f'), g, x, 2.75, z + .06, .08, .08, .03); };
   const W = c => mat(c);
+  // ── 집 · 호텔 객실 가구 (Blender 없이 실제 치수: 침대 높이 .45~.6 · 조리대 .9 · 세면대 .85 · 변기 .4) ──
+  const suiFix = (R, n0) => { for (const q of R.b.rects.slice(n0)) if (!q.sui) { q.minY = R.y0 - .5; q.h = R.y0 + q.h; q.sui = R.kind; } };
+  const IN = R => () => !!player.suite && player.suite.R === R;
+  const sAct = (R, x, z, label, fn, r = 1.25, ok) => lifeAct(x, z, label, fn, { r, y: R.y0, ok: () => IN(R)() && (!ok || ok()) });
+  const col = (R, x0, z0, x1, z1, h) => R.b.rects.push({ x0, z0, x1, z1, h });
+  const steel = () => new THREE.MeshPhongMaterial({ color: 0xc9ccd0, shininess: 90, specular: 0x9a9a9a });
+  const mirrorM = () => new THREE.MeshPhongMaterial({ color: 0xcfe6f2, shininess: 150, specular: 0xffffff, emissive: 0x24323a });
+  const glassM = () => new THREE.MeshPhongMaterial({ color: 0xcfe8f2, transparent: true, opacity: .22, shininess: 140, specular: 0xffffff, depthWrite: false });
+  const wallIn = (R, g, x0, z0, x1, z1, c) => { boxAt(x0, 0, z0, x1, R.h - .02, z1, W(c), g).receiveShadow = true; col(R, x0, z0, x1, z1, R.h); };
+  const toilet = (R, g, x, z, ry) => { const t = new THREE.Group(); t.position.set(x, 0, z); t.rotation.y = ry; g.add(t); const wm = W('#f7f7f5');
+    P3(AG.cyl, wm, t, 0, .2, .1, .2, .4, .26); P3(AG.cyl, W('#e6e6e2'), t, 0, .41, .1, .21, .03, .27); boxAt(-.2, .35, -.22, .2, .78, -.06, wm, t); boxAt(-.21, .78, -.23, .21, .82, -.05, W('#e9e9e6'), t); P3(AG.cyl, steel(), t, .12, .8, -.14, .02, .02, .02);
+    col(R, x - .3, z - .3, x + .3, z + .3, .45); };
+  const vanity = (R, g, x0, z0, x1, z1, wallSide) => { boxAt(x0, 0, z0, x1, .82, z1, W('#5a4636'), g).castShadow = true; boxAt(x0 - .03, .82, z0 - .03, x1 + .03, .86, z1 + .03, W('#ecebe7'), g);
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; P3(AG.cyl, W('#ffffff'), g, cx, .87, cz, .22, .04, .17); P3(AG.cyl, W('#cfd6da'), g, cx, .885, cz, .18, .01, .13);
+    const ax = wallSide === 'N' ? [cx, .98, z0 + .06] : [x0 + .06, .98, cz]; P3(AG.cyl, steel(), g, ax[0], ax[1], ax[2], .02, .22, .02);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(x1 - x0, z1 - z0) - .1, .85), mirrorM()); if (wallSide === 'N') m.position.set(cx, 1.55, z0 + .01); else { m.position.set(x0 + .01, 1.55, cz); m.rotation.y = Math.PI / 2; } g.add(m);
+    col(R, x0, z0, x1, z1, .9); };
+  const shower = (R, g, x0, z0, x1, z1) => { boxAt(x0, 0, z0, x1, .06, z1, W('#e9eef0'), g); const gm = glassM();
+    const p1 = boxAt(x0, .06, z1 - .03, x1 - .7, 2.05, z1, gm, g); p1.renderOrder = 2; const p2 = boxAt(x1 - .03, .06, z0, x1, 2.05, z1, gm, g); p2.renderOrder = 2;
+    P3(AG.cyl, steel(), g, (x0 + x1) / 2, 2.12, z0 + .25, .13, .03, .13); P3(AG.cyl, steel(), g, (x0 + x1) / 2, 2.0, z0 + .08, .015, .35, .015, Math.PI / 2);
+    for (const q of [[x0, z1 - .03, x1 - .7, z1], [x1 - .03, z0, x1, z1]]) col(R, ...q, 2.1); };
+  const tub = (R, g, x0, z0, x1, z1) => { boxAt(x0, 0, z0, x1, .55, z1, W('#f7f7f5'), g).castShadow = true; boxAt(x0 + .08, .5, z0 + .08, x1 - .08, .56, z1 - .08, new THREE.MeshPhongMaterial({ color: 0x9fd0e0, shininess: 120, specular: 0xffffff }), g);
+    P3(AG.cyl, steel(), g, x0 + .15, .75, (z0 + z1) / 2, .02, .3, .02); col(R, x0, z0, x1, z1, .6); };
+  const towel = (g, x0, y, z, x1, c) => { P3(AG.cyl, steel(), g, (x0 + x1) / 2, y, z, .012, Math.abs(x1 - x0), .012, 0, 0, Math.PI / 2); boxAt(x0 + .08, y - .45, z - .02, x1 - .08, y + .02, z + .03, W(c), g); };
+  const bed = (R, g, x0, z0, x1, z1, frame, duvet) => { // 머리는 x0(서쪽) 벽
+    boxAt(x0, 0, z0 - .1, x0 + .12, 1.2, z1 + .1, W(frame), g); boxAt(x0 + .12, 0, z0, x1, .3, z1, W(frame), g); boxAt(x0 + .14, .3, z0 + .04, x1 - .04, .58, z1 - .04, W('#f4f2ee'), g);
+    boxAt(x0 + .75, .58, z0 + .02, x1 - .02, .66, z1 - .02, W(duvet), g); boxAt(x1 - .55, .62, z0, x1, .69, z1, W('#3a3430'), g);
+    for (const z of [z0 + (z1 - z0) * .28, z0 + (z1 - z0) * .72]) boxAt(x0 + .2, .58, z - .36, x0 + .65, .76, z + .36, W('#ffffff'), g);
+    col(R, x0, z0, x1, z1, .7); };
+  const stand = (R, g, x, z, wd) => { boxAt(x - .25, 0, z - .25, x + .25, .55, z + .25, W(wd), g); P3(AG.cyl, W('#cbb89a'), g, x, .62, z, .07, .14, .07); P3(AG.cyl, glowM('#ffe2b0'), g, x, .82, z, .16, .2, .16); col(R, x - .25, z - .25, x + .25, z + .25, .6); };
+  const wardrobe = (R, g, x0, z0, x1, z1, c) => { boxAt(x0, 0, z0, x1, 2.3, z1, W(c), g).castShadow = true; const along = x1 - x0 > z1 - z0, L = along ? x1 - x0 : z1 - z0, n = Math.max(2, Math.round(L / .6));
+    for (let q = 1; q < n; q++) { const t = q / n; if (along) boxAt(x0 + (x1 - x0) * t - .01, .05, z1 - .005, x0 + (x1 - x0) * t + .01, 2.25, z1 + .01, W('#2a2420'), g); else boxAt(x1 - .005, .05, z0 + (z1 - z0) * t - .01, x1 + .01, 2.25, z0 + (z1 - z0) * t + .01, W('#2a2420'), g); }
+    for (let q = 0; q < n; q++) { const t = (q + .5) / n + (q % 2 ? -.18 : .18) / n; if (along) P3(AG.cyl, steel(), g, x0 + (x1 - x0) * t, 1.1, z1 + .03, .015, .3, .015); else P3(AG.cyl, steel(), g, x1 + .03, 1.1, z0 + (z1 - z0) * t, .015, .3, .015); }
+    col(R, x0, z0, x1, z1, 2.3); };
+  const fridge = (R, g, x0, z0, x1, z1, hx) => { const m = steel(); boxAt(x0, 0, z0, x1, 1.85, z1, m, g).castShadow = true; boxAt(x0 - .005, 1.15, z0 - .005, x1 + .005, 1.165, z1 + .005, W('#3a3d42'), g);
+    for (const [y, l] of [[1.5, .45], [.65, .7]]) P3(AG.cyl, W('#e9ecef'), g, hx[0], y, hx[1], .015, l, .015); col(R, x0, z0, x1, z1, 1.9); };
+  const counter = (R, g, x0, z0, x1, z1) => { boxAt(x0, 0, z0, x1, .86, z1, W('#2f3236'), g).castShadow = true; boxAt(x0 - .02, .86, z0 - .02, x1 + .02, .92, z1 + .02, W('#e6e2da'), g); col(R, x0, z0, x1, z1, .95); };
+  const stove = (g, cx, cz) => { boxAt(cx - .33, .92, cz - .28, cx + .33, .93, cz + .28, W('#111214'), g); for (const [dx, dz] of [[-.16, -.13], [.16, -.13], [-.16, .13], [.16, .13]]) P3(AG.cyl, W('#3a3a3a'), g, cx + dx, .935, cz + dz, .09, .006, .09); };
+  const ksink = (g, cx, cz) => { boxAt(cx - .3, .915, cz - .2, cx + .3, .925, cz + .2, steel(), g); boxAt(cx - .26, .9, cz - .16, cx + .26, .926, cz + .16, W('#9aa0a6'), g); P3(AG.cyl, steel(), g, cx, 1.08, cz - .22, .02, .32, .02); };
+  const coffee = (g, x, z) => { boxAt(x - .14, .92, z - .14, x + .14, 1.3, z + .14, W('#1c1c1e'), g); P3(AG.cyl, W('#f4f4f4'), g, x, 1.0, z + .1, .04, .08, .04); };
+  const tvSet = (R, g, x, z, facing, w = 1.9) => { // facing: 'W' = 화면이 서쪽(-x)을 봄
+    const rot = facing === 'W' ? -Math.PI / 2 : facing === 'E' ? Math.PI / 2 : facing === 'N' ? Math.PI : 0, cs = Math.cos(rot), sn = Math.sin(rot);
+    const t = new THREE.Group(); t.position.set(x, 0, z); t.rotation.y = rot; g.add(t);
+    boxAt(-w * .7, 0, -.22, w * .7, .5, .22, W('#2a2420'), t); boxAt(-w / 2 - .03, .9, -.04, w / 2 + .03, .9 + w * .5625 + .06, .0, W('#0c0c0e'), t);
+    const tex = canvasTex(256, 144, (c, W2, H2) => { c.fillStyle = '#060708'; c.fillRect(0, 0, W2, H2); const gr = c.createLinearGradient(0, 0, W2, H2); gr.addColorStop(0, 'rgba(255,255,255,.07)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, W2, H2); }, null, true);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(w, w * .5625), new THREE.MeshBasicMaterial({ map: tex })); scr.position.set(0, .93 + w * .28, .005); t.add(scr);
+    col(R, x - (Math.abs(sn) > .5 ? .22 : w * .7), z - (Math.abs(sn) > .5 ? w * .7 : .22), x + (Math.abs(sn) > .5 ? .22 : w * .7), z + (Math.abs(sn) > .5 ? w * .7 : .22), .55); return { scr, off: tex }; };
+  const rug = (g, x0, z0, x1, z1, c) => boxAt(x0, .045, z0, x1, .06, z1, W(c), g).receiveShadow = true;
+  const table = (R, g, x0, z0, x1, z1, h, c) => { boxAt(x0, h - .05, z0, x1, h, z1, W(c), g).castShadow = true; for (const [x, z] of [[x0 + .08, z0 + .08], [x1 - .08, z0 + .08], [x0 + .08, z1 - .08], [x1 - .08, z1 - .08]]) boxAt(x - .03, 0, z - .03, x + .03, h - .05, z + .03, W('#2a2420'), g); col(R, x0, z0, x1, z1, h); };
+  const chair = (g, x, z, ry, c) => { const t = new THREE.Group(); t.position.set(x, 0, z); t.rotation.y = ry; g.add(t); boxAt(-.21, .44, -.21, .21, .49, .21, W(c), t); boxAt(-.21, .49, -.23, .21, .95, -.19, W(c), t); for (const [a, b] of [[-.18, -.18], [.18, -.18], [-.18, .18], [.18, .18]]) boxAt(a - .02, 0, b - .02, a + .02, .44, b + .02, W('#2a2420'), t); };
+  const washer = (R, g, x0, z0, x1, z1) => { boxAt(x0, 0, z0, x1, .85, z1, W('#f2f3f4'), g).castShadow = true; const cx = (x0 + x1) / 2; P3(AG.cyl, W('#3a4048'), g, cx, .45, z1 + .005, .22, .02, .22, Math.PI / 2); P3(AG.cyl, W('#9fb6c8'), g, cx, .45, z1 + .012, .17, .02, .17, Math.PI / 2); col(R, x0, z0, x1, z1, .9); };
+  const pcDesk = (R, g, x0, z0, x1, z1) => { table(R, g, x0, z0, x1, z1, .75, '#3a3430'); const cx = (x0 + x1) / 2; boxAt(cx - .38, .8, z0 + .08, cx + .38, 1.23, z0 + .12, W('#0c0c0e'), g); boxAt(cx - .35, .83, z0 + .121, cx + .35, 1.2, z0 + .125, glowM('#2b5fa8'), g); boxAt(cx - .03, .75, z0 + .1, cx + .03, .82, z0 + .14, W('#1c1c1e'), g); boxAt(cx - .25, .755, z0 + .3, cx + .25, .77, z0 + .45, W('#1c1c1e'), g); chair(g, cx, z1 + .3, Math.PI, '#1c1c1e'); };
+  const lampF = (g, x, z) => { P3(AG.cyl, W('#2a2a2a'), g, x, .02, z, .2, .04, .2); P3(AG.cyl, W('#2a2a2a'), g, x, .8, z, .02, 1.6, .02); P3(AG.cyl, glowM('#ffe2b0'), g, x, 1.65, z, .22, .3, .22); };
+  const art = (g, x, y, z, w, h, ry, c1, c2) => { const tex = canvasTex(128, 96, (c, W2, H2) => { const gr = c.createLinearGradient(0, 0, W2, H2); gr.addColorStop(0, c1); gr.addColorStop(1, c2); c.fillStyle = gr; c.fillRect(0, 0, W2, H2); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(W2 * .68, H2 * .38, H2 * .2, 0, 7); c.fill(); c.strokeStyle = '#1a1a1a'; c.lineWidth = 6; c.strokeRect(0, 0, W2, H2); }, null, true);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex })); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); };
+  const sofaB = (R, x, z, ry) => { const B = { x, z, ry, occ: null, home: true }; SUITE.benches.push(B); return B; };
+  const sitAct = (R, B, label, tv) => sAct(R, B.x + Math.sin(B.ry) * .8, B.z + Math.cos(B.ry) * .8, label, () => { sitBench(B); if (tv) { player.act.tv = tv; tv.ch = (tv.ch || 0) + 1; tv.t = 0; toast('📺 ' + TVCH[tv.ch % TVCH.length][0] + ' · 움직이면 일어나요', '#9fd8ff'); } }, 1.1, () => !B.occ);
+  function bathActs(R, P0) { // P0: { toilet, sink, shower, tub }
+    if (P0.toilet) sAct(R, ...P0.toilet, '🚽 변기 · 화장실', () => useWC(true));
+    if (P0.sink) sAct(R, ...P0.sink, '🪥 세면대 · 손 씻고 양치하기', () => { const L = LF(); fadeScreen(true); setTimeout(() => { L.hyg = Math.min(100, L.hyg + 15); fadeScreen(false); toast('🪥 손 씻고 양치했어요 · 상쾌해요', '#81c784'); }, 700); });
+    if (P0.shower) sAct(R, ...P0.shower, '🚿 샤워하기', () => homeShower());
+    if (P0.tub) sAct(R, ...P0.tub, '🛁 욕조에서 목욕하기', () => { const L = LF(); fadeScreen(true); setTimeout(() => { L.hyg = 100; L.energy = Math.min(100, L.energy + 18); ENV.tod = (ENV.tod + 40 / 1440) % 1; fadeScreen(false); toast('🛁 따뜻한 물에 몸을 담갔어요 · 피로가 풀려요 (40분)', '#81c784'); }, 1300); });
+  }
+  function suiteHotel(R, g, wd) { // 객실 1204: 욕실(변기 · 세면대 · 샤워) · 미니바 · 커피 · 옷장 · 금고
+    const x0 = R.x0 + .35, z0 = R.z0 + .35, bx1 = R.x0 + 5.6, bz1 = R.z0 + 3.1;
+    wallIn(R, g, x0, bz1, R.x0 + 3.4, bz1 + .12, '#efe6d8'); wallIn(R, g, R.x0 + 4.5, bz1, bx1 + .12, bz1 + .12, '#efe6d8'); wallIn(R, g, bx1, z0, bx1 + .12, bz1, '#efe6d8'); // 욕실 벽 · 문 틈
+    boxAt(x0, .046, z0, bx1, .05, bz1, W('#d9d6d0'), g); // 욕실 타일
+    toilet(R, g, x0 + .45, z0 + .5, 0); vanity(R, g, x0 + 1.2, z0, x0 + 2.6, z0 + .55, 'N'); shower(R, g, x0 + 3.2, z0, bx1 - .02, z0 + 1.5); towel(g, bx1 - 1.2, 1.25, bz1 - .03, bx1 - .2, '#ffffff');
+    bathActs(R, { toilet: [x0 + .45, z0 + 1.1], sink: [x0 + 1.9, z0 + 1.1], shower: [x0 + 4.1, z0 + .8] });
+    // 미니바 · 커피 (TV장 옆)
+    boxAt(R.x1 - 1.05, 0, R.z0 + 1.2, R.x1 - .36, .9, R.z0 + 2.4, W(wd), g); col(R, R.x1 - 1.05, R.z0 + 1.2, R.x1 - .36, R.z0 + 2.4, .95);
+    boxAt(R.x1 - 1.06, .12, R.z0 + 1.3, R.x1 - 1.05, .78, R.z0 + 1.8, W('#1c1c1e'), g); coffee(g, R.x1 - .7, R.z0 + 2.1);
+    for (let q = 0; q < 4; q++) P3(AG.cyl, W(['#2fa37c', '#c0392b', '#d4af37', '#3d8bff'][q]), g, R.x1 - .9 + q * .09, 1.0, R.z0 + 1.45, .03, .18, .03);
+    sAct(R, R.x1 - 1.6, R.z0 + 1.6, '🍫 미니바 (유료)', () => openShop('minibar')); sAct(R, R.x1 - 1.6, R.z0 + 2.3, '☕ 캡슐 커피 내리기 (무료)', () => brewCoffee(), 1);
+    // 옷장 · 금고
+    wardrobe(R, g, R.x0 + .36, R.z0 + 7.75, R.x0 + 1.0, R.z0 + 9.6, wd); boxAt(R.x0 + .5, .1, R.z0 + 8.0, R.x0 + .95, .45, R.z0 + 8.4, W('#2b2e35'), g);
+    sAct(R, R.x0 + 1.7, R.z0 + 8.7, '👕 옷장 · 갈아입기', () => openShop('wardrobe'));
+    // 침대 눕기 · 소파 · TV
+    sAct(R, R.x0 + 1.8, R.z0 + 3.75, '🛌 침대에 눕기', () => lieBed(R, R.x0 + 1.6, R.z0 + 5.4, -Math.PI / 2), 1);
+    const sz = R.z1 - 3.2, B = sofaB(R, R.x1 - 4.5, sz + .5, 0); sitAct(R, B, '📺 소파에 앉아 TV 보기', SUITE.hotelTV);
+    luggage(g, R.x0 + 6.4, R.z0 + 3.6);
+  }
+  function luggage(g, x, z) { boxAt(x - .5, 0, z - .25, x + .5, .45, z + .25, W('#6a4a30'), g); boxAt(x - .35, .45, z - .18, x + .35, .95, z + .1, W('#1d3557'), g); P3(AG.cyl, W('#1c1c1e'), g, x, 1.02, z - .04, .015, .12, .015); }
+  function suiteApt(R, g) { // 19층 펜트하우스: 욕실 · 침실 · 주방 · 거실 · 서재 · 세탁
+    const X0 = R.x0 + .35, Z0 = R.z0 + .35, X1 = R.x1 - .35, Z1 = R.z1 - .35, cx = (R.x0 + R.x1) / 2, wd = '#5a4030', iw = '#f1eee8';
+    elev(g, cx, R.z0 + .36); PLC.apt.down = [cx, R.z0 + 1.1]; plSign(g, 'PH · 19F', '#0e1a26', '#9fd8ff', cx, 2.95, R.z0 + .38, 1.2);
+    // 욕실 (북서): 변기 · 세면대 2개 · 유리 샤워 · 욕조 · 세탁기
+    const bX = R.x0 + 8, bZ = R.z0 + 7;
+    wallIn(R, g, bX, Z0, bX + .14, bZ - 2.2, iw); wallIn(R, g, bX, bZ - 1.1, bX + .14, bZ + .14, iw); wallIn(R, g, X0, bZ, bX + .14, bZ + .14, iw);
+    boxAt(X0, .046, Z0, bX, .05, bZ, W('#d9d6d0'), g);
+    toilet(R, g, X0 + .45, Z0 + .55, 0); vanity(R, g, X0 + 1.3, Z0, X0 + 3.3, Z0 + .55, 'N'); shower(R, g, X0 + 3.9, Z0, bX - .02, Z0 + 1.7);
+    tub(R, g, X0, bZ - 2.3, X0 + .9, bZ - .1); washer(R, g, bX - .75, bZ - .75, bX - .1, bZ - .1); towel(g, X0 + 1.2, 1.25, bZ - .03, X0 + 2.2, '#f4f2ee');
+    bathActs(R, { toilet: [X0 + .45, Z0 + 1.2], sink: [X0 + 2.3, Z0 + 1.15], shower: [X0 + 5, Z0 + 1], tub: [X0 + 1.5, bZ - 1.2] });
+    sAct(R, bX - .45, bZ - 1.3, '🧺 세탁기 · 빨래하기', () => { const L = LF(); fadeScreen(true); setTimeout(() => { L.hyg = Math.min(100, L.hyg + 10); fadeScreen(false); toast('🧺 빨래 끝 · 깨끗한 옷으로 갈아입었어요', '#81c784'); }, 900); }, 1);
+    // 침실 (남서): 킹베드 · 협탁 · 붙박이장 · 화장대 · 창가
+    const rX = R.x0 + 9, rZ = R.z0 + 9.5;
+    wallIn(R, g, X0, rZ, rX + .14, rZ + .14, iw); wallIn(R, g, rX, rZ, rX + .14, rZ + 2.4, iw); wallIn(R, g, rX, rZ + 4, rX + .14, Z1, iw);
+    bed(R, g, X0, rZ + 6.2, X0 + 2.3, rZ + 8.2, wd, '#2b4a6a'); stand(R, g, X0 + .3, rZ + 5.8, wd); stand(R, g, X0 + .3, rZ + 8.6, wd); art(g, X0 + .02, 1.75, rZ + 7.2, 1.6, .9, Math.PI / 2, '#ff9a6a', '#2b4a6a');
+    wardrobe(R, g, X0 + .3, rZ + .15, X0 + 4.4, rZ + .8, '#e9e4dc'); rug(g, X0 + 1.9, rZ + 5.4, X0 + 4.4, rZ + 9.0, '#c9b79a');
+    table(R, g, rX - 1.1, rZ + 10.5, rX - .15, rZ + 12, .75, wd); const vm = new THREE.Mesh(new THREE.PlaneGeometry(.8, 1), mirrorM()); vm.position.set(rX - .02, 1.4, rZ + 11.25); vm.rotation.y = -Math.PI / 2; g.add(vm);
+    sAct(R, X0 + 3.4, rZ + 7.2, '🛏 침대 · 잠자기 · 쉬기', () => openShop('abed'), 1.4); sAct(R, X0 + 2.4, rZ + 1.6, '👕 붙박이장 · 갈아입기', () => openShop('wardrobe'), 1.3);
+    sAct(R, X0 + 3.2, rZ + 9.6, '🛌 침대에 눕기', () => lieBed(R, X0 + 1.3, rZ + 7.2, -Math.PI / 2), 1);
+    // 주방 (북동): 조리대 · 인덕션 · 개수대 · 냉장고 · 아일랜드 · 커피머신
+    counter(R, g, X1 - 7.4, Z0, X1 - .9, Z0 + .65); stove(g, X1 - 3.2, Z0 + .33); ksink(g, X1 - 5.6, Z0 + .33); coffee(g, X1 - 6.9, Z0 + .3);
+    boxAt(X1 - 7.4, 1.55, Z0, X1 - .9, 2.3, Z0 + .38, W('#e9e4dc'), g); boxAt(X1 - 3.6, 1.45, Z0, X1 - 2.8, 1.55, Z0 + .45, steel(), g); // 상부장 · 후드
+    fridge(R, g, X1 - .85, Z0, X1, Z0 + 1.0, [X1 - .7, Z0 + 1.02]);
+    boxAt(X1 - 6, 0, Z0 + 2.4, X1 - 2.2, .9, Z0 + 3.4, W('#e9e4dc'), g); boxAt(X1 - 6.05, .9, Z0 + 2.35, X1 - 2.15, .95, Z0 + 3.45, W('#2f3236'), g); col(R, X1 - 6, Z0 + 2.4, X1 - 2.2, Z0 + 3.4, .95);
+    for (let q = 0; q < 3; q++) { const x = X1 - 5.4 + q * 1.3; P3(AG.cyl, W('#1c1c1e'), g, x, .35, Z0 + 3.85, .03, .7, .03); P3(AG.cyl, W('#c9a86a'), g, x, .72, Z0 + 3.85, .18, .05, .18); }
+    for (let q = 0; q < 3; q++) { const x = X1 - 5.4 + q * 1.3; P3(AG.cyl, W('#1c1c1e'), g, x, 2.9, Z0 + 2.9, .008, 1.3, .008); P3(AG.sph, glowM('#ffe2b0'), g, x, 2.2, Z0 + 2.9, .16, .14, .16); }
+    sAct(R, X1 - 1.2, Z0 + 1.6, '🧊 냉장고 · 먹고 마시기 (무료)', () => openShop('fridge'), 1.2); sAct(R, X1 - 3.2, Z0 + 1.3, '🍳 요리하기', () => openShop('cook'), 1); sAct(R, X1 - 5.6, Z0 + 1.3, '🚰 정수기 · 물 마시기', () => { const L = LF(); L.water = Math.min(100, L.water + 40); L.blad = Math.min(100, L.blad + 10); toast('💧 시원한 물을 마셨어요', '#4fc3f7'); }, 1);
+    sAct(R, X1 - 6.9, Z0 + 1.3, '☕ 커피 머신', () => brewCoffee(), .9);
+    // 식탁 (6인)
+    const dX = X1 - 4.6, dZ = Z0 + 6.2; table(R, g, dX - 1.1, dZ - .5, dX + 1.1, dZ + .5, .76, '#6a4a30');
+    for (const [x, z, ry] of [[dX - .6, dZ - .85, 0], [dX + .6, dZ - .85, 0], [dX - .6, dZ + .85, Math.PI], [dX + .6, dZ + .85, Math.PI], [dX - 1.5, dZ, Math.PI / 2], [dX + 1.5, dZ, -Math.PI / 2]]) chair(g, x, z, ry, '#d8cbb8');
+    P3(AG.cyl, W('#f4f4f4'), g, dX, .86, dZ, .18, .18, .18); P3(AG.sph, W('#e85a9a'), g, dX, 1.02, dZ, .14, .1, .14);
+    // 거실 (남쪽 통유리): L 소파 · TV · 커피테이블 · 러그 · 플로어 램프 · 책장 · 그림
+    const lZ = Z1 - 7.5;
+    rug(g, X1 - 9.4, lZ - .2, X1 - 1.4, lZ + 5.4, '#8a8f96');
+    boxAt(X1 - 9.4, 0, lZ, X1 - 8.5, .45, lZ + 5, W('#3a4048'), g); boxAt(X1 - 9.4, .45, lZ, X1 - 9.15, .95, lZ + 5, W('#3a4048'), g); col(R, X1 - 9.4, lZ, X1 - 8.5, lZ + 5, .5);
+    boxAt(X1 - 9.4, 0, lZ + 5, X1 - 6.4, .45, lZ + 5.9, W('#3a4048'), g); boxAt(X1 - 9.4, .45, lZ + 5.65, X1 - 6.4, .95, lZ + 5.9, W('#3a4048'), g); col(R, X1 - 9.4, lZ + 5, X1 - 6.4, lZ + 5.9, .5);
+    for (let q = 0; q < 3; q++) boxAt(X1 - 9.1, .45, lZ + .4 + q * 1.5, X1 - 8.55, .6, lZ + 1.6 + q * 1.5, W('#4a525c'), g);
+    table(R, g, X1 - 7.2, lZ + 1.4, X1 - 5.8, lZ + 3.6, .42, '#c9b79a'); P3(AG.cyl, W('#2fa37c'), g, X1 - 6.5, .5, lZ + 2.5, .1, .16, .1);
+    const tv = tvSet(R, g, X1 - .3, lZ + 2.5, 'W', 2.4); SUITE.aptTV = tv; lampF(g, X1 - 9, lZ - .3); lampF(g, X1 - 1, lZ + 5.4);
+    const B1 = sofaB(R, X1 - 8.75, lZ + 2.5, Math.PI / 2), B2 = sofaB(R, X1 - 8.75, lZ + 1, Math.PI / 2);
+    sitAct(R, B1, '📺 소파에 앉아 TV 보기', tv); sitAct(R, B2, '🛋 소파에 앉기');
+    art(g, rX + .16, 1.8, lZ + 2.5, 2.2, 1.2, Math.PI / 2, '#1d4e89', '#ff8a3d');
+    shelf(R, rX + .16, rZ + .4, rX + .6, rZ + 2.2, 2.1, '#5a4030');
+    // 서재: 컴퓨터 (저장 · 인터넷 뱅킹 · 배달 주문)
+    pcDesk(R, g, cx + 2.2, Z0, cx + 4.2, Z0 + .7); sAct(R, cx + 3.2, Z0 + 1.4, '💻 컴퓨터 · 저장 · 뱅킹 · 배달', () => openShop('pc'), 1);
+    // 화분 · 현관 매트
+    for (const [x, z] of [[cx - 2.2, Z0 + .6], [X1 - .6, Z1 - .6], [rX + 1, Z1 - .6], [X1 - 8.2, Z0 + .6]]) plant(g, x, z, .9);
+    rug(g, cx - 1.1, Z0 + 1.2, cx + 1.1, Z0 + 2.2, '#4a3a2e');
+  }
 
   // 총포상: 진열장 · 벽걸이 총 · 직원
   { const R = make('gun'), S = SH('gun'); if (R) { const g = R.g, cx = S.x, z0 = R.z0;
@@ -9382,7 +9578,8 @@ function buildInteriors() {
     npc(g, cx, R.z0 + .95, 0, 'idle', { shirt: '#1d3557', pants: '#1f1f24' });
     boxAt(R.x0 + .36, .6, R.z0 + 1.5, R.x0 + .5, 2.4, R.z1 - 1.5, W('#b8a070'), g);
     for (let z = R.z0 + 1.7; z < R.z1 - 1.6; z += .45) for (let y = .7; y < 2.3; y += .4) boxAt(R.x0 + .5, y, z, R.x0 + .53, y + .3, z + .38, W('#8a7550'), g);
-    for (const x of [cx - 8, cx + 8]) elev(g, x, R.z0 + .36);
+    for (const x of [cx - 8, cx + 8]) elev(g, x, R.z0 + .36); PLC.apt.lifts = [[cx - 8, R.z0 + 1.1], [cx + 8, R.z0 + 1.1]];
+    plSign(g, 'RESIDENTS ONLY · 입주민 전용', '#0e1a26', '#9fd8ff', cx - 8, 2.95, R.z0 + .38, 2.2); plSign(g, 'PENTHOUSE 19F', '#0e1a26', '#9fd8ff', cx + 8, 2.95, R.z0 + .38, 2.2);
     sofa(R, R.x1 - 4, R.z0 + 2.5, R.x1 - 1, R.z0 + 3.3, '#5a5f66'); plant(g, R.x1 - 1, R.z1 - 1); plant(g, R.x0 + 1.4, R.z1 - 1);
   } }
   // 미용실: 의자 · 거울 · 세면대
@@ -9433,7 +9630,7 @@ function buildInteriors() {
     for (const x of [R.x0 + 2, R.x1 - 2]) plant(g, x, R.z0 + 2, 1.2);
   } }
   // 호텔 객실 1204: 킹베드 · 소파 · TV · 통유리 창
-  { const R = make('hsuite'); if (R) { const g = R.g, cx = (R.x0 + R.x1) / 2, wd = '#6a4a30';
+  { const R = make('hsuite'); if (R) { const g = R.g, cx = (R.x0 + R.x1) / 2, wd = '#6a4a30', n0 = R.b.rects.length;
     elev(g, cx, R.z0 + .36); PLC.hotel.down = [cx, R.z0 + 1.1];
     plSign(g, '1204', '#2a1d10', '#ffd78a', cx, 2.95, R.z0 + .38, 1.2);
     // 침대
@@ -9456,11 +9653,12 @@ function buildInteriors() {
     R.b.rects.push({ x0: R.x1 - 6.5, z0: sz, x1: R.x1 - 2.5, z1: sz + .85, h: 1 });
     boxAt(R.x1 - 5.4, 0, sz + 1.3, R.x1 - 3.6, .42, sz + 2.1, W('#d8cbb8'), g); R.b.rects.push({ x0: R.x1 - 5.4, z0: sz + 1.3, x1: R.x1 - 3.6, z1: sz + 2.1, h: .45 });
     // 미니바 · 욕실 문 · 화분 · 커튼
-    boxAt(R.x0 + .4, 0, R.z0 + .4, R.x0 + 1.5, .9, R.z0 + 1.1, W(wd), g); R.b.rects.push({ x0: R.x0 + .4, z0: R.z0 + .4, x1: R.x0 + 1.5, z1: R.z0 + 1.1, h: .9 });
-    boxAt(R.x0 + 4.4, 0, R.z0 + .36, R.x0 + 5.4, 2.2, R.z0 + .42, W(wd), g);
     for (const x of [R.x0 + .9, R.x1 - .9]) plant(g, x, R.z1 - 1, .9);
     for (const x of [R.x0 + .36, R.x1 - 1.1]) boxAt(x, .1, R.z1 - .6, x + .74, R.h - .1, R.z1 - .4, W('#c9a86a'), g);
+    SUITE.hotelTV = { scr: sc, off: sc.material.map };
+    suiteHotel(R, g, wd); suiFix(R, n0);
   } }
+  { const R = make('apsuite'); if (R) { const n0 = R.b.rects.length; suiteApt(R, R.g); suiFix(R, n0); } }
 
   // ── 말리부 실내: 아웃도어 가게 · 해산물 식당 · 오락실 · 당구장 · 와이너리 · 사냥 산장 ──
   { const R = make('maldive'), S = SH('maldive'); if (R) { const g = R.g, cx = S.x;
