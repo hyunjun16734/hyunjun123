@@ -7346,7 +7346,7 @@ let GLASS_T = null, glassCar = null;
 function seeThrough(c) { // 내 차 유리: 운전석이 보이게 살짝 투명
   if (glassCar === c) return; if (glassCar) for (const o of glassCar.m.body.children) if (o.material === GLASS_T) o.material = o.userData.g0 || CARMAT.glass;
   glassCar = c; if (!c) return; GLASS_T = GLASS_T || stdM({ color: 0x0a0f17, metalness: .9, roughness: .05, transparent: true, opacity: .5, depthWrite: false });
-  for (const o of c.m.body.children) if (o.material.userData.glass) { o.userData.g0 = o.material; o.material = GLASS_T; o.renderOrder = 1; }
+  for (const o of c.m.body.children) if (o.material && o.material.userData.glass) { o.userData.g0 = o.material; o.material = GLASS_T; o.renderOrder = 1; }
 }
 function updateSeatModel() { // 플레이어 모델: 운전석에 앉은 모습 · 타고 내리는 동작
   const P = player; let sc = 1;
@@ -8712,7 +8712,7 @@ function applyMods(c) {
   const T = { ...B }; T.max = B.max * (1 + .05 * (m.eng || 0) + (m.turbo ? .04 : 0)); T.acc = B.acc * (1 + .1 * (m.eng || 0) + (m.turbo ? .18 : 0)); T.brake = B.brake * (1 + .15 * (m.brk || 0)); T.turn = B.turn * (1 + .06 * (m.sus || 0)); T.hp = Math.round(B.hp * (1 + .2 * (m.arm || 0)));
   const r0 = c.hp / c.T.hp; c.T = T; c.hp = Math.min(T.hp, Math.max(c.hp, r0 * T.hp));
   if (m.rim && c.m.wheels) { let rm = rimMatC[m.rim]; if (!rm) { const base = CARMAT.rim || CARMAT.rimDark; rm = rimMatC[m.rim] = base.clone(); rm.color.set(m.rim); } for (const w of c.m.wheels) if (w.children[1]) w.children[1].material = rm; }
-  if (m.tint && c.m.body) { if (!TINTM.m) { TINTM.m = CARMAT.glass.clone(); TINTM.m.color.set('#06080b'); if (TINTM.m.transparent) TINTM.m.opacity = Math.max(.9, TINTM.m.opacity); } for (const o of c.m.body.children) if (o.material.userData.glass) o.material = TINTM.m; }
+  if (m.tint && c.m.body) { if (!TINTM.m) { TINTM.m = CARMAT.glass.clone(); TINTM.m.color.set('#06080b'); if (TINTM.m.transparent) TINTM.m.opacity = Math.max(.9, TINTM.m.opacity); } for (const o of c.m.body.children) if (o.material && o.material.userData.glass) o.material = TINTM.m; }
   if (c.m.ug) { c.m.g.remove(c.m.ug); c.m.ug = null; }
   if (m.glow) { const S = CARSPEC[c.type] || { W: c.T.wid, L: c.T.len }, gl = new THREE.Mesh(new THREE.PlaneGeometry((S.W || c.T.wid) + .9, (S.L || c.T.len) + .5), new THREE.MeshBasicMaterial({ color: m.glow, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false, map: GLOWTEX })); gl.rotation.x = -Math.PI / 2; gl.position.y = .045; c.m.g.add(gl); c.m.ug = gl; }
 }
@@ -10208,7 +10208,12 @@ player.outfit = { ...P_OUTFIT0 };
 const starter = init();
 let last = performance.now();
 const PR_MAX = Math.min(devicePixelRatio || 1, IS_TOUCH ? 1.5 : 1.75), PR_MIN = Math.min(PR_MAX, IS_TOUCH ? .85 : 1); let prCur = PR_MAX, frEma = 16.7, prT = 0, shF = false, ngSpk = 0;
+let loopErrN = 0;
 function loop(now) {
+  requestAnimationFrame(loop); // 먼저 다음 프레임 예약: 어떤 에러가 나도 게임이 멈추지 않게
+  try { loopBody(now); } catch (e) { if (loopErrN++ < 5) console.error('프레임 에러', e); }
+}
+function loopBody(now) {
   const rawMs = now - last, dt = Math.min(.05, rawMs / 1000); last = now;
   if (started && !shopOpen && !mapOpen && !phoneOpen && !paused && OPT.q === 'auto' && rawMs < 250) { frEma += (rawMs - frEma) * .04; ngSpk += ((rawMs > 30 ? 1 : 0) - ngSpk) * .02; prT += dt; if (prT > 3 && (frEma > 27 || (NG.on && (frEma > 21 || ngSpk > .08)))) { if (NG.on) { prT = 0; frEma = 18; ngSpk = 0; if (!NG.down()) { NG.autoOff = true; toast('화면이 끊겨서 차세대 효과를 껐어요 · 메뉴 → 설정 → 그래픽에서 켤 수 있어요', '#c9d3ff'); } } else if (prCur > PR_MIN + .01) { prCur = Math.max(PR_MIN, prCur - .2); renderer.setPixelRatio(prCur); prT = 0; frEma = 20; } else if (sun.castShadow && prT > 8 && frEma > 33) { sun.castShadow = false; toast('화면이 느려서 그림자를 껐어요 · 메뉴에서 바꿀 수 있어요', '#c9d3ff'); } } } // 성능: 느리면 해상도 낮춤
   if (IS_TOUCH) { renderer.shadowMap.autoUpdate = false; if ((shF = !shF)) renderer.shadowMap.needsUpdate = true; }
@@ -10221,7 +10226,6 @@ function loop(now) {
   uwFx(dt);
   NG.render(); escF++;
   if (started) { updateHUD(); sysHUD(); lifeHUD(); hudExtra(); }
-  requestAnimationFrame(loop);
 }
 $('hud').style.visibility = 'hidden'; $('touch').style.visibility = 'hidden';
 buildPause();
