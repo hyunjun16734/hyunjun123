@@ -66,7 +66,7 @@
   #title .sub{color:var(--cyan);letter-spacing:.3em;margin:2px 0 24px;font-size:clamp(13px,3.4vw,18px)}
   #start{font:inherit;font-size:20px;font-weight:800;padding:14px 46px;border:0;border-radius:999px;cursor:pointer;color:#fff;
     background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:0 0 30px rgba(255,79,184,.5)}
-  #start:disabled{opacity:.6;cursor:wait}
+  #start:disabled,#start.warm{opacity:.6;cursor:wait}
   #start:focus-visible{outline:3px solid #fff;outline-offset:3px}
   #title .keys{margin-top:24px;font-size:14px;line-height:1.95;color:var(--muted);max-width:540px}
   #title .tkeys{display:none}
@@ -6683,7 +6683,7 @@ function updateEnv(dt) {
     if (E.wx === 'storm' && E.rain > .6) { E.boltT -= dt; if (E.boltT <= 0) { E.boltT = rand(5, 14); lightning(); } }
     E.rain += clamp(E.rainTo - E.rain, -dt * .07, dt * .07);
   }
-  E.flash = Math.max(0, E.flash - dt * 4.5);
+  E.flash = clamp(E.flash - Math.max(0, dt) * 4.5, 0, 1);
   const R = E.rain; solarDir(E.tod, sunDir); solarDir(E.tod, moonDir, MOONF * 6.2832); const el = sunDir.y; // 해는 동쪽에서 떠 바다(서쪽)로 짐 · 달은 위상만큼 해를 뒤따름
   const day = sstep(-.16, .22, el), night = 1 - day, dusk = clamp(1 - Math.abs(el) / .32, 0, 1) * (1 - R);
   E.day = day; E.night = night;
@@ -10529,7 +10529,7 @@ function loop(now) {
   try { loopBody(now); } catch (e) { if (loopErrN++ < 5) console.error('프레임 에러', e); }
 }
 function loopBody(now) {
-  const rawMs = now - last, dt = Math.min(.05, rawMs / 1000); last = now;
+  const rawMs = Math.max(0, now - last), dt = Math.min(.05, rawMs / 1000); last = Math.max(last, now);
   if (started && !shopOpen && !mapOpen && !phoneOpen && !paused && OPT.q === 'auto' && rawMs < 250) { frEma += (rawMs - frEma) * .04; ngSpk += ((rawMs > 30 ? 1 : 0) - ngSpk) * .02; prT += dt; if (prT > 3 && (frEma > 27 || (NG.on && (frEma > 21 || ngSpk > .08)))) { if (NG.on) { prT = 0; frEma = 18; ngSpk = 0; if (!NG.down()) { NG.autoOff = true; toast('화면이 끊겨서 차세대 효과를 껐어요 · 메뉴 → 설정 → 그래픽에서 켤 수 있어요', '#c9d3ff'); } } else if (prCur > PR_MIN + .01) { prCur = Math.max(PR_MIN, prCur - .2); renderer.setPixelRatio(prCur); prT = 0; frEma = 20; } else if (sun.castShadow && prT > 8 && frEma > 33) { sun.castShadow = false; toast('화면이 느려서 그림자를 껐어요 · 메뉴에서 바꿀 수 있어요', '#c9d3ff'); } } } // 성능: 느리면 해상도 낮춤
   if (IS_TOUCH) { renderer.shadowMap.autoUpdate = false; if ((shF = !shF)) renderer.shadowMap.needsUpdate = true; }
   if (started && !shopOpen && !mapOpen && !phoneOpen && !paused) update(dt * focusScale(dt));
@@ -10544,9 +10544,10 @@ function loopBody(now) {
 }
 $('hud').style.visibility = 'hidden'; $('touch').style.visibility = 'hidden';
 buildPause();
-$('start').disabled = false; $('start').textContent = '게임 시작';
+$('start').disabled = false; $('start').classList.add('warm');
 const SAVED = readSave();
-if (SAVED) { applySave(SAVED); $('start').textContent = '이어하기'; $('wipe').hidden = false; }
+if (SAVED) { applySave(SAVED); $('wipe').hidden = false; }
+{ let n = 0; const rdy = () => { if (++n < 4) { requestAnimationFrame(rdy); return; } $('start').classList.remove('warm'); if (!started) $('start').textContent = SAVED && SAVED_USED.v ? '이어하기' : '게임 시작'; }; requestAnimationFrame(rdy); }
 let wipeT = 0;
 $('wipe').addEventListener('click', () => {
   if (performance.now() - wipeT > 4000) { wipeT = performance.now(); $('wipe').textContent = '정말 지울까요? 한 번 더 누르면 모두 사라져요'; setTimeout(() => { if (!$('wipe').hidden) $('wipe').textContent = '저장 지우고 처음부터'; }, 4000); return; }
