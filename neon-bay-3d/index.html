@@ -3791,8 +3791,21 @@ function mdlPlace(name, x, y, z, ry, done, rx) {
   mdlAB(name).then(ab => { const G = mdlBuild(M.m, ab, mdlTex(name)); G.position.set(x, y, z); G.rotation.set(rx || 0, ry || 0, 0); scene.add(G); (MDL.loaded[name] = MDL.loaded[name] || []).push(G); if (done) done(G); }).catch(e => console.warn('model', name, e));
 }
 const MDLC = {};
+// 작은 Blender 모델(차 장비 · 버스 · 공항 차량): 재질 색을 정점 색으로 구워 메시 하나로 합침 → 드로우콜 절약 (빛나는 재질만 따로)
+function mdlMergeG(G) {
+  const R = new THREE.Group(), parts = [];
+  for (const o of G.children) { if (!o.isMesh) continue; const m = o.material; if (m.map || RLM.glow.some(q => q.m === m)) R.add(o); else parts.push(o); }
+  if (parts.length) { let n = 0, rough = 0, metal = 0; const gs = parts.map(o => { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); n += g.attributes.position.count; return [g, o.material]; });
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3); let k = 0;
+    for (const [g, m] of gs) { const c = g.attributes.color, cnt = g.attributes.position.count; pos.set(g.attributes.position.array, k * 3); nor.set(g.attributes.normal.array, k * 3);
+      for (let i = 0; i < cnt; i++) { const a = c ? c.getX(i) : 1, j = (k + i) * 3; col[j] = m.color.r * a; col[j + 1] = m.color.g * a; col[j + 2] = m.color.b * a; }
+      rough += m.roughness * cnt; metal += m.metalness * cnt; k += cnt; g.dispose(); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeBoundingSphere();
+    const me = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough / n, metalness: Math.min(.5, metal / n) })); me.castShadow = me.receiveShadow = true; R.add(me); }
+  return R;
+}
 function mdlClone(name, x, y, z, ry, done, parent) { const M = MDL_DATA[name]; if (!M || !MDL.ok) return;
-  (MDLC[name] = MDLC[name] || mdlAB(name).then(ab => mdlBuild(M.m, ab, mdlTex(name)))).then(G0 => { const G = G0.clone(); G.position.set(x, y, z); G.rotation.set(0, ry || 0, 0); (parent || scene).add(G); if (done) done(G); }).catch(e => console.warn('model', name, e)); }
+  (MDLC[name] = MDLC[name] || mdlAB(name).then(ab => { const G = mdlBuild(M.m, ab, mdlTex(name)); return /^(air_|pol_kit|taxi_kit|cbus)/.test(name) ? mdlMergeG(G) : G; })).then(G0 => { const G = G0.clone(); G.position.set(x, y, z); G.rotation.set(0, ry || 0, 0); (parent || scene).add(G); if (done) done(G); }).catch(e => console.warn('model', name, e)); }
 // 경찰차 장비 (Blender): 경광등 받침 · 끝 캡 · 푸시바 · 서치라이트 · 안테나 — 빨강/파랑 등은 기존 깜빡이 그대로
 function polKit(body) { mdlClone('pol_kit', 0, 0, 0, 0, G => G.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } }), body); }
 // 공항 램프: 움직이는 수하물 견인차 + 카트 3대 (유도로 따라 순환 · 앞에 사람/차가 있으면 멈춤)
