@@ -1963,6 +1963,7 @@ const SIGON = [new THREE.Color(0xff2a1a), new THREE.Color(0xffb000), new THREE.C
     }
     if (b.type === 'city') for (const Rr of b.rects) {
       const w = Rr.x1 - Rr.x0, l = Rr.z1 - Rr.z0; if (Rr.h < 7 || w < 7 || l < 7 || Rr.gab) continue;
+      if (b.rects.some(Q => Q !== Rr && Q.minY != null && Math.abs(Q.minY - Rr.h) < 1.5 && Q.x0 < Rr.x1 && Q.x1 > Rr.x0 && Q.z0 < Rr.z1 && Q.z1 > Rr.z0)) continue; // 위에 층(펜트하우스 등)이 얹힌 지붕은 실내 바닥이라 옥상 설비를 두지 않음
       const n = 1 + Math.floor(R() * 3);
       for (let k = 0; k < n; k++) acL.push([Rr.x0 + 1.6 + R() * (w - 3.2), Rr.h, Rr.z0 + 1.6 + R() * (l - 3.2), R() < .5 ? 0 : Math.PI / 2]);
       if (R() < .35) tankL.push([Rr.x0 + 2.2 + R() * (w - 4.4), Rr.h, Rr.z0 + 2.2 + R() * (l - 4.4)]);
