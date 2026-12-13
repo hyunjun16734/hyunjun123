@@ -1,4 +1,4 @@
-// AI 운전: 정해진 길(꼭짓점 목록)을 오른쪽 차선으로 계속 돎 · 모퉁이 앞에서 감속 · 앞에 차가 있으면 멈춤
+// AI 운전: 정해진 길(꼭짓점 목록)을 오른쪽 차선으로 계속 돎 · 모퉁이 앞에서 감속 · 앞에 차가 있으면 멈춤 · 빨간불이면 정지선에 섬
 // 플레이어가 Tab으로 이 차를 타면 AI는 잠시 쉼 → 내리면(다른 차로 Tab) 가까운 길로 돌아감
 using System.Collections.Generic;
 using UnityEngine;
@@ -65,7 +65,7 @@ public class NBTraffic : MonoBehaviour
     void FixedUpdate()
     {
         if (path.Count == 0) return;
-        if (NBCar.Current == car) { car.aiDrive = false; idx = -1; return; }
+        if (car.Me) { car.aiDrive = false; idx = -1; return; }
         if (idx < 0) idx = Nearest();
         car.aiDrive = true;
 
@@ -94,6 +94,14 @@ public class NBTraffic : MonoBehaviour
             && hit.rigidbody != null && hit.rigidbody.gameObject != gameObject)
         {
             float gap = hit.distance; target = Mathf.Min(target, Mathf.Max(0f, (gap - 3f) * 4f));
+        }
+        // 신호등 (사이렌 켠 긴급차는 무시하고 천천히 지나감)
+        var sir = GetComponent<NBSiren>(); bool emerg = sir != null && sir.sirenOn;
+        float line;
+        if (!NBSignal.CanGo(pos + transform.forward * half, transform.forward, out line))
+        {
+            if (emerg) target = Mathf.Min(target, 18f);
+            else target = Mathf.Min(target, line < .5f ? 0f : Mathf.Sqrt(2f * 3.5f * line) * 3.6f);   // 정지선까지 부드럽게 멈춤
         }
         float kmh = car.SpeedKmh;
         if (reverseT > 0f) { reverseT -= Time.fixedDeltaTime; car.aiThrottle = -1f; car.aiSteer = -car.aiSteer; return; }

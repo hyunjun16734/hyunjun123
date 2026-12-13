@@ -21,7 +21,7 @@ public class NBSiren : MonoBehaviour
 
     void Update()
     {
-        if (car != null && NBCar.Current == car && NBInput.Pressed(NBInput.K.H)) sirenOn = !sirenOn;
+        if (car != null && car.Me && NBInput.Pressed(NBInput.K.H)) sirenOn = !sirenOn;
         if (sirenOn && !src.isPlaying) src.Play();
         if (!sirenOn && src.isPlaying) src.Stop();
         if (!sirenOn) { Apply(false, false, false); return; }
